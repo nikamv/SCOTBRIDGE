@@ -18,7 +18,6 @@ body {
   color: var(--sb-text);
 }
 
-/* Apply theme surface, border, radius & accent cleanly across cards, inputs & primary buttons */
 .sb-app {
   background-color: var(--sb-bg);
   color: var(--sb-text);
@@ -59,18 +58,6 @@ body {
 .sb-app .border-blue-600 {
   border-color: var(--sb-accent) !important;
 }
-[data-theme="black"] .sb-app .text-slate-900,
-[data-theme="black"] .sb-app .text-slate-800 {
-  color: #f4f4f5 !important;
-}
-[data-theme="black"] .sb-app .text-slate-500,
-[data-theme="black"] .sb-app .text-slate-600,
-[data-theme="black"] .sb-app .text-slate-700 {
-  color: #a1a1aa !important;
-}
-[data-theme="black"] .sb-app .bg-slate-50 {
-  background-color: #27272a !important;
-}
 .sb-app input,
 .sb-app select,
 .sb-app textarea {
@@ -78,10 +65,72 @@ body {
   color: var(--sb-text);
   border-color: var(--sb-border);
 }
+
+/* Dark theme ("black") high-contrast overrides */
+[data-theme="black"] .sb-app .text-slate-900,
+[data-theme="black"] .sb-app .text-slate-800 {
+  color: #f4f4f5 !important;
+}
+[data-theme="black"] .sb-app .text-slate-500,
+[data-theme="black"] .sb-app .text-slate-600,
+[data-theme="black"] .sb-app .text-slate-700,
+[data-theme="black"] .sb-app .text-slate-400 {
+  color: #a1a1aa !important;
+}
+[data-theme="black"] .sb-app .bg-slate-50,
+[data-theme="black"] .sb-app .hover\:bg-slate-50:hover,
+[data-theme="black"] .sb-app .hover\:bg-slate-100:hover {
+  background-color: #27272a !important;
+}
+[data-theme="black"] .sb-app table,
+[data-theme="black"] .sb-app tbody,
+[data-theme="black"] .sb-app tr,
+[data-theme="black"] .sb-app td {
+  background-color: transparent !important;
+  color: #f4f4f5 !important;
+}
+[data-theme="black"] .sb-app thead,
+[data-theme="black"] .sb-app thead tr {
+  background-color: #27272a !important;
+  color: #d4d4d8 !important;
+}
+[data-theme="black"] .sb-app tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
 [data-theme="black"] .sb-app input,
 [data-theme="black"] .sb-app select,
 [data-theme="black"] .sb-app textarea {
   background-color: #09090b !important;
   color: #fafafa !important;
   border-color: #3f3f46 !important;
+}
+[data-theme="black"] .sb-app button.border,
+[data-theme="black"] .sb-app a.border {
+  background-color: #27272a !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f46 !important;
+}
+[data-theme="black"] .sb-app .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #a7f3d0 !important;
+}
+[data-theme="black"] .sb-app .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fde68a !important;
+}
+[data-theme="black"] .sb-app .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+  color: #c7d2fe !important;
+}
+[data-theme="black"] .sb-app .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #fecaca !important;
+}
+[data-theme="black"] .sb-app code {
+  background-color: #27272a !important;
+  color: #f4f4f5 !important;
 }
