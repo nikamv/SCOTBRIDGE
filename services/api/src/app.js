@@ -6,13 +6,14 @@ import swaggerUi from 'swagger-ui-express';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { logger } from './logger.js';
 import { openApiSpec } from './openapi.js';
+import platformRouter from './modules/platform/index.js';
 
 export function createApp({ config, checkDb }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: [config.SUPER_ADMIN_URL, config.ERP_WEB_URL], credentials: true }));
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
   app.use(pinoHttp({ logger }));
 
   app.get('/api/v1/health', (_req, res) => {
@@ -23,6 +24,8 @@ export function createApp({ config, checkDb }) {
     const result = await checkDb(config);
     res.status(result.ok ? 200 : 503).json({ status: result.ok ? 'ok' : 'unavailable', ...result });
   });
+
+  app.use('/api/v1/platform', platformRouter);
 
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec(config)));
 

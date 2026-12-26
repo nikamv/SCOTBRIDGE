@@ -1,0 +1,272 @@
+import { useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../lib/api.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { PageHeader, StatusBadge, formatBytes } from '../components/UI.jsx';
+
+export default function CustomerDetailPage() {
+  const { id } = useParams();
+  const { push } = useToast();
+  const qc = useQueryClient();
+  const [tab, setTab] = useState('overview');
+  const [note, setNote] = useState('');
+  const [impersonation, setImpersonation] = useState(null);
+  const [tempPw, setTempPw] = useState(null);
+
+  const tenant = useQuery({ queryKey: ['sa-tenant', id], queryFn: () => api(`/tenants/${id}`) });
+  const firms = useQuery({ queryKey: ['sa-tenant-firms', id], queryFn: () => api(`/tenants/${id}/firms`), enabled: tab === 'firms' });
+  const logins = useQuery({ queryKey: ['sa-tenant-logins', id], queryFn: () => api(`/tenants/${id}/login-history`), enabled: tab === 'activity' });
+  const activity = useQuery({ queryKey: ['sa-tenant-activity', id], queryFn: () => api(`/tenants/${id}/activity`), enabled: tab === 'activity' });
+  const allFeatures = useQuery({ queryKey: ['sa-features-all'], queryFn: () => api('/features?pageSize=100') });
+
+  const [limitsForm, setLimitsForm] = useState(null);
+  const [selectedFeatures, setSelectedFeatures] = useState(null);
+
+  const statusMut = useMutation({
+    mutationFn: (status) => api(`/tenants/${id}/status`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Status updated'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const limitsMut = useMutation({
+    mutationFn: (body) => api(`/tenants/${id}/limits`, { method: 'PUT', body }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Limits saved'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const featuresMut = useMutation({
+    mutationFn: (featureIds) => api(`/tenants/${id}/features`, { method: 'PUT', body: { featureIds } }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Features saved'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const noteMut = useMutation({
+    mutationFn: (body) => api(`/tenants/${id}/notes`, { method: 'POST', body: { body } }),
+    onSuccess: () => { setNote(''); qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Note added'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const resetPwMut = useMutation({
+    mutationFn: () => api(`/tenants/${id}/reset-owner-password`, { method: 'POST', body: {} }),
+    onSuccess: (r) => { setTempPw(r.temporaryPassword); push('Owner password reset'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const inviteMut = useMutation({
+    mutationFn: () => api(`/tenants/${id}/send-invitation`, { method: 'POST' }),
+    onSuccess: (r) => push(r.message),
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const impersonateMut = useMutation({
+    mutationFn: () => api(`/tenants/${id}/impersonate`, { method: 'POST' }),
+    onSuccess: (r) => { setImpersonation(r); push('Support session token generated (15m)'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const retryProvMut = useMutation({
+    mutationFn: () => api(`/provisioning/${id}/retry`, { method: 'POST' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Provisioning retried'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  if (tenant.isLoading) return <div className="text-sm text-slate-500">Loading customer...</div>;
+  if (tenant.error) return <div className="rounded bg-red-50 p-4 text-sm text-red-700">{tenant.error.message}</div>;
+
+  const t = tenant.data;
+  const lim = limitsForm || t.limits || {};
+  const featIds = selectedFeatures || t.features?.map((f) => f.featureId) || [];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t.businessName}
+        subtitle={`${t.industry?.name} • Owner: ${t.ownerName} (${t.email})`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/customers" className="rounded border bg-white px-3 py-1.5 text-sm">← Back</Link>
+            <button onClick={() => resetPwMut.mutate()} className="rounded border bg-white px-3 py-1.5 text-sm hover:bg-slate-50">Reset Password</button>
+            <button onClick={() => inviteMut.mutate()} className="rounded border bg-white px-3 py-1.5 text-sm hover:bg-slate-50">Send Invite</button>
+            <button onClick={() => impersonateMut.mutate()} className="rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">Support Login</button>
+          </div>
+        }
+      />
+
+      {tempPw && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+          New temporary owner password: <code className="font-bold">{tempPw}</code>
+        </div>
+      )}
+      {impersonation && (
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm">
+          Audited support token ({impersonation.expiresIn}) for <strong>{impersonation.host}</strong>:
+          <div className="mt-1 break-all font-mono text-xs">{impersonation.accessToken}</div>
+        </div>
+      )}
+
+      <div className="flex gap-2 border-b border-slate-200 text-sm">
+        {['overview', 'limits', 'firms', 'activity', 'notes'].map((k) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`border-b-2 px-4 py-2 font-medium capitalize ${
+              tab === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border bg-white p-5 space-y-3 text-sm">
+            <div className="flex justify-between"><span className="text-slate-500">Status</span><StatusBadge status={t.status} /></div>
+            <div className="flex justify-between"><span className="text-slate-500">Mobile</span><span>{t.mobile || '—'}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Mobile App Access</span><span>{t.mobileAppAccess ? 'Enabled' : 'Disabled'}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Primary Subdomain</span><span className="font-mono">{t.domains?.[0]?.host || '—'}</span></div>
+            <div className="flex justify-between"><span className="text-slate-500">Database</span><span className="font-mono">{t.database?.databaseName || '—'} ({formatBytes(t.database?.sizeBytes)})</span></div>
+            <div className="pt-3 flex flex-wrap gap-2 border-t">
+              {['ACTIVE', 'INACTIVE', 'SUSPENDED', 'BLOCKED'].map((s) => (
+                <button
+                  key={s}
+                  disabled={t.status === s}
+                  onClick={() => statusMut.mutate(s)}
+                  className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-slate-100 disabled:opacity-40"
+                >
+                  Set {s}
+                </button>
+              ))}
+              {t.status === 'PROVISIONING_FAILED' && (
+                <button onClick={() => retryProvMut.mutate()} className="rounded bg-blue-600 px-2.5 py-1 text-xs text-white">
+                  Retry Provisioning
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border bg-white p-5 text-sm">
+            <h3 className="mb-3 font-semibold">Provisioning Jobs</h3>
+            <div className="space-y-2">
+              {t.jobs?.map((j) => (
+                <div key={j.id} className="rounded border p-2.5">
+                  <div className="flex justify-between">
+                    <StatusBadge status={j.status} />
+                    <span className="text-xs text-slate-400">{new Date(j.createdAt).toLocaleString()}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-slate-600">Step: {j.step || '—'} {j.error && <span className="text-red-600">({j.error})</span>}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'limits' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border bg-white p-5 text-sm space-y-3">
+            <h3 className="font-semibold">Customer Limits</h3>
+            <div className="grid grid-cols-2 gap-3">
+              {['maxFirms', 'maxBranches', 'maxStaff', 'maxProducts', 'maxWarehouses', 'maxStorageMb', 'maxDevices'].map((k) => (
+                <div key={k}>
+                  <label className="text-xs text-slate-500">{k}</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={lim[k] ?? 1}
+                    onChange={(e) => setLimitsForm({ ...lim, [k]: Number(e.target.value) })}
+                    className="mt-1 w-full rounded border px-2.5 py-1.5"
+                  />
+                </div>
+              ))}
+            </div>
+            <button onClick={() => limitsMut.mutate(lim)} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Save Limits</button>
+          </div>
+
+          <div className="rounded-xl border bg-white p-5 text-sm space-y-3">
+            <h3 className="font-semibold">Feature Permissions</h3>
+            <div className="grid grid-cols-1 gap-2">
+              {allFeatures.data?.items.map((f) => (
+                <label key={f.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={featIds.includes(f.id)}
+                    onChange={(e) =>
+                      setSelectedFeatures(e.target.checked ? [...featIds, f.id] : featIds.filter((x) => x !== f.id))
+                    }
+                  />
+                  <span>{f.name} <span className="text-xs text-slate-400">({f.code})</span></span>
+                </label>
+              ))}
+            </div>
+            <button onClick={() => featuresMut.mutate(featIds)} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Save Features</button>
+          </div>
+        </div>
+      )}
+
+      {tab === 'firms' && (
+        <div className="rounded-xl border bg-white p-5 text-sm">
+          <h3 className="mb-3 font-semibold">Firms in Tenant Database</h3>
+          {firms.isLoading ? 'Loading...' : (
+            <table className="w-full text-left">
+              <thead><tr className="border-b text-xs text-slate-500"><th className="py-2">Name</th><th>Branches</th><th>Warehouses</th><th>Users</th><th>Status</th></tr></thead>
+              <tbody>
+                {firms.data?.map((f) => (
+                  <tr key={f.id} className="border-b last:border-0">
+                    <td className="py-2 font-medium">{f.name}</td>
+                    <td>{f._count?.branches}</td>
+                    <td>{f._count?.warehouses}</td>
+                    <td>{f._count?.users}</td>
+                    <td>{f.isActive ? 'Active' : 'Inactive'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {tab === 'activity' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
+          <div className="rounded-xl border bg-white p-5">
+            <h3 className="mb-3 font-semibold">Customer Login History</h3>
+            {logins.data?.length === 0 && <p className="text-slate-500">No logins yet.</p>}
+            {logins.data?.map((l) => (
+              <div key={l.id} className="border-b py-2 text-xs">
+                <div className="font-medium">{l.user?.email} • {l.ip || 'local'}</div>
+                <div className="text-slate-400">{new Date(l.createdAt).toLocaleString()}</div>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border bg-white p-5">
+            <h3 className="mb-3 font-semibold">Platform & Tenant Activity</h3>
+            {activity.data?.platformLogs?.map((a) => (
+              <div key={a.id} className="border-b py-2 text-xs">
+                <div className="font-medium">{a.action}</div>
+                <div className="text-slate-400">{new Date(a.createdAt).toLocaleString()}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'notes' && (
+        <div className="rounded-xl border bg-white p-5 text-sm space-y-4">
+          <div className="flex gap-2">
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add internal note..." className="flex-1 rounded border px-3 py-2" />
+            <button onClick={() => note.trim() && noteMut.mutate(note)} className="rounded bg-blue-600 px-4 py-2 text-white">Add Note</button>
+          </div>
+          <div className="space-y-2">
+            {t.notes?.map((n) => (
+              <div key={n.id} className="rounded border p-3">
+                <div>{n.body}</div>
+                <div className="mt-1 text-xs text-slate-400">{new Date(n.createdAt).toLocaleString()}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

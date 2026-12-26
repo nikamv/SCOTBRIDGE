@@ -24,3 +24,4 @@ _Last updated: Phase 1 (foundation)._
 - Mobile app (`apps/mobile`) is kept outside npm workspaces so Metro/Expo resolve their own dependency tree.
 - PostgreSQL password must be set in root `.env` (`DATABASE_PASSWORD`, `PLATFORM_DATABASE_URL`, `TENANT_DATABASE_PASSWORD`).
 
+

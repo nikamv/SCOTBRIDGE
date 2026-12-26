@@ -1,31 +1,54 @@
-import { useQuery } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
+import Layout from './components/Layout.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import CustomersPage from './pages/CustomersPage.jsx';
+import CustomerDetailPage from './pages/CustomerDetailPage.jsx';
+import IndustriesPage from './pages/IndustriesPage.jsx';
+import DatabasesPage from './pages/DatabasesPage.jsx';
+import DomainsPage from './pages/DomainsPage.jsx';
+import StaffPage from './pages/StaffPage.jsx';
+import SupportPage from './pages/SupportPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
+import AuditLogsPage from './pages/AuditLogsPage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  const body = await res.json().catch(() => ({}));
-  return { httpStatus: res.status, ...body };
-}
-
-function StatusRow({ label, query }) {
-  const state = query.isLoading ? 'checking...' : query.isError ? 'unreachable' : query.data.status;
-  const ok = state === 'ok';
-  return (
-    <div className="flex items-center justify-between rounded border border-slate-200 px-4 py-2">
-      <span>{label}</span>
-      <span className={ok ? 'font-medium text-green-600' : 'font-medium text-red-600'}>{state}</span>
-    </div>
-  );
+function Protected({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
 }
 
 export default function App() {
-  const api = useQuery({ queryKey: ['health'], queryFn: () => fetchJson('/api/v1/health') });
-  const db = useQuery({ queryKey: ['health-db'], queryFn: () => fetchJson('/api/v1/health/db') });
   return (
-    <main className="mx-auto mt-16 max-w-md space-y-4 p-4">
-      <h1 className="text-2xl font-bold">SCOTBRIDGE Super Admin</h1>
-      <p className="text-sm text-slate-500">Phase 1 foundation - live status from the backend API.</p>
-      <StatusRow label="Backend API" query={api} />
-      <StatusRow label="PostgreSQL" query={db} />
-    </main>
+    <ToastProvider>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <Protected>
+                <Layout />
+              </Protected>
+            }
+          >
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/customers" element={<CustomersPage />} />
+            <Route path="/customers/:id" element={<CustomerDetailPage />} />
+            <Route path="/industries" element={<IndustriesPage />} />
+            <Route path="/databases" element={<DatabasesPage />} />
+            <Route path="/domains" element={<DomainsPage />} />
+            <Route path="/staff" element={<StaffPage />} />
+            <Route path="/support" element={<SupportPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/audit-logs" element={<AuditLogsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
