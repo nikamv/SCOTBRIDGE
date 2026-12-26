@@ -5,11 +5,14 @@ import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
 
+const CORE_KEYS = ERP_MODULE_CATALOG.filter((m) => m.core).map((m) => m.key);
+const ADDON_MODULES = ERP_MODULE_CATALOG.filter((m) => !m.core);
+
 const DEFAULT_FORM = {
   name: '',
   description: '',
   price: 0,
-  enabledModules: ERP_MODULE_CATALOG.map((m) => m.key),
+  enabledModules: CORE_KEYS,
   mobileAppAccess: true,
   isActive: true,
   limits: {
@@ -168,16 +171,27 @@ export default function PackagesPage() {
             </div>
           </div>
 
-          <div className="border-t pt-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-semibold">ERP Modules &amp; Functionalities (Toggle Access)</span>
+          <div className="border-t pt-3 space-y-3">
+            <div className="rounded-lg border p-3 text-xs">
+              <div className="font-semibold mb-1.5">Basic Billing (Default Included)</div>
+              <div className="flex flex-wrap gap-1.5">
+                {ERP_MODULE_CATALOG.filter((m) => m.core).map((m) => (
+                  <span key={m.key} className="rounded bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                    ✓ {m.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="font-semibold">Independent Add-On Modules (Toggle Access)</span>
               <div className="space-x-2 text-xs">
-                <button type="button" onClick={() => setForm({ ...form, enabledModules: ERP_MODULE_CATALOG.map((m) => m.key) })} className="text-blue-600 underline">Enable All</button>
-                <button type="button" onClick={() => setForm({ ...form, enabledModules: ['dashboard'] })} className="text-slate-500 underline">Dashboard Only</button>
+                <button type="button" onClick={() => setForm({ ...form, enabledModules: ERP_MODULE_CATALOG.map((m) => m.key) })} className="text-blue-600 underline">Enable All Add-Ons</button>
+                <button type="button" onClick={() => setForm({ ...form, enabledModules: CORE_KEYS })} className="text-slate-500 underline">Basic Billing Only</button>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {ERP_MODULE_CATALOG.map((m) => {
+              {ADDON_MODULES.map((m) => {
                 const on = form.enabledModules.includes(m.key);
                 return (
                   <button

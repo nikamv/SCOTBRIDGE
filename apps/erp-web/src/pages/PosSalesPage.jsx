@@ -7,7 +7,7 @@ import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
 
 export default function PosSalesPage() {
-  const { firmId, activeFirm, branchId } = useErpAuth();
+  const { firmId, activeFirm, branchId, tenant } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
 
@@ -26,7 +26,8 @@ export default function PosSalesPage() {
   const products = useQuery({ queryKey: ['erp-products-pos', firmId, search], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
   const customers = useQuery({ queryKey: ['erp-customers-pos', firmId], queryFn: () => erpApi(`/customers?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
   const sales = useQuery({ queryKey: ['erp-sales', firmId], queryFn: () => erpApi(`/sales?firmId=${firmId}&pageSize=50`), enabled: Boolean(firmId) && tab === 'history' });
-  const templates = useQuery({ queryKey: ['erp-tpls-all', firmId], queryFn: () => erpApi(`/invoice-templates?firmId=${firmId}`), enabled: Boolean(firmId) });
+  const hasCustomDesigner = !tenant?.enabledModules?.length || tenant.enabledModules.includes('invoice_templates');
+  const templates = useQuery({ queryKey: ['erp-tpls-all', firmId], queryFn: () => erpApi(`/invoice-templates?firmId=${firmId}`), enabled: Boolean(firmId) && hasCustomDesigner });
 
   const activeTemplateFor = (docType) =>
     templates.data?.find((t) => t.docType === docType && t.isDefault)?.config ||
