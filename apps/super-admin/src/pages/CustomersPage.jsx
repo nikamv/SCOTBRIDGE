@@ -48,7 +48,6 @@ export default function CustomersPage() {
   });
 
   const industries = useQuery({ queryKey: ['sa-industries-all'], queryFn: () => api('/industries?pageSize=100') });
-  const features = useQuery({ queryKey: ['sa-features-all'], queryFn: () => api('/features?pageSize=100') });
   const packages = useQuery({ queryKey: ['sa-packages-all'], queryFn: () => api('/packages') });
 
   const createMut = useMutation({
@@ -290,27 +289,6 @@ export default function CustomersPage() {
                   <label className="text-xs text-slate-600">{k}</label>
                   <input type="number" min={1} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="w-full rounded border px-2 py-1" />
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t pt-3">
-            <div className="mb-2 font-semibold">Features</div>
-            <div className="grid grid-cols-2 gap-2">
-              {features.data?.items.map((f) => (
-                <label key={f.id} className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={form.featureIds.includes(f.id)}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        featureIds: e.target.checked ? [...form.featureIds, f.id] : form.featureIds.filter((x) => x !== f.id),
-                      })
-                    }
-                  />
-                  {f.name}
-                </label>
               ))}
             </div>
           </div>

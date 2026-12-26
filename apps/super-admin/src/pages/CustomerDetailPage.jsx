@@ -210,19 +210,30 @@ export default function CustomerDetailPage() {
 
           <div className="rounded-xl border bg-white p-5 text-sm space-y-3">
             <h3 className="font-semibold">Feature Permissions</h3>
-            <div className="grid grid-cols-1 gap-2">
-              {allFeatures.data?.items.map((f) => (
-                <label key={f.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={featIds.includes(f.id)}
-                    onChange={(e) =>
-                      setSelectedFeatures(e.target.checked ? [...featIds, f.id] : featIds.filter((x) => x !== f.id))
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {allFeatures.data?.items.map((f) => {
+                const on = featIds.includes(f.id);
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedFeatures(on ? featIds.filter((x) => x !== f.id) : [...featIds, f.id])
                     }
-                  />
-                  <span>{f.name} <span className="text-xs text-slate-400">({f.code})</span></span>
-                </label>
-              ))}
+                    className={`flex items-center justify-between rounded-lg border p-2.5 text-left transition ${
+                      on ? 'border-blue-600 bg-blue-50/40' : 'opacity-65'
+                    }`}
+                  >
+                    <div className="pr-2">
+                      <div className="text-xs font-semibold">{f.name}</div>
+                      <div className="text-[11px] text-slate-400">{f.code}</div>
+                    </div>
+                    <span className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${on ? 'bg-blue-600 justify-end' : 'bg-slate-300 justify-start'}`}>
+                      <span className="h-4 w-4 rounded-full bg-white shadow" />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             <button onClick={() => featuresMut.mutate(featIds)} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Save Features</button>
           </div>
