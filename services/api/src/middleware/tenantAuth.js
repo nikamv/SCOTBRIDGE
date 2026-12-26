@@ -9,19 +9,27 @@ import { asyncHandler } from '../lib/http.js';
  */
 export async function resolveTenantByHost(rawHost) {
   if (!rawHost) return null;
-  const host = String(rawHost).split(':')[0].trim().toLowerCase();
-  const domain = await platform.tenantDomain.findUnique({
-    where: { host },
-    include: {
-      tenant: {
-        include: {
-          industry: true,
-          limits: true,
-          features: { where: { enabled: true }, include: { feature: true } },
-        },
+  let host = String(rawHost).split(':')[0].trim().toLowerCase();
+  if (host === 'localhost' || host === '127.0.0.1') return null;
+
+  const include = {
+    tenant: {
+      include: {
+        industry: true,
+        limits: true,
+        features: { where: { enabled: true }, include: { feature: true } },
       },
     },
-  });
+  };
+
+  let domain = await platform.tenantDomain.findUnique({ where: { host }, include });
+  // Support local dev subdomain URLs like skiplive.localhost -> skiplive.<mainDomain>
+  if (!domain && host.endsWith('.localhost')) {
+    const sub = host.slice(0, -'.localhost'.length);
+    const main = await platform.systemSetting.findUnique({ where: { key: 'mainDomain' } });
+    const base = main?.value?.domain || 'scotbridge.local';
+    domain = await platform.tenantDomain.findUnique({ where: { host: `${sub}.${base}` }, include });
+  }
   if (!domain || !domain.isActive) return null;
   return domain.tenant;
 }

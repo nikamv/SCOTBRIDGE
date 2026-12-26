@@ -54,22 +54,53 @@ router.post(
       const base = main?.value?.domain || 'scotbridge.local';
       tenant = await resolveTenantByHost(`${req.body.domain}.${base}`);
     }
-    if (!tenant) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Workspace domain not found');
+
+    const emailLower = req.body.email.toLowerCase();
+    // On plain localhost (no subdomain in URL), resolve active tenant securely on backend by user email
+    if (!tenant && !req.body.domain) {
+      const activeTenants = await platform.tenant.findMany({
+        where: { status: 'ACTIVE' },
+        include: {
+          industry: true,
+          limits: true,
+          features: { where: { enabled: true }, include: { feature: true } },
+          domains: { where: { isPrimary: true }, take: 1 },
+        },
+      });
+      const matches = [];
+      for (const t of activeTenants) {
+        try {
+          const tdb = await tenantPool.forTenant(t.id);
+          const u = await tdb.user.findUnique({ where: { email: emailLower }, select: { id: true } });
+          if (u) matches.push(t);
+        } catch {
+          // skip unreachable DB
+        }
+      }
+      if (matches.length === 1) tenant = matches[0];
+      else if (matches.length > 1) {
+        throw new AppError(400, ERROR_CODES.VALIDATION, 'Multiple workspaces use this email; open your <subdomain>.localhost:5174 URL');
+      }
+    }
+
+    if (!tenant) throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Invalid email or password');
     if (tenant.status !== 'ACTIVE') {
       throw new AppError(403, ERROR_CODES.FORBIDDEN, `Account is ${tenant.status.toLowerCase()}`);
     }
 
     const db = await tenantPool.forTenant(tenant.id);
-    const user = await db.user.findUnique({ where: { email: req.body.email.toLowerCase() } });
+    const user = await db.user.findUnique({ where: { email: emailLower } });
     const ok = user ? await verifyPassword(user.passwordHash, req.body.password) : false;
     if (!user || !ok || !user.isActive) {
       throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Invalid email or password');
     }
 
+    const primaryDomain = await platform.tenantDomain.findFirst({ where: { tenantId: tenant.id, isPrimary: true } });
     const tokens = await issueTenantSession(db, tenant.id, user, req);
     await db.activityLog.create({ data: { userId: user.id, action: 'auth.login', entity: 'user', entityId: user.id } });
     res.json({
       ...tokens,
+      domain: primaryDomain?.host || rawHost,
       tenant: {
         id: tenant.id,
         businessName: tenant.businessName,

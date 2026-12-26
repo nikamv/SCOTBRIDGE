@@ -52,6 +52,7 @@ export async function erpApi(path, options = {}) {
   }
   const token = erpTokens.getAccess();
   if (token) headers.Authorization = `Bearer ${token}`;
+  headers['X-Tenant-Host'] = window.location.hostname;
 
   let res = await fetch(`/api/v1${path}`, {
     ...options,

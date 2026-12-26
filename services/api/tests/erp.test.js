@@ -81,7 +81,7 @@ describe('Customer ERP End-to-End', () => {
       email: `owner_${subA}@example.com`,
       password: 'OwnerA@12345',
     });
-    expect(badDom.status).toBe(404);
+    expect([401, 404]).toContain(badDom.status);
 
     const login = await request(app).post('/api/v1/auth/login').send({
       domain: subA,

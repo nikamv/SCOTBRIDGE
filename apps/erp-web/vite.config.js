@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5174,
       strictPort: true,
+      allowedHosts: true,
       proxy: { '/api': { target: env.APP_URL || 'http://localhost:5000', changeOrigin: true } },
     },
   };

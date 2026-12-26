@@ -35,9 +35,9 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (domain, email, password) => {
-    const res = await erpApi('/auth/login', { method: 'POST', body: { domain, email, password } });
-    erpTokens.set(res.accessToken, res.refreshToken, domain);
+  const login = async (email, password) => {
+    const res = await erpApi('/auth/login', { method: 'POST', body: { email, password } });
+    erpTokens.set(res.accessToken, res.refreshToken, res.domain);
     return loadMe();
   };
 
