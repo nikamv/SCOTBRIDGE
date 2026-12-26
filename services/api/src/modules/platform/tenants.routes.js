@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import fs from 'node:fs';
 import { z } from 'zod';
 import { AppError, ERROR_CODES, SUBDOMAIN_RE, TENANT_STATUS } from '@scotbridge/shared';
+import { dropDatabase } from '@scotbridge/database';
 import { platform, tenants as tenantPool } from '../../lib/db.js';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
 import { requirePermission, assertTenantAccess } from '../../middleware/platformAuth.js';
@@ -386,6 +388,39 @@ router.post(
     const token = signAccess({ sub: owner.id, tid: t.id, aud: 'tenant', impersonatedBy: req.user.id }, '15m');
     await audit(req, 'tenant.impersonate', { entity: 'tenant', entityId: t.id, tenantId: t.id, meta: { ownerId: owner.id } });
     res.json({ accessToken: token, tenantId: t.id, host: t.domains[0]?.host, expiresIn: '15m' });
+  }),
+);
+
+router.delete(
+  '/:id',
+  create,
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    assertTenantAccess(req, req.params.id);
+    const t = await platform.tenant.findUnique({
+      where: { id: req.params.id },
+      include: { database: true, backups: true, domains: true },
+    });
+    if (!t) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
+
+    await tenantPool.evict(t.id);
+    if (t.database?.databaseName) {
+      await dropDatabase(config, t.database.databaseName);
+    }
+    for (const b of t.backups) {
+      if (b.filePath && fs.existsSync(b.filePath)) {
+        fs.unlinkSync(b.filePath);
+      }
+    }
+    await platform.tenantNote.deleteMany({ where: { tenantId: t.id } });
+    await platform.tenant.delete({ where: { id: t.id } });
+
+    await audit(req, 'tenant.delete', {
+      entity: 'tenant',
+      entityId: t.id,
+      meta: { businessName: t.businessName, databaseName: t.database?.databaseName, domains: t.domains.map((d) => d.host) },
+    });
+    res.json({ ok: true, deletedDatabase: t.database?.databaseName || null });
   }),
 );
 

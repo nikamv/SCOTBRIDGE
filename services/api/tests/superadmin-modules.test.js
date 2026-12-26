@@ -4,7 +4,7 @@ import { config } from '../src/config/index.js';
 import { createApp } from '../src/app.js';
 import { checkPostgres } from '../src/db-check.js';
 import { platform } from '../src/lib/db.js';
-import { dropDatabase } from '@scotbridge/database';
+import { dropDatabase, databaseExists } from '@scotbridge/database';
 import { createTestSuperAdmin } from './helpers.js';
 
 const app = createApp({ config, checkDb: checkPostgres });
@@ -228,5 +228,18 @@ describe('Super Admin Modules End-to-End', () => {
       .set(auth())
       .send({ branding: { ...setGet.body.branding, platformName: 'SCOTBRIDGE' } });
     expect(setPut.status).toBe(200);
+  });
+
+  it('8. Delete Customer: drops tenant database, domains, backups and tenant record', async () => {
+    const dbRec = await platform.tenantDatabase.findUnique({ where: { tenantId } });
+    const del = await request(app).delete(`/api/v1/platform/tenants/${tenantId}`).set(auth());
+    expect(del.status).toBe(200);
+    expect(del.body.ok).toBe(true);
+    expect(await databaseExists(config, dbRec.databaseName)).toBe(false);
+    expect(await platform.tenant.findUnique({ where: { id: tenantId } })).toBeNull();
+    tenantId = null;
+    backupId = null;
+    domainId = null;
+    ticketId = null;
   });
 });

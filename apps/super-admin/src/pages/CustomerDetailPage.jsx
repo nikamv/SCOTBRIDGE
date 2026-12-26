@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
@@ -7,6 +7,7 @@ import { Modal, PageHeader, StatusBadge, formatBytes } from '../components/UI.js
 
 export default function CustomerDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { push } = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('overview');
@@ -15,6 +16,7 @@ export default function CustomerDetailPage() {
   const [pwOpen, setPwOpen] = useState(false);
   const [pwInput, setPwInput] = useState('');
   const [sendPwEmail, setSendPwEmail] = useState(true);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const tenant = useQuery({ queryKey: ['sa-tenant', id], queryFn: () => api(`/tenants/${id}`) });
   const firms = useQuery({ queryKey: ['sa-tenant-firms', id], queryFn: () => api(`/tenants/${id}/firms`), enabled: tab === 'firms' });
@@ -70,6 +72,16 @@ export default function CustomerDetailPage() {
     onError: (e) => push(e.message, 'error'),
   });
 
+  const deleteMut = useMutation({
+    mutationFn: () => api(`/tenants/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['sa-tenants'] });
+      push('Customer, subdomain and database deleted');
+      navigate('/customers', { replace: true });
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
   if (tenant.isLoading) return <div className="text-sm text-slate-500">Loading customer...</div>;
   if (tenant.error) return <div className="rounded bg-red-50 p-4 text-sm text-red-700">{tenant.error.message}</div>;
 
@@ -86,6 +98,7 @@ export default function CustomerDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Link to="/customers" className="rounded border bg-white px-3 py-1.5 text-sm">← Back</Link>
             <button onClick={() => setPwOpen(true)} className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white">Set Password</button>
+            <button onClick={() => setDeleteOpen(true)} className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700">Delete Customer</button>
           </div>
         }
       />
@@ -287,6 +300,24 @@ export default function CustomerDetailPage() {
             </button>
           </div>
         </form>
+      </Modal>
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete Customer Permanently" maxWidth="max-w-md">
+        <div className="space-y-4 text-sm">
+          <p className="text-red-600 font-medium">
+            This will permanently delete <strong>{t.businessName}</strong>, its subdomain (<code>{t.domains?.[0]?.host || '—'}</code>), backups, and drop its PostgreSQL database (<code>{t.database?.databaseName || '—'}</code>).
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setDeleteOpen(false)} className="rounded border px-4 py-2">Cancel</button>
+            <button
+              type="button"
+              disabled={deleteMut.isPending}
+              onClick={() => deleteMut.mutate()}
+              className="rounded bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700"
+            >
+              {deleteMut.isPending ? 'Deleting...' : 'Confirm Delete'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
