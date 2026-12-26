@@ -71,6 +71,13 @@ body {
 [data-theme="black"] .sb-app .bg-slate-50 {
   background-color: #27272a !important;
 }
+.sb-app input,
+.sb-app select,
+.sb-app textarea {
+  background-color: var(--sb-surface);
+  color: var(--sb-text);
+  border-color: var(--sb-border);
+}
 [data-theme="black"] .sb-app input,
 [data-theme="black"] .sb-app select,
 [data-theme="black"] .sb-app textarea {
