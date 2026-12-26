@@ -11,6 +11,8 @@ export default function ProductsPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importRows, setImportRows] = useState([]);
   const [quickModal, setQuickModal] = useState(null);
   const [quickName, setQuickName] = useState('');
   const [form, setForm] = useState({
@@ -44,6 +46,57 @@ export default function ProductsPage() {
     onError: (e) => push(e.message, 'error'),
   });
 
+  const importMut = useMutation({
+    mutationFn: () =>
+      erpApi('/products/import', {
+        method: 'POST',
+        body: { firmId, warehouseId: activeFirm?.warehouses?.[0]?.id, rows: importRows },
+      }),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['erp-products'] });
+      setImportOpen(false);
+      setImportRows([]);
+      push(`Imported ${r.created} new, updated ${r.updated} products`);
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const handleCsvFile = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const lines = String(reader.result || '').split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return push('CSV needs a header row and at least 1 data row', 'error');
+      const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+      const parsed = lines.slice(1).map((line) => {
+        const vals = line.split(',').map((v) => v.trim());
+        const obj = Object.fromEntries(headers.map((h, i) => [h, vals[i] ?? '']));
+        return {
+          name: obj.name || '',
+          sku: obj.sku || '',
+          barcode: obj.barcode || null,
+          hsn: obj.hsn || null,
+          purchasePrice: Number(obj.purchaseprice || obj.purchase_price || 0),
+          retailPrice: Number(obj.retailprice || obj.retail_price || 0),
+          wholesalePrice: Number(obj.wholesaleprice || obj.wholesale_price || 0),
+          mrp: Number(obj.mrp || 0),
+          taxRate: Number(obj.taxrate || obj.tax_rate || 0),
+          openingStock: Number(obj.openingstock || obj.opening_stock || obj.stock || 0),
+        };
+      }).filter((r) => r.name && r.sku);
+      setImportRows(parsed);
+    };
+    reader.readAsText(file);
+  };
+
+  const downloadSampleCsv = () => {
+    const csv = 'name,sku,barcode,hsn,purchasePrice,retailPrice,wholesalePrice,mrp,taxRate,openingStock\nCotton Formal Shirt,SHIRT-001,890111222333,6205,550,1199,900,1299,5,25\nSlim Fit Jeans,JEAN-001,890111222334,6203,800,1799,1350,1999,12,15';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'scotbridge-stock-import-template.csv';
+    a.click();
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -51,6 +104,7 @@ export default function ProductsPage() {
         subtitle="Manage SKUs, barcodes, categories, brands, pricing, GST rates and opening stock"
         action={
           <div className="flex flex-wrap gap-2">
+            <button onClick={() => setImportOpen(true)} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Import Stock (CSV)</button>
             <button onClick={() => setQuickModal('categories')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Category</button>
             <button onClick={() => setQuickModal('brands')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Brand</button>
             <button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Product</button>
@@ -143,6 +197,27 @@ export default function ProductsPage() {
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Add</button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Bulk Stock & Product Import (CSV)">
+        <div className="space-y-4 text-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-slate-500">Upload a CSV file with columns: name, sku, barcode, hsn, purchasePrice, retailPrice, wholesalePrice, mrp, taxRate, openingStock</p>
+            <button type="button" onClick={downloadSampleCsv} className="rounded border px-2.5 py-1 text-xs font-medium">Download Sample CSV</button>
+          </div>
+          <input type="file" accept=".csv,text/csv" onChange={(e) => handleCsvFile(e.target.files?.[0])} className="w-full text-xs" />
+          {importRows.length > 0 && (
+            <div className="rounded border p-3 text-xs">
+              <strong>{importRows.length}</strong> products ready to import (first: {importRows[0].name} — {importRows[0].sku}, stock {importRows[0].openingStock}).
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setImportOpen(false)} className="rounded border px-4 py-2">Cancel</button>
+            <button type="button" disabled={!importRows.length || importMut.isPending} onClick={() => importMut.mutate()} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-40">
+              {importMut.isPending ? 'Importing...' : 'Import Products & Stock'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

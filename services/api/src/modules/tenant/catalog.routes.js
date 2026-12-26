@@ -197,6 +197,79 @@ products.post(
   }),
 );
 
+products.post(
+  '/import',
+  requireErpPerm('products', 'create'),
+  validate({
+    body: z.object({
+      firmId: z.string().uuid(),
+      warehouseId: z.string().uuid().optional(),
+      rows: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1).max(160),
+            sku: z.string().trim().min(1).max(60),
+            barcode: z.string().max(60).nullable().optional(),
+            hsn: z.string().max(20).nullable().optional(),
+            purchasePrice: z.coerce.number().min(0).default(0),
+            retailPrice: z.coerce.number().min(0).default(0),
+            wholesalePrice: z.coerce.number().min(0).default(0),
+            mrp: z.coerce.number().min(0).default(0),
+            taxRate: z.coerce.number().min(0).max(100).default(0),
+            openingStock: z.coerce.number().min(0).default(0),
+          }),
+        )
+        .min(1)
+        .max(500),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.body.firmId);
+    const wh = req.body.warehouseId
+      ? await req.db.warehouse.findUnique({ where: { id: req.body.warehouseId } })
+      : await req.db.warehouse.findFirst({ where: { firmId: req.body.firmId, isActive: true } });
+
+    let created = 0;
+    let updated = 0;
+    await req.db.$transaction(async (tx) => {
+      for (const r of req.body.rows) {
+        const { openingStock, ...data } = r;
+        const existing = await tx.product.findUnique({ where: { firmId_sku: { firmId: req.body.firmId, sku: data.sku } } });
+        let prod;
+        if (existing) {
+          prod = await tx.product.update({ where: { id: existing.id }, data });
+          updated++;
+        } else {
+          prod = await tx.product.create({ data: { ...data, firmId: req.body.firmId } });
+          created++;
+        }
+        if (openingStock > 0 && wh) {
+          await tx.stockBalance.upsert({
+            where: { warehouseId_productId: { warehouseId: wh.id, productId: prod.id } },
+            update: { quantity: { increment: openingStock } },
+            create: { firmId: req.body.firmId, branchId: wh.branchId, warehouseId: wh.id, productId: prod.id, quantity: openingStock },
+          });
+          await tx.stockMovement.create({
+            data: {
+              firmId: req.body.firmId,
+              branchId: wh.branchId,
+              warehouseId: wh.id,
+              productId: prod.id,
+              type: 'OPENING',
+              quantity: openingStock,
+              unitCost: data.purchasePrice,
+              refType: 'CSV_IMPORT',
+              createdBy: req.erpUser.id,
+            },
+          });
+        }
+      }
+    });
+    await logErpActivity(req, 'product.bulk_import', 'product', null, req.body.firmId);
+    res.status(201).json({ ok: true, created, updated, total: req.body.rows.length });
+  }),
+);
+
 products.put(
   '/:id',
   requireErpPerm('products', 'edit'),
