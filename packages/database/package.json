@@ -1,0 +1,9 @@
+{
+  "name": "@scotbridge/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "description": "Platform/tenant Prisma schemas, connection manager and migration service (populated in Phase 2)"
+}
