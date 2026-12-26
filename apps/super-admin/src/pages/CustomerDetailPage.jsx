@@ -145,7 +145,7 @@ export default function CustomerDetailPage() {
                 onChange={(e) => e.target.value && applyPkgMut.mutate(e.target.value)}
                 className="rounded border px-2 py-1 text-xs"
               >
-                <option value="">Custom (All Modules)</option>
+                <option value="" disabled>Select Package</option>
                 {packages.data?.map((p) => (
                   <option key={p.id} value={p.id}>{p.name} (₹{p.price})</option>
                 ))}

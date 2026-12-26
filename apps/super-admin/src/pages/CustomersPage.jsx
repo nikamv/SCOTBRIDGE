@@ -251,8 +251,9 @@ export default function CustomersPage() {
               </select>
             </div>
             <div>
-              <label className="font-medium">Feature Package (optional)</label>
+              <label className="font-medium">Package *</label>
               <select
+                required
                 value={form.packageId}
                 onChange={(e) => {
                   const pid = e.target.value;
@@ -265,7 +266,7 @@ export default function CustomersPage() {
                 }}
                 className="mt-1 w-full rounded border px-3 py-2"
               >
-                <option value="">Custom (All Modules)</option>
+                <option value="">Select Package</option>
                 {packages.data?.filter((p) => p.isActive).map((p) => (
                   <option key={p.id} value={p.id}>{p.name} (₹{p.price})</option>
                 ))}
