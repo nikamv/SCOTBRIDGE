@@ -1,0 +1,325 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { AppError, ERROR_CODES } from '@scotbridge/shared';
+import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
+import { idParam, listQuery } from '../../lib/schemas.js';
+import { requireErpPerm, assertFirmAccess, logErpActivity } from '../../middleware/tenantAuth.js';
+
+// ----------------------------------------------------------------- categories
+export const categories = Router();
+
+categories.get(
+  '/',
+  requireErpPerm('categories', 'view'),
+  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.query.firmId);
+    res.json(await req.db.category.findMany({ where: { firmId: req.query.firmId }, orderBy: { name: 'asc' } }));
+  }),
+);
+
+categories.post(
+  '/',
+  requireErpPerm('categories', 'create'),
+  validate({ body: z.object({ firmId: z.string().uuid(), name: z.string().trim().min(1).max(80), parentId: z.string().uuid().nullable().optional() }) }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.body.firmId);
+    res.status(201).json(await req.db.category.create({ data: req.body }));
+  }),
+);
+
+categories.put(
+  '/:id',
+  requireErpPerm('categories', 'edit'),
+  validate({ params: idParam, body: z.object({ name: z.string().trim().min(1).max(80).optional(), isActive: z.boolean().optional() }) }),
+  asyncHandler(async (req, res) => {
+    res.json(await req.db.category.update({ where: { id: req.params.id }, data: req.body }));
+  }),
+);
+
+// --------------------------------------------------------------------- brands
+export const brands = Router();
+
+brands.get(
+  '/',
+  requireErpPerm('brands', 'view'),
+  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.query.firmId);
+    res.json(await req.db.brand.findMany({ where: { firmId: req.query.firmId }, orderBy: { name: 'asc' } }));
+  }),
+);
+
+brands.post(
+  '/',
+  requireErpPerm('brands', 'create'),
+  validate({ body: z.object({ firmId: z.string().uuid(), name: z.string().trim().min(1).max(80) }) }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.body.firmId);
+    res.status(201).json(await req.db.brand.create({ data: req.body }));
+  }),
+);
+
+// ---------------------------------------------------------------------- units
+export const units = Router();
+units.get('/', asyncHandler(async (req, res) => res.json(await req.db.unit.findMany({ orderBy: { name: 'asc' } }))));
+
+// ------------------------------------------------------------------- products
+export const products = Router();
+
+products.get(
+  '/',
+  requireErpPerm('products', 'view'),
+  validate({
+    query: listQuery.extend({
+      firmId: z.string().uuid(),
+      categoryId: z.string().uuid().optional(),
+      barcode: z.string().optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.query.firmId);
+    const p = paging(req.query);
+    const where = {
+      firmId: req.query.firmId,
+      ...(req.query.categoryId ? { categoryId: req.query.categoryId } : {}),
+      ...(req.query.barcode ? { barcode: req.query.barcode } : {}),
+      ...(req.query.search
+        ? {
+            OR: [
+              { name: { contains: req.query.search, mode: 'insensitive' } },
+              { sku: { contains: req.query.search, mode: 'insensitive' } },
+              { barcode: { contains: req.query.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    const [items, total] = await Promise.all([
+      req.db.product.findMany({
+        where,
+        skip: p.skip,
+        take: p.take,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          category: { select: { id: true, name: true } },
+          brand: { select: { id: true, name: true } },
+          unit: { select: { id: true, name: true, symbol: true } },
+          stock: { select: { warehouseId: true, quantity: true } },
+        },
+      }),
+      req.db.product.count({ where }),
+    ]);
+    res.json(
+      paged(
+        items.map((x) => ({
+          ...x,
+          purchasePrice: Number(x.purchasePrice),
+          retailPrice: Number(x.retailPrice),
+          wholesalePrice: Number(x.wholesalePrice),
+          mrp: Number(x.mrp),
+          taxRate: Number(x.taxRate),
+          minStock: Number(x.minStock),
+          totalStock: x.stock.reduce((s, b) => s + Number(b.quantity), 0),
+        })),
+        total,
+        p,
+      ),
+    );
+  }),
+);
+
+const productBody = z.object({
+  firmId: z.string().uuid(),
+  name: z.string().trim().min(1).max(160),
+  sku: z.string().trim().min(1).max(60),
+  barcode: z.string().max(60).nullable().optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  brandId: z.string().uuid().nullable().optional(),
+  unitId: z.string().uuid().nullable().optional(),
+  hsn: z.string().max(20).nullable().optional(),
+  description: z.string().max(1000).nullable().optional(),
+  purchasePrice: z.coerce.number().min(0).default(0),
+  retailPrice: z.coerce.number().min(0).default(0),
+  wholesalePrice: z.coerce.number().min(0).default(0),
+  mrp: z.coerce.number().min(0).default(0),
+  taxRate: z.coerce.number().min(0).max(100).default(0),
+  minStock: z.coerce.number().min(0).default(0),
+  trackBatch: z.boolean().default(false),
+  industryData: z.any().optional(),
+  openingStock: z.coerce.number().min(0).optional(),
+  warehouseId: z.string().uuid().optional(),
+});
+
+products.post(
+  '/',
+  requireErpPerm('products', 'create'),
+  validate({ body: productBody }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.body.firmId);
+    const count = await req.db.product.count();
+    const max = req.tenant.limits?.maxProducts ?? 1000;
+    if (count >= max) throw new AppError(403, ERROR_CODES.FORBIDDEN, `Product limit (${max}) reached`);
+
+    const { openingStock, warehouseId, ...data } = req.body;
+    const prod = await req.db.$transaction(async (tx) => {
+      const p = await tx.product.create({ data }).catch((e) => {
+        if (e.code === 'P2002') throw new AppError(409, ERROR_CODES.CONFLICT, 'SKU already exists in this firm');
+        throw e;
+      });
+      if (openingStock && openingStock > 0) {
+        const wh = warehouseId
+          ? await tx.warehouse.findUnique({ where: { id: warehouseId } })
+          : await tx.warehouse.findFirst({ where: { firmId: data.firmId, isActive: true } });
+        if (wh) {
+          await tx.stockBalance.upsert({
+            where: { warehouseId_productId: { warehouseId: wh.id, productId: p.id } },
+            update: { quantity: { increment: openingStock } },
+            create: { firmId: data.firmId, branchId: wh.branchId, warehouseId: wh.id, productId: p.id, quantity: openingStock },
+          });
+          await tx.stockMovement.create({
+            data: {
+              firmId: data.firmId,
+              branchId: wh.branchId,
+              warehouseId: wh.id,
+              productId: p.id,
+              type: 'OPENING',
+              quantity: openingStock,
+              unitCost: data.purchasePrice,
+              createdBy: req.erpUser.id,
+            },
+          });
+        }
+      }
+      return p;
+    });
+    await logErpActivity(req, 'product.create', 'product', prod.id, prod.firmId);
+    res.status(201).json(prod);
+  }),
+);
+
+products.put(
+  '/:id',
+  requireErpPerm('products', 'edit'),
+  validate({ params: idParam, body: productBody.partial().omit({ firmId: true, openingStock: true, warehouseId: true }) }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.product.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Product not found');
+    assertFirmAccess(req, existing.firmId);
+    const p = await req.db.product.update({ where: { id: existing.id }, data: req.body });
+    res.json(p);
+  }),
+);
+
+products.delete(
+  '/:id',
+  requireErpPerm('products', 'delete'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.product.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Product not found');
+    assertFirmAccess(req, existing.firmId);
+    await req.db.product.update({ where: { id: existing.id }, data: { isActive: false } });
+    res.json({ ok: true });
+  }),
+);
+
+// ------------------------------------------------------------------ customers
+export const customers = Router();
+
+customers.get(
+  '/',
+  requireErpPerm('customers', 'view'),
+  validate({ query: listQuery.extend({ firmId: z.string().uuid() }) }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.query.firmId);
+    const p = paging(req.query);
+    const where = {
+      firmId: req.query.firmId,
+      ...(req.query.search
+        ? { OR: [{ name: { contains: req.query.search, mode: 'insensitive' } }, { mobile: { contains: req.query.search } }] }
+        : {}),
+    };
+    const [items, total] = await Promise.all([
+      req.db.customer.findMany({ where, skip: p.skip, take: p.take, orderBy: { name: 'asc' } }),
+      req.db.customer.count({ where }),
+    ]);
+    res.json(paged(items.map((c) => ({ ...c, openingBalance: Number(c.openingBalance), creditLimit: Number(c.creditLimit) })), total, p));
+  }),
+);
+
+const partyBody = z.object({
+  firmId: z.string().uuid(),
+  name: z.string().trim().min(1).max(120),
+  mobile: z.string().max(20).nullable().optional(),
+  email: z.string().email().nullable().optional(),
+  gstin: z.string().max(20).nullable().optional(),
+  address: z.string().max(400).nullable().optional(),
+  openingBalance: z.coerce.number().default(0),
+  creditLimit: z.coerce.number().default(0),
+});
+
+customers.post(
+  '/',
+  requireErpPerm('customers', 'create'),
+  validate({ body: partyBody }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.body.firmId);
+    res.status(201).json(await req.db.customer.create({ data: req.body }));
+  }),
+);
+
+customers.put(
+  '/:id',
+  requireErpPerm('customers', 'edit'),
+  validate({ params: idParam, body: partyBody.partial().omit({ firmId: true }) }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.customer.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
+    assertFirmAccess(req, existing.firmId);
+    res.json(await req.db.customer.update({ where: { id: existing.id }, data: req.body }));
+  }),
+);
+
+// ------------------------------------------------------------------ suppliers
+export const suppliers = Router();
+
+suppliers.get(
+  '/',
+  requireErpPerm('suppliers', 'view'),
+  validate({ query: listQuery.extend({ firmId: z.string().uuid() }) }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.query.firmId);
+    const p = paging(req.query);
+    const where = {
+      firmId: req.query.firmId,
+      ...(req.query.search ? { name: { contains: req.query.search, mode: 'insensitive' } } : {}),
+    };
+    const [items, total] = await Promise.all([
+      req.db.supplier.findMany({ where, skip: p.skip, take: p.take, orderBy: { name: 'asc' } }),
+      req.db.supplier.count({ where }),
+    ]);
+    res.json(paged(items.map((s) => ({ ...s, openingBalance: Number(s.openingBalance), creditLimit: Number(s.creditLimit) })), total, p));
+  }),
+);
+
+suppliers.post(
+  '/',
+  requireErpPerm('suppliers', 'create'),
+  validate({ body: partyBody }),
+  asyncHandler(async (req, res) => {
+    assertFirmAccess(req, req.body.firmId);
+    res.status(201).json(await req.db.supplier.create({ data: req.body }));
+  }),
+);
+
+suppliers.put(
+  '/:id',
+  requireErpPerm('suppliers', 'edit'),
+  validate({ params: idParam, body: partyBody.partial().omit({ firmId: true }) }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.supplier.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Supplier not found');
+    assertFirmAccess(req, existing.firmId);
+    res.json(await req.db.supplier.update({ where: { id: existing.id }, data: req.body }));
+  }),
+);

@@ -7,6 +7,7 @@ import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { logger } from './logger.js';
 import { openApiSpec } from './openapi.js';
 import platformRouter from './modules/platform/index.js';
+import tenantRouter from './modules/tenant/index.js';
 
 export function createApp({ config, checkDb }) {
   const app = express();
@@ -26,6 +27,7 @@ export function createApp({ config, checkDb }) {
   });
 
   app.use('/api/v1/platform', platformRouter);
+  app.use('/api/v1', tenantRouter);
 
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec(config)));
 

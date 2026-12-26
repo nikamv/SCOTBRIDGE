@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { erpApi } from '../lib/api.js';
+import { useErpAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
+
+export default function InventoryPage() {
+  const { firmId, activeFirm } = useErpAuth();
+  const { push } = useToast();
+  const qc = useQueryClient();
+  const [tab, setTab] = useState('balances');
+  const [tallySession, setTallySession] = useState(null);
+  const [counts, setCounts] = useState({});
+
+  const balances = useQuery({ queryKey: ['erp-inv', firmId], queryFn: () => erpApi(`/inventory?firmId=${firmId}`), enabled: Boolean(firmId) });
+  const movements = useQuery({ queryKey: ['erp-mov', firmId], queryFn: () => erpApi(`/inventory/movements?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'movements' });
+  const tallies = useQuery({ queryKey: ['erp-tallies', firmId], queryFn: () => erpApi(`/stock-tally?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'tally' });
+
+  const startTally = useMutation({
+    mutationFn: () => erpApi('/stock-tally', { method: 'POST', body: { firmId, warehouseId: activeFirm?.warehouses?.[0]?.id, remarks: 'Physical count' } }),
+    onSuccess: (s) => { qc.invalidateQueries({ queryKey: ['erp-tallies'] }); setTallySession(s); push('Stock tally session created'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const saveTally = useMutation({
+    mutationFn: ({ id, submit }) =>
+      erpApi(`/stock-tally/${id}/items`, {
+        method: 'PUT',
+        body: {
+          submit,
+          items: Object.entries(counts).map(([productId, physicalQty]) => ({ productId, physicalQty: Number(physicalQty) })),
+        },
+      }),
+    onSuccess: (s) => { qc.invalidateQueries({ queryKey: ['erp-tallies'] }); setTallySession(s); push('Tally saved'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const approveTally = useMutation({
+    mutationFn: ({ id, approve }) => erpApi(`/stock-tally/${id}/approve`, { method: 'POST', body: { approve } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['erp-tallies'] });
+      qc.invalidateQueries({ queryKey: ['erp-inv'] });
+      setTallySession(null);
+      push('Stock tally finalized');
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Inventory & Stock Tally"
+        subtitle="Real-time warehouse stock balances, movements and physical stock verification"
+        action={
+          tab === 'tally' && (
+            <button onClick={() => startTally.mutate()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+              + New Stock Tally
+            </button>
+          )
+        }
+      />
+
+      <div className="flex gap-2 border-b text-sm">
+        {[['balances', 'Stock Balances'], ['movements', 'Stock Ledger'], ['tally', 'Stock Tally']].map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} className={`border-b-2 px-4 py-2 font-medium ${tab === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === 'balances' && (
+        <div className="overflow-x-auto rounded-xl border bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
+              <tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">SKU</th><th className="px-4 py-3">Warehouse</th><th className="px-4 py-3">Quantity</th><th className="px-4 py-3">Value</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {balances.data?.map((b) => (
+                <tr key={b.id}>
+                  <td className="px-4 py-3 font-medium">{b.productName}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{b.sku}</td>
+                  <td className="px-4 py-3">{b.warehouse}</td>
+                  <td className="px-4 py-3 font-semibold">{b.quantity}</td>
+                  <td className="px-4 py-3">{inr(b.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'movements' && (
+        <div className="overflow-x-auto rounded-xl border bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
+              <tr><th className="px-4 py-3">Type</th><th className="px-4 py-3">Qty</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Date</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {movements.data?.map((m) => (
+                <tr key={m.id}>
+                  <td className="px-4 py-3 font-mono text-xs font-semibold">{m.type}</td>
+                  <td className={`px-4 py-3 font-semibold ${m.quantity < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{m.quantity}</td>
+                  <td className="px-4 py-3 text-xs">{m.refType || '—'}</td>
+                  <td className="px-4 py-3 text-xs text-slate-500">{new Date(m.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'tally' && (
+        <div className="overflow-x-auto rounded-xl border bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
+              <tr><th className="px-4 py-3">Created</th><th className="px-4 py-3">Items</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Action</th></tr>
+            </thead>
+            <tbody className="divide-y">
+              {tallies.data?.map((s) => (
+                <tr key={s.id}>
+                  <td className="px-4 py-3 text-xs">{new Date(s.createdAt).toLocaleString()}</td>
+                  <td className="px-4 py-3">{s.items?.length || 0} products</td>
+                  <td className="px-4 py-3"><StatusBadge status={s.status} /></td>
+                  <td className="px-4 py-3 text-right space-x-2">
+                    <button onClick={() => setTallySession(s)} className="rounded border px-2.5 py-1 text-xs">Open</button>
+                    {(s.status === 'DRAFT' || s.status === 'SUBMITTED') && (
+                      <button onClick={() => approveTally.mutate({ id: s.id, approve: true })} className="rounded bg-emerald-600 px-2.5 py-1 text-xs text-white">Approve</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Modal open={Boolean(tallySession)} onClose={() => setTallySession(null)} title="Physical Stock Tally">
+        {tallySession && (
+          <div className="space-y-4 text-sm">
+            <table className="w-full text-xs">
+              <thead><tr className="border-b"><th className="py-2 text-left">Product ID</th><th>System</th><th>Physical</th><th>Diff</th></tr></thead>
+              <tbody>
+                {tallySession.items?.map((it) => {
+                  const phys = counts[it.productId] ?? (it.physicalQty ?? it.systemQty);
+                  const diff = Number(phys) - Number(it.systemQty);
+                  return (
+                    <tr key={it.id} className="border-b">
+                      <td className="py-2 font-mono">{it.productId.slice(0, 8)}</td>
+                      <td className="text-center">{Number(it.systemQty)}</td>
+                      <td className="text-center">
+                        <input
+                          type="number"
+                          value={phys}
+                          disabled={tallySession.status !== 'DRAFT'}
+                          onChange={(e) => setCounts({ ...counts, [it.productId]: e.target.value })}
+                          className="w-20 rounded border px-2 py-1 text-center"
+                        />
+                      </td>
+                      <td className={`text-center font-semibold ${diff !== 0 ? 'text-amber-600' : ''}`}>{diff}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {tallySession.status === 'DRAFT' && (
+              <div className="flex justify-end gap-2">
+                <button onClick={() => saveTally.mutate({ id: tallySession.id, submit: false })} className="rounded border px-3 py-1.5 text-xs">Save Draft</button>
+                <button onClick={() => saveTally.mutate({ id: tallySession.id, submit: true })} className="rounded bg-blue-600 px-3 py-1.5 text-xs text-white">Submit for Approval</button>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

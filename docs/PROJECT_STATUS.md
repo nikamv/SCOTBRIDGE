@@ -25,3 +25,4 @@ _Last updated: Phase 1 (foundation)._
 - PostgreSQL password must be set in root `.env` (`DATABASE_PASSWORD`, `PLATFORM_DATABASE_URL`, `TENANT_DATABASE_PASSWORD`).
 
 
+

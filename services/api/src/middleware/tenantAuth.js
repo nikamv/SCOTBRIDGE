@@ -1,0 +1,124 @@
+import { AppError, ERROR_CODES } from '@scotbridge/shared';
+import { verifyAccess } from '../lib/tokens.js';
+import { platform, tenants as tenantPool } from '../lib/db.js';
+import { asyncHandler } from '../lib/http.js';
+
+/**
+ * Resolves tenant ONLY from verified domain mapping in platform DB.
+ * Never trusts client-supplied tenantId or databaseName.
+ */
+export async function resolveTenantByHost(rawHost) {
+  if (!rawHost) return null;
+  const host = String(rawHost).split(':')[0].trim().toLowerCase();
+  const domain = await platform.tenantDomain.findUnique({
+    where: { host },
+    include: {
+      tenant: {
+        include: {
+          industry: true,
+          limits: true,
+          features: { where: { enabled: true }, include: { feature: true } },
+        },
+      },
+    },
+  });
+  if (!domain || !domain.isActive) return null;
+  return domain.tenant;
+}
+
+export const requireTenantAuth = asyncHandler(async (req, _res, next) => {
+  const h = req.headers.authorization ?? '';
+  if (!h.startsWith('Bearer ')) throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Missing token');
+  const claims = verifyAccess(h.slice(7));
+  if (claims.aud !== 'tenant' || !claims.tid) {
+    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Invalid tenant token');
+  }
+
+  const tenant = await platform.tenant.findUnique({
+    where: { id: claims.tid },
+    include: {
+      industry: true,
+      limits: true,
+      features: { where: { enabled: true }, include: { feature: true } },
+    },
+  });
+  if (!tenant) throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Tenant not found');
+  if (tenant.status !== 'ACTIVE') {
+    throw new AppError(403, ERROR_CODES.FORBIDDEN, `Account is ${tenant.status.toLowerCase()}`);
+  }
+
+  const db = await tenantPool.forTenant(tenant.id);
+  if (!claims.impersonatedBy) {
+    const session = await db.userSession.findUnique({ where: { id: claims.sid } });
+    if (!session || session.revokedAt || session.expiresAt < new Date()) {
+      throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Session revoked or expired');
+    }
+  }
+
+  const user = await db.user.findUnique({
+    where: { id: claims.sub },
+    include: {
+      firms: true,
+      branches: true,
+      roles: { include: { role: { include: { permissions: { include: { permission: true } } } } } },
+    },
+  });
+  if (!user || !user.isActive) throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'User disabled');
+
+  const perms = new Set();
+  for (const ur of user.roles) {
+    for (const rp of ur.role.permissions) {
+      perms.add(`${rp.permission.module}:${rp.permission.action}`);
+    }
+  }
+
+  req.tenant = tenant;
+  req.db = db;
+  req.erpUser = {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    isOwner: user.isOwner,
+    sessionId: claims.sid ?? null,
+    impersonatedBy: claims.impersonatedBy ?? null,
+    firmIds: user.firms.map((f) => f.firmId),
+    branchIds: user.branches.map((b) => b.branchId),
+    permissions: perms,
+  };
+  next();
+});
+
+export const requireErpPerm = (module, action) => (req, _res, next) => {
+  if (req.erpUser.isOwner || req.erpUser.permissions.has(`${module}:${action}`)) return next();
+  next(new AppError(403, ERROR_CODES.FORBIDDEN, `Missing permission ${module}:${action}`));
+};
+
+export function assertFirmAccess(req, firmId) {
+  if (req.erpUser.isOwner) return;
+  if (!req.erpUser.firmIds.includes(firmId)) {
+    throw new AppError(403, ERROR_CODES.FORBIDDEN, 'No access to this firm');
+  }
+}
+
+export function assertBranchAccess(req, branchId) {
+  if (!branchId || req.erpUser.isOwner) return;
+  if (req.erpUser.branchIds.length && !req.erpUser.branchIds.includes(branchId)) {
+    throw new AppError(403, ERROR_CODES.FORBIDDEN, 'No access to this branch');
+  }
+}
+
+export async function logErpActivity(req, action, entity, entityId, firmId) {
+  try {
+    await req.db.activityLog.create({
+      data: {
+        userId: req.erpUser?.id ?? null,
+        firmId: firmId ?? null,
+        action,
+        entity,
+        entityId,
+      },
+    });
+  } catch {
+    // non-fatal
+  }
+}

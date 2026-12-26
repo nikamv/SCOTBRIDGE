@@ -100,7 +100,17 @@ export default function CustomerDetailPage() {
       )}
       {impersonation && (
         <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm">
-          Audited support token ({impersonation.expiresIn}) for <strong>{impersonation.host}</strong>:
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>Audited support token ({impersonation.expiresIn}) for <strong>{impersonation.host}</strong>:</span>
+            <a
+              href={`http://localhost:5174/?impersonate=${encodeURIComponent(impersonation.accessToken)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              Open Customer ERP ↗
+            </a>
+          </div>
           <div className="mt-1 break-all font-mono text-xs">{impersonation.accessToken}</div>
         </div>
       )}

@@ -1,0 +1,88 @@
+import { NavLink, Outlet } from 'react-router-dom';
+import { useErpAuth } from '../context/AuthContext.jsx';
+
+const NAV = [
+  { to: '/', label: 'Dashboard' },
+  { to: '/pos', label: 'POS & Sales', mod: 'sales' },
+  { to: '/purchases', label: 'Purchases', mod: 'purchases' },
+  { to: '/products', label: 'Products & Catalog', mod: 'products' },
+  { to: '/inventory', label: 'Inventory & Stock Tally', mod: 'inventory' },
+  { to: '/parties', label: 'Customers & Suppliers', mod: 'customers' },
+  { to: '/accounting', label: 'Accounting & Expenses', mod: 'accounts' },
+  { to: '/reports', label: 'Reports & GST', mod: 'reports' },
+  { to: '/industry', label: 'Industry Module' },
+  { to: '/communication', label: 'Communication', mod: 'communication' },
+  { to: '/firms', label: 'Firms, Branches & Warehouses', mod: 'firms' },
+  { to: '/staff', label: 'Staff & Roles', mod: 'users' },
+  { to: '/settings', label: 'Settings & Invoices' },
+];
+
+export default function Layout() {
+  const { user, tenant, firms, activeFirm, firmId, branchId, setFirmId, setBranchId, logout, hasPerm } = useErpAuth();
+
+  return (
+    <div className="sb-app flex min-h-screen">
+      <aside className="sb-sidebar flex w-64 shrink-0 flex-col border-r border-white/10">
+        <div className="border-b border-white/10 px-5 py-4">
+          <div className="truncate text-lg font-bold">{tenant?.businessName || 'SCOTBRIDGE'}</div>
+          <div className="text-xs opacity-60">{tenant?.industryName} ERP</div>
+        </div>
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+          {NAV.filter((n) => !n.mod || hasPerm(n.mod, 'view')).map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                `block rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  isActive ? 'bg-blue-600 text-white' : 'opacity-80 hover:bg-white/10 hover:opacity-100'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="border-t border-white/10 p-4 text-xs">
+          <div className="truncate font-medium">{user?.name}</div>
+          <div className="truncate opacity-60">{user?.email}</div>
+          <button onClick={logout} className="mt-3 w-full rounded bg-white/10 px-3 py-1.5 text-left text-xs hover:bg-white/20">
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex flex-1 flex-col">
+        {user?.impersonatedBy && (
+          <div className="bg-indigo-600 px-6 py-1.5 text-xs font-medium text-white">
+            Audited Super Admin Support Session active — all actions are logged.
+          </div>
+        )}
+        <header className="flex h-14 flex-wrap items-center justify-between gap-3 border-b bg-white px-6">
+          <div className="flex items-center gap-3 text-sm">
+            <label className="text-xs text-slate-500">Firm:</label>
+            <select value={firmId} onChange={(e) => setFirmId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">
+              {firms.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}</option>
+              ))}
+            </select>
+            {activeFirm?.branches?.length > 0 && (
+              <>
+                <label className="text-xs text-slate-500">Branch:</label>
+                <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">
+                  {activeFirm.branches.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+          <div className="text-xs text-slate-500">{tenant?.industry}</div>
+        </header>
+        <main className="flex-1 p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -6,8 +6,10 @@ import { checkPostgres } from '../src/db-check.js';
 import { platform } from '../src/lib/db.js';
 import { dropDatabase } from '@scotbridge/database';
 import { hashPassword } from '../src/lib/password.js';
+import { createTestSuperAdmin } from './helpers.js';
 
 const app = createApp({ config, checkDb: checkPostgres });
+let sa;
 let adminToken;
 let adminRefresh;
 let viewerEmail = `viewer_${Date.now()}@scotbridge.local`;
@@ -15,6 +17,7 @@ let createdTenantId;
 const testSub = `testsa${Date.now().toString().slice(-6)}`;
 
 beforeAll(async () => {
+  sa = await createTestSuperAdmin('plat');
   // Ensure Viewer test user exists
   const viewerRole = await platform.saRole.findUnique({ where: { name: 'Viewer' } });
   if (viewerRole) {
@@ -36,12 +39,13 @@ afterAll(async () => {
     await platform.tenant.delete({ where: { id: createdTenantId } }).catch(() => {});
   }
   await platform.saUser.deleteMany({ where: { email: viewerEmail } }).catch(() => {});
+  await sa?.cleanup();
 });
 
 describe('platform auth & security', () => {
   it('rejects invalid password', async () => {
     const res = await request(app).post('/api/v1/platform/auth/login').send({
-      email: 'admin@scotbridge.local',
+      email: sa.email,
       password: 'WrongPassword1',
     });
     expect(res.status).toBe(401);
@@ -49,8 +53,8 @@ describe('platform auth & security', () => {
 
   it('logs in, rotates refresh token, detects reuse, and logs out', async () => {
     const login = await request(app).post('/api/v1/platform/auth/login').send({
-      email: 'admin@scotbridge.local',
-      password: 'Admin@123456',
+      email: sa.email,
+      password: sa.password,
     });
     expect(login.status).toBe(200);
     expect(login.body.accessToken).toBeTruthy();
@@ -72,8 +76,8 @@ describe('platform auth & security', () => {
 
     // Re-login for remaining tests
     const again = await request(app).post('/api/v1/platform/auth/login').send({
-      email: 'admin@scotbridge.local',
-      password: 'Admin@123456',
+      email: sa.email,
+      password: sa.password,
     });
     adminToken = again.body.accessToken;
   });

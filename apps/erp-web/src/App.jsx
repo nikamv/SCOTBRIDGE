@@ -1,31 +1,55 @@
-import { useQuery } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useErpAuth } from './context/AuthContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
+import Layout from './components/Layout.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import PosSalesPage from './pages/PosSalesPage.jsx';
+import PurchasesPage from './pages/PurchasesPage.jsx';
+import ProductsPage from './pages/ProductsPage.jsx';
+import InventoryPage from './pages/InventoryPage.jsx';
+import PartiesPage from './pages/PartiesPage.jsx';
+import AccountingPage from './pages/AccountingPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
+import IndustryPage from './pages/IndustryPage.jsx';
+import CommunicationPage from './pages/CommunicationPage.jsx';
+import FirmsPage from './pages/FirmsPage.jsx';
+import StaffPage from './pages/StaffPage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
 
-async function fetchJson(url) {
-  const res = await fetch(url);
-  const body = await res.json().catch(() => ({}));
-  return { httpStatus: res.status, ...body };
-}
-
-function StatusRow({ label, query }) {
-  const state = query.isLoading ? 'checking...' : query.isError ? 'unreachable' : query.data.status;
-  const ok = state === 'ok';
-  return (
-    <div className="flex items-center justify-between rounded border border-slate-200 px-4 py-2">
-      <span>{label}</span>
-      <span className={ok ? 'font-medium text-green-600' : 'font-medium text-red-600'}>{state}</span>
-    </div>
-  );
+function Protected({ children }) {
+  const { user, loading } = useErpAuth();
+  if (loading) return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading ERP...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
 }
 
 export default function App() {
-  const api = useQuery({ queryKey: ['health'], queryFn: () => fetchJson('/api/v1/health') });
-  const db = useQuery({ queryKey: ['health-db'], queryFn: () => fetchJson('/api/v1/health/db') });
   return (
-    <main className="mx-auto mt-16 max-w-md space-y-4 p-4">
-      <h1 className="text-2xl font-bold">SCOTBRIDGE ERP</h1>
-      <p className="text-sm text-slate-500">Phase 1 foundation - live status from the backend API.</p>
-      <StatusRow label="Backend API" query={api} />
-      <StatusRow label="PostgreSQL" query={db} />
-    </main>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<Protected><Layout /></Protected>}>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/pos" element={<PosSalesPage />} />
+              <Route path="/purchases" element={<PurchasesPage />} />
+              <Route path="/products" element={<ProductsPage />} />
+              <Route path="/inventory" element={<InventoryPage />} />
+              <Route path="/parties" element={<PartiesPage />} />
+              <Route path="/accounting" element={<AccountingPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/industry" element={<IndustryPage />} />
+              <Route path="/communication" element={<CommunicationPage />} />
+              <Route path="/firms" element={<FirmsPage />} />
+              <Route path="/staff" element={<StaffPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

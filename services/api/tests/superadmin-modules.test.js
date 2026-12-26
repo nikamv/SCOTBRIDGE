@@ -5,9 +5,11 @@ import { createApp } from '../src/app.js';
 import { checkPostgres } from '../src/db-check.js';
 import { platform } from '../src/lib/db.js';
 import { dropDatabase } from '@scotbridge/database';
+import { createTestSuperAdmin } from './helpers.js';
 
 const app = createApp({ config, checkDb: checkPostgres });
 const sub = `modtest${Date.now().toString().slice(-6)}`;
+let sa;
 let token;
 let tenantId;
 let backupId;
@@ -18,9 +20,10 @@ let ticketId;
 let customIndustryId;
 
 beforeAll(async () => {
+  sa = await createTestSuperAdmin('mod');
   const res = await request(app).post('/api/v1/platform/auth/login').send({
-    email: 'admin@scotbridge.local',
-    password: 'Admin@123456',
+    email: sa.email,
+    password: sa.password,
   });
   token = res.body.accessToken;
 });
@@ -37,6 +40,7 @@ afterAll(async () => {
   if (staffId) await platform.saUser.deleteMany({ where: { id: staffId } }).catch(() => {});
   if (roleId) await platform.saRole.deleteMany({ where: { id: roleId } }).catch(() => {});
   if (customIndustryId) await platform.industry.deleteMany({ where: { id: customIndustryId } }).catch(() => {});
+  await sa?.cleanup();
 });
 
 const auth = () => ({ Authorization: `Bearer ${token}` });

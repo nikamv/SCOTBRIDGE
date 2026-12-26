@@ -112,7 +112,7 @@ export const TENANT_ROLE_PRESETS = {
   Manager: only(['branches', 'warehouses', 'products', 'categories', 'brands', 'inventory', 'stock_tally', 'stock_transfers', 'sales', 'pos', 'purchases', 'customers', 'suppliers', 'expenses', 'reports', 'invoices'], ['view', 'create', 'edit', 'approve', 'cancel', 'print', 'export']),
   Accountant: only(['accounts', 'expenses', 'reports', 'gst', 'sales', 'purchases', 'customers', 'suppliers', 'invoices'], ['view', 'create', 'edit', 'print', 'export']),
   Salesman: only(['sales', 'customers', 'products', 'invoices'], ['view', 'create', 'print']),
-  Cashier: only(['pos', 'sales', 'customers', 'products', 'invoices'], ['view', 'create', 'print']),
+  Cashier: only(['pos', 'sales', 'customers', 'invoices'], ['view', 'create', 'print']),
   'Stock Manager': only(['inventory', 'stock_tally', 'stock_transfers', 'products', 'categories', 'brands', 'warehouses'], ['view', 'create', 'edit', 'approve', 'export']),
   'Purchase Manager': only(['purchases', 'suppliers', 'products', 'inventory'], ['view', 'create', 'edit', 'approve', 'print', 'export']),
 };
