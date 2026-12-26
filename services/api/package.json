@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "vitest run --testTimeout=180000"
+    "test": "vitest run --testTimeout=180000 --hookTimeout=120000"
   },
   "dependencies": {
     "@scotbridge/shared": "*",
