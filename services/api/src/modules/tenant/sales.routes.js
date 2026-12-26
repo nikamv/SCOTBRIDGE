@@ -306,6 +306,59 @@ sales.post(
 // ---------------------------------------------------------- invoice templates
 export const invoiceTemplates = Router();
 
+const templateConfigSchema = z.object({
+  paperSize: z.enum(['A4', 'A5', 'THERMAL_80MM', 'THERMAL_58MM']).default('A4'),
+  orientation: z.enum(['portrait', 'landscape']).default('portrait'),
+  fontSize: z.coerce.number().min(8).max(20).default(12),
+  accentColor: z.string().max(20).default('#1e293b'),
+  margins: z
+    .object({
+      top: z.coerce.number().min(0).max(50).default(10),
+      right: z.coerce.number().min(0).max(50).default(10),
+      bottom: z.coerce.number().min(0).max(50).default(10),
+      left: z.coerce.number().min(0).max(50).default(10),
+    })
+    .default({ top: 10, right: 10, bottom: 10, left: 10 }),
+  logoUrl: z.string().max(500000).optional().default(''),
+  signatureUrl: z.string().max(500000).optional().default(''),
+  stampUrl: z.string().max(500000).optional().default(''),
+  headerBlocks: z
+    .array(
+      z.object({
+        id: z.string(),
+        type: z.enum(['LOGO', 'FIRM_NAME', 'FIRM_ADDRESS', 'FIRM_GST_PAN', 'FIRM_CONTACT', 'INVOICE_META', 'PARTY_DETAILS']),
+        label: z.string(),
+        align: z.enum(['left', 'center', 'right']).default('left'),
+        visible: z.boolean().default(true),
+      }),
+    )
+    .default([]),
+  columns: z
+    .array(
+      z.object({
+        key: z.enum(['index', 'itemName', 'sku', 'hsn', 'qty', 'rate', 'discount', 'taxRate', 'taxAmount', 'total']),
+        label: z.string(),
+        widthPct: z.coerce.number().min(4).max(60).default(15),
+        align: z.enum(['left', 'center', 'right']).default('left'),
+        visible: z.boolean().default(true),
+      }),
+    )
+    .default([]),
+  showLogo: z.boolean().default(true),
+  showGstin: z.boolean().default(true),
+  showHsn: z.boolean().default(true),
+  showTaxBreakup: z.boolean().default(true),
+  showRoundOff: z.boolean().default(true),
+  showPaymentDetails: z.boolean().default(true),
+  showSignature: z.boolean().default(true),
+  showStamp: z.boolean().default(false),
+  headerText: z.string().max(300).default(''),
+  footerText: z.string().max(300).default('Thank you for your business!'),
+  terms: z.string().max(2000).default(''),
+});
+
+const DOC_TYPES = ['RETAIL', 'WHOLESALE', 'POS', 'PURCHASE', 'ESTIMATE', 'QUOTATION', 'DELIVERY_CHALLAN', 'SALES_RETURN', 'CREDIT_NOTE', 'DEBIT_NOTE'];
+
 invoiceTemplates.get(
   '/',
   requireErpPerm('invoice_templates', 'view'),
@@ -315,7 +368,7 @@ invoiceTemplates.get(
     res.json(
       await req.db.invoiceTemplate.findMany({
         where: { firmId: req.query.firmId, ...(req.query.docType ? { docType: req.query.docType } : {}) },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
       }),
     );
   }),
@@ -327,28 +380,70 @@ invoiceTemplates.post(
   validate({
     body: z.object({
       firmId: z.string().uuid(),
-      docType: z.enum(['RETAIL', 'WHOLESALE', 'POS', 'PURCHASE', 'ESTIMATE', 'QUOTATION', 'DELIVERY_CHALLAN', 'SALES_RETURN', 'CREDIT_NOTE', 'DEBIT_NOTE']),
+      docType: z.enum(DOC_TYPES),
       name: z.string().trim().min(1).max(80),
       isDefault: z.boolean().default(false),
-      config: z.object({
-        paperSize: z.enum(['A4', 'A5', 'THERMAL_80MM', 'THERMAL_58MM']).default('A4'),
-        fontSize: z.coerce.number().min(8).max(20).default(12),
-        showLogo: z.boolean().default(true),
-        showGstin: z.boolean().default(true),
-        showHsn: z.boolean().default(true),
-        showTaxBreakup: z.boolean().default(true),
-        showSignature: z.boolean().default(true),
-        headerText: z.string().max(300).default(''),
-        footerText: z.string().max(300).default('Thank you for your business!'),
-        terms: z.string().max(1000).default(''),
-      }),
+      config: templateConfigSchema,
     }),
   }),
   asyncHandler(async (req, res) => {
     assertFirmAccess(req, req.body.firmId);
-    if (req.body.isDefault) {
+    const existingCount = await req.db.invoiceTemplate.count({ where: { firmId: req.body.firmId, docType: req.body.docType } });
+    const makeDefault = req.body.isDefault || existingCount === 0;
+    if (makeDefault) {
       await req.db.invoiceTemplate.updateMany({ where: { firmId: req.body.firmId, docType: req.body.docType }, data: { isDefault: false } });
     }
-    res.status(201).json(await req.db.invoiceTemplate.create({ data: req.body }));
+    res.status(201).json(await req.db.invoiceTemplate.create({ data: { ...req.body, isDefault: makeDefault } }));
+  }),
+);
+
+invoiceTemplates.put(
+  '/:id',
+  requireErpPerm('invoice_templates', 'edit'),
+  validate({
+    params: idParam,
+    body: z.object({
+      name: z.string().trim().min(1).max(80).optional(),
+      isDefault: z.boolean().optional(),
+      config: templateConfigSchema.optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.invoiceTemplate.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Template not found');
+    assertFirmAccess(req, existing.firmId);
+    if (req.body.isDefault) {
+      await req.db.invoiceTemplate.updateMany({ where: { firmId: existing.firmId, docType: existing.docType }, data: { isDefault: false } });
+    }
+    res.json(await req.db.invoiceTemplate.update({ where: { id: existing.id }, data: req.body }));
+  }),
+);
+
+invoiceTemplates.patch(
+  '/:id/default',
+  requireErpPerm('invoice_templates', 'edit'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.invoiceTemplate.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Template not found');
+    assertFirmAccess(req, existing.firmId);
+    await req.db.$transaction([
+      req.db.invoiceTemplate.updateMany({ where: { firmId: existing.firmId, docType: existing.docType }, data: { isDefault: false } }),
+      req.db.invoiceTemplate.update({ where: { id: existing.id }, data: { isDefault: true } }),
+    ]);
+    res.json({ ok: true });
+  }),
+);
+
+invoiceTemplates.delete(
+  '/:id',
+  requireErpPerm('invoice_templates', 'delete'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.invoiceTemplate.findUnique({ where: { id: req.params.id } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Template not found');
+    assertFirmAccess(req, existing.firmId);
+    await req.db.invoiceTemplate.delete({ where: { id: existing.id } });
+    res.json({ ok: true });
   }),
 );

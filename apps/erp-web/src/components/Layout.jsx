@@ -14,7 +14,8 @@ const NAV = [
   { to: '/communication', label: 'Communication', mod: 'communication' },
   { to: '/firms', label: 'Firms, Branches & Warehouses', mod: 'firms' },
   { to: '/staff', label: 'Staff & Roles', mod: 'users' },
-  { to: '/settings', label: 'Settings & Invoices' },
+  { to: '/invoice-designer', label: 'Invoice Designer', mod: 'invoice_templates' },
+  { to: '/settings', label: 'Settings' },
 ];
 
 export default function Layout() {

@@ -4,6 +4,7 @@ import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
+import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
 
 export default function PosSalesPage() {
   const { firmId, activeFirm, branchId } = useErpAuth();
@@ -25,6 +26,11 @@ export default function PosSalesPage() {
   const products = useQuery({ queryKey: ['erp-products-pos', firmId, search], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
   const customers = useQuery({ queryKey: ['erp-customers-pos', firmId], queryFn: () => erpApi(`/customers?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
   const sales = useQuery({ queryKey: ['erp-sales', firmId], queryFn: () => erpApi(`/sales?firmId=${firmId}&pageSize=50`), enabled: Boolean(firmId) && tab === 'history' });
+  const templates = useQuery({ queryKey: ['erp-tpls-all', firmId], queryFn: () => erpApi(`/invoice-templates?firmId=${firmId}`), enabled: Boolean(firmId) });
+
+  const activeTemplateFor = (docType) =>
+    templates.data?.find((t) => t.docType === docType && t.isDefault)?.config ||
+    templates.data?.find((t) => t.docType === docType)?.config;
 
   const addToCart = (p) => {
     const price = saleType === 'WHOLESALE' ? p.wholesalePrice || p.retailPrice : p.retailPrice;
@@ -202,37 +208,10 @@ export default function PosSalesPage() {
         </div>
       )}
 
-      <Modal open={Boolean(previewSale)} onClose={() => setPreviewSale(null)} title={`Invoice ${previewSale?.invoiceNo || ''}`}>
+      <Modal open={Boolean(previewSale)} onClose={() => setPreviewSale(null)} title={`Invoice ${previewSale?.invoiceNo || ''}`} maxWidth="max-w-4xl">
         {previewSale && (
-          <div className="space-y-4 text-sm">
-            <div className="flex justify-between border-b pb-3">
-              <div>
-                <div className="font-bold text-lg">{activeFirm?.name}</div>
-                <div className="text-xs text-slate-500">{activeFirm?.address || ''}</div>
-              </div>
-              <div className="text-right text-xs">
-                <div className="font-mono font-bold">{previewSale.invoiceNo}</div>
-                <div>{new Date(previewSale.createdAt).toLocaleString()}</div>
-              </div>
-            </div>
-            <table className="w-full text-xs">
-              <thead><tr className="border-b"><th className="py-1 text-left">Item</th><th className="text-right">Qty</th><th className="text-right">Price</th><th className="text-right">Total</th></tr></thead>
-              <tbody>
-                {previewSale.items?.map((it) => (
-                  <tr key={it.id} className="border-b">
-                    <td className="py-1.5">{it.product?.name || it.productId}</td>
-                    <td className="text-right">{Number(it.quantity)}</td>
-                    <td className="text-right">{inr(it.price)}</td>
-                    <td className="text-right">{inr(it.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="text-right space-y-1 text-xs">
-              <div>Subtotal: {inr(previewSale.subtotal)}</div>
-              <div>Tax: {inr(previewSale.tax)}</div>
-              <div className="text-base font-bold">Total: {inr(previewSale.total)}</div>
-            </div>
+          <div className="space-y-4">
+            <InvoiceRenderer config={activeTemplateFor(previewSale.type)} firm={activeFirm} doc={previewSale} />
             <div className="flex justify-end gap-2">
               <button onClick={() => window.print()} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Print / Save PDF</button>
             </div>
