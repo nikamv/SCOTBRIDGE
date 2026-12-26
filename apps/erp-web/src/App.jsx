@@ -39,7 +39,8 @@ export default function App() {
               <Route path="/purchases" element={<PurchasesPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/inventory" element={<InventoryPage />} />
-              <Route path="/parties" element={<PartiesPage />} />
+              <Route path="/customers" element={<PartiesPage mode="customers" />} />
+              <Route path="/suppliers" element={<PartiesPage mode="suppliers" />} />
               <Route path="/accounting" element={<AccountingPage />} />
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/industry" element={<IndustryPage />} />

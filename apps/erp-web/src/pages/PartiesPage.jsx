@@ -5,38 +5,42 @@ import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
 
-export default function PartiesPage() {
+export default function PartiesPage({ mode = 'customers' }) {
   const { firmId } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
-  const [tab, setTab] = useState('customers');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', mobile: '', email: '', gstin: '', address: '', openingBalance: 0, creditLimit: 0 });
 
-  const customers = useQuery({ queryKey: ['erp-customers', firmId], queryFn: () => erpApi(`/customers?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) && tab === 'customers' });
-  const suppliers = useQuery({ queryKey: ['erp-suppliers', firmId], queryFn: () => erpApi(`/suppliers?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) && tab === 'suppliers' });
+  const isCustomers = mode === 'customers';
+  const label = isCustomers ? 'Customer' : 'Supplier';
+
+  const list = useQuery({
+    queryKey: [`erp-${mode}`, firmId],
+    queryFn: () => erpApi(`/${mode}?firmId=${firmId}&pageSize=100`),
+    enabled: Boolean(firmId),
+  });
 
   const createMut = useMutation({
-    mutationFn: (body) => erpApi(`/${tab}`, { method: 'POST', body: { ...body, firmId, email: body.email || null } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: [`erp-${tab}`] }); setOpen(false); push('Saved'); },
+    mutationFn: (body) => erpApi(`/${mode}`, { method: 'POST', body: { ...body, firmId, email: body.email || null } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [`erp-${mode}`] });
+      setOpen(false);
+      setForm({ name: '', mobile: '', email: '', gstin: '', address: '', openingBalance: 0, creditLimit: 0 });
+      push(`${label} saved`);
+    },
     onError: (e) => push(e.message, 'error'),
   });
 
-  const rows = (tab === 'customers' ? customers.data?.items : suppliers.data?.items) || [];
+  const rows = list.data?.items || [];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Customers & Suppliers"
-        subtitle="Manage party profiles, GSTIN, credit limits and opening balances"
-        action={<button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add {tab === 'customers' ? 'Customer' : 'Supplier'}</button>}
+        title={`${label}s`}
+        subtitle={`Manage ${label.toLowerCase()} profiles, GSTIN, credit limits and opening balances`}
+        action={<button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add {label}</button>}
       />
-
-      <div className="flex gap-2 border-b text-sm">
-        {['customers', 'suppliers'].map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`border-b-2 px-4 py-2 font-medium capitalize ${tab === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}>{k}</button>
-        ))}
-      </div>
 
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm">
@@ -53,11 +57,12 @@ export default function PartiesPage() {
                 <td className="px-4 py-3">{inr(r.creditLimit)}</td>
               </tr>
             ))}
+            {rows.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">No {label.toLowerCase()}s yet.</td></tr>}
           </tbody>
         </table>
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={`Add ${tab === 'customers' ? 'Customer' : 'Supplier'}`} maxWidth="max-w-md">
+      <Modal open={open} onClose={() => setOpen(false)} title={`Add ${label}`} maxWidth="max-w-md">
         <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(form); }} className="space-y-3 text-sm">
           <div><label className="font-medium">Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Mobile</label><input value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
