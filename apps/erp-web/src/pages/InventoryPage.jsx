@@ -12,10 +12,24 @@ export default function InventoryPage() {
   const [tab, setTab] = useState('balances');
   const [tallySession, setTallySession] = useState(null);
   const [counts, setCounts] = useState({});
+  const [adjOpen, setAdjOpen] = useState(false);
+  const [adjForm, setAdjForm] = useState({ productId: '', difference: 1, reason: '' });
 
   const balances = useQuery({ queryKey: ['erp-inv', firmId], queryFn: () => erpApi(`/inventory?firmId=${firmId}`), enabled: Boolean(firmId) });
   const movements = useQuery({ queryKey: ['erp-mov', firmId], queryFn: () => erpApi(`/inventory/movements?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'movements' });
   const tallies = useQuery({ queryKey: ['erp-tallies', firmId], queryFn: () => erpApi(`/stock-tally?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'tally' });
+  const products = useQuery({ queryKey: ['erp-products-inv', firmId], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
+
+  const prodName = new Map((products.data?.items || []).map((p) => [p.id, `${p.name} (${p.sku})`]));
+
+  const adjustMut = useMutation({
+    mutationFn: () => erpApi('/inventory/adjust', {
+      method: 'POST',
+      body: { firmId, warehouseId: activeFirm?.warehouses?.[0]?.id, reason: adjForm.reason, items: [{ productId: adjForm.productId, difference: Number(adjForm.difference) }] },
+    }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['erp-inv'] }); qc.invalidateQueries({ queryKey: ['erp-mov'] }); setAdjOpen(false); push('Stock adjusted'); },
+    onError: (e) => push(e.message, 'error'),
+  });
 
   const startTally = useMutation({
     mutationFn: () => erpApi('/stock-tally', { method: 'POST', body: { firmId, warehouseId: activeFirm?.warehouses?.[0]?.id, remarks: 'Physical count' } }),
@@ -51,13 +65,16 @@ export default function InventoryPage() {
     <div className="space-y-6">
       <PageHeader
         title="Inventory & Stock Tally"
-        subtitle="Real-time warehouse stock balances, movements and physical stock verification"
+        subtitle="Real-time warehouse stock balances, movements, adjustments and physical stock verification"
         action={
-          tab === 'tally' && (
-            <button onClick={() => startTally.mutate()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-              + New Stock Tally
-            </button>
-          )
+          <div className="flex gap-2">
+            <button onClick={() => setAdjOpen(true)} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Stock Adjustment</button>
+            {tab === 'tally' && (
+              <button onClick={() => startTally.mutate()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                + New Stock Tally
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -92,12 +109,13 @@ export default function InventoryPage() {
         <div className="overflow-x-auto rounded-xl border bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-3">Type</th><th className="px-4 py-3">Qty</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Date</th></tr>
+              <tr><th className="px-4 py-3">Type</th><th className="px-4 py-3">Product</th><th className="px-4 py-3">Qty</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Date</th></tr>
             </thead>
             <tbody className="divide-y">
               {movements.data?.map((m) => (
                 <tr key={m.id}>
                   <td className="px-4 py-3 font-mono text-xs font-semibold">{m.type}</td>
+                  <td className="px-4 py-3 text-xs">{prodName.get(m.productId) || m.productId.slice(0, 8)}</td>
                   <td className={`px-4 py-3 font-semibold ${m.quantity < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{m.quantity}</td>
                   <td className="px-4 py-3 text-xs">{m.refType || '—'}</td>
                   <td className="px-4 py-3 text-xs text-slate-500">{new Date(m.createdAt).toLocaleString()}</td>
@@ -137,14 +155,14 @@ export default function InventoryPage() {
         {tallySession && (
           <div className="space-y-4 text-sm">
             <table className="w-full text-xs">
-              <thead><tr className="border-b"><th className="py-2 text-left">Product ID</th><th>System</th><th>Physical</th><th>Diff</th></tr></thead>
+              <thead><tr className="border-b"><th className="py-2 text-left">Product</th><th>System</th><th>Physical</th><th>Diff</th></tr></thead>
               <tbody>
                 {tallySession.items?.map((it) => {
                   const phys = counts[it.productId] ?? (it.physicalQty ?? it.systemQty);
                   const diff = Number(phys) - Number(it.systemQty);
                   return (
                     <tr key={it.id} className="border-b">
-                      <td className="py-2 font-mono">{it.productId.slice(0, 8)}</td>
+                      <td className="py-2">{prodName.get(it.productId) || it.productId.slice(0, 8)}</td>
                       <td className="text-center">{Number(it.systemQty)}</td>
                       <td className="text-center">
                         <input
@@ -169,6 +187,21 @@ export default function InventoryPage() {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal open={adjOpen} onClose={() => setAdjOpen(false)} title="Manual Stock Adjustment" maxWidth="max-w-md">
+        <form onSubmit={(e) => { e.preventDefault(); adjustMut.mutate(); }} className="space-y-3 text-sm">
+          <select required value={adjForm.productId} onChange={(e) => setAdjForm({ ...adjForm, productId: e.target.value })} className="w-full rounded border px-3 py-2">
+            <option value="">Select Product</option>
+            {products.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+          </select>
+          <input type="number" step="0.001" required placeholder="Difference (+5 or -2)" value={adjForm.difference} onChange={(e) => setAdjForm({ ...adjForm, difference: e.target.value })} className="w-full rounded border px-3 py-2" />
+          <input placeholder="Reason (damage, opening, etc.)" value={adjForm.reason} onChange={(e) => setAdjForm({ ...adjForm, reason: e.target.value })} className="w-full rounded border px-3 py-2" />
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setAdjOpen(false)} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Apply</button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

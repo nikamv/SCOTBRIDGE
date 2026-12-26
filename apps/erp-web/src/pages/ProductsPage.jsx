@@ -11,6 +11,8 @@ export default function ProductsPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
+  const [quickModal, setQuickModal] = useState(null);
+  const [quickName, setQuickName] = useState('');
   const [form, setForm] = useState({
     name: '', sku: '', barcode: '', categoryId: '', brandId: '', unitId: '',
     hsn: '', purchasePrice: 0, retailPrice: 0, wholesalePrice: 0, mrp: 0, taxRate: 0, minStock: 5, openingStock: 0,
@@ -31,12 +33,29 @@ export default function ProductsPage() {
     onError: (e) => push(e.message, 'error'),
   });
 
+  const createQuick = useMutation({
+    mutationFn: ({ type, name }) => erpApi(`/${type}`, { method: 'POST', body: { firmId, name } }),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: [vars.type === 'categories' ? 'erp-cats' : 'erp-brands'] });
+      setQuickModal(null);
+      setQuickName('');
+      push('Added');
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Products & Catalog"
-        subtitle="Manage SKUs, barcodes, pricing, GST rates and opening stock"
-        action={<button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Product</button>}
+        subtitle="Manage SKUs, barcodes, categories, brands, pricing, GST rates and opening stock"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setQuickModal('categories')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Category</button>
+            <button onClick={() => setQuickModal('brands')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Brand</button>
+            <button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Product</button>
+          </div>
+        }
       />
 
       <input placeholder="Search by name, SKU, barcode..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-72 rounded-lg border bg-white px-3 py-2 text-sm" />
@@ -49,7 +68,7 @@ export default function ProductsPage() {
           <tbody className="divide-y">
             {products.data?.items.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-3 font-medium">{p.name}<div className="text-xs text-slate-500">{p.category?.name || ''}</div></td>
+                <td className="px-4 py-3 font-medium">{p.name}<div className="text-xs text-slate-500">{p.category?.name || ''}{p.brand?.name ? ` • ${p.brand.name}` : ''}</div></td>
                 <td className="px-4 py-3 font-mono text-xs">{p.sku}{p.barcode ? ` • ${p.barcode}` : ''}</td>
                 <td className="px-4 py-3">{inr(p.purchasePrice)}</td>
                 <td className="px-4 py-3 font-semibold">{inr(p.retailPrice)}</td>
@@ -90,21 +109,38 @@ export default function ProductsPage() {
             </select>
           </div>
           <div>
+            <label className="font-medium">Brand</label>
+            <select value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
+              <option value="">None</option>
+              {brands.data?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+          <div>
             <label className="font-medium">Unit</label>
             <select value={form.unitId} onChange={(e) => setForm({ ...form, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
               <option value="">Select</option>
               {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
             </select>
           </div>
+          <div><label className="font-medium">GST %</label><input type="number" step="0.01" value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Purchase Price</label><input type="number" step="0.01" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Retail Price</label><input type="number" step="0.01" value={form.retailPrice} onChange={(e) => setForm({ ...form, retailPrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Wholesale Price</label><input type="number" step="0.01" value={form.wholesalePrice} onChange={(e) => setForm({ ...form, wholesalePrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">GST %</label><input type="number" step="0.01" value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Opening Stock</label><input type="number" step="0.001" value={form.openingStock} onChange={(e) => setForm({ ...form, openingStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Min Stock Alert</label><input type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button>
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Save Product</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(quickModal)} onClose={() => setQuickModal(null)} title={`Add ${quickModal === 'categories' ? 'Category' : 'Brand'}`} maxWidth="max-w-sm">
+        <form onSubmit={(e) => { e.preventDefault(); createQuick.mutate({ type: quickModal, name: quickName }); }} className="space-y-3 text-sm">
+          <input required placeholder="Name" value={quickName} onChange={(e) => setQuickName(e.target.value)} className="w-full rounded border px-3 py-2" />
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setQuickModal(null)} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Add</button>
           </div>
         </form>
       </Modal>
