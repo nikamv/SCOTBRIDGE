@@ -124,6 +124,7 @@ export const ERP_MODULE_CATALOG = [
   { key: 'purchases', label: 'Purchases', desc: 'Supplier purchase bills & payments', core: true },
   { key: 'products', label: 'Products & Catalog', desc: 'SKUs, barcodes, categories, brands & pricing', core: true },
   { key: 'customers', label: 'Customers & Suppliers', desc: 'Party profiles, GSTIN, credit limits & balances', core: true },
+  { key: 'invoice_templates', label: 'Invoice Template Designer', desc: 'Drag-and-drop invoice builder & default formats', core: true },
   { key: 'inventory', label: 'Inventory & Stock Tally', desc: 'Warehouse balances, stock ledger, adjustments & tally', core: false },
   { key: 'accounts', label: 'Accounting & Expenses', desc: 'Ledgers, vouchers, expenses, P&L & balance sheet', core: false },
   { key: 'reports', label: 'Reports & GST', desc: 'Sales, purchase, stock valuation, GST & CSV export', core: false },
@@ -131,5 +132,4 @@ export const ERP_MODULE_CATALOG = [
   { key: 'communication', label: 'Communication (SMS/Email/WhatsApp)', desc: 'Messaging adapters, templates & logs', core: false },
   { key: 'firms', label: 'Firms, Branches & Warehouses', desc: 'Multi-firm, multi-branch & warehouse management', core: false },
   { key: 'users', label: 'Staff & Roles', desc: 'Employee accounts, roles & permissions', core: false },
-  { key: 'invoice_templates', label: 'Invoice Template Designer', desc: 'Drag-and-drop invoice builder & default formats', core: false },
 ];

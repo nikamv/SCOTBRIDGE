@@ -109,10 +109,12 @@ const MODULE_GROUP = {
   expenses: 'accounts',
 };
 
+const ALWAYS_ENABLED = new Set(['dashboard', 'sales', 'purchases', 'products', 'customers', 'invoice_templates']);
+
 export const requireErpPerm = (module, action) => (req, _res, next) => {
   const enabled = req.tenant.package?.enabledModules;
   const groupKey = MODULE_GROUP[module] || module;
-  if (enabled?.length && !enabled.includes(groupKey)) {
+  if (enabled?.length && !ALWAYS_ENABLED.has(groupKey) && !enabled.includes(groupKey)) {
     return next(new AppError(403, ERROR_CODES.FORBIDDEN, `Module "${groupKey}" is not included in your package`));
   }
   if (req.erpUser.isOwner || req.erpUser.permissions.has(`${module}:${action}`)) return next();
