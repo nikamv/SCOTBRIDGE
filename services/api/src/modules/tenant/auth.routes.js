@@ -35,6 +35,25 @@ async function issueTenantSession(db, tenantId, user, req, familyId = randomToke
   return { accessToken, refreshToken };
 }
 
+router.get(
+  '/workspace',
+  asyncHandler(async (req, res) => {
+    const rawHost = req.headers['x-tenant-host'] || req.headers.host;
+    const host = String(rawHost || '').split(':')[0].trim().toLowerCase();
+    if (!host || host === 'localhost' || host === '127.0.0.1') {
+      return res.json({ mode: 'generic', exists: true });
+    }
+    const tenant = await resolveTenantByHost(host);
+    if (!tenant) {
+      throw new AppError(404, ERROR_CODES.NOT_FOUND, `Workspace "${host}" does not exist or has been removed`);
+    }
+    if (tenant.status !== 'ACTIVE') {
+      throw new AppError(403, ERROR_CODES.FORBIDDEN, `Workspace "${tenant.businessName}" is ${tenant.status.toLowerCase()}`);
+    }
+    res.json({ mode: 'subdomain', exists: true, businessName: tenant.businessName, industry: tenant.industry.name });
+  }),
+);
+
 router.post(
   '/login',
   limiter,

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 
 export default function LoginPage() {
@@ -9,9 +10,20 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [ws, setWs] = useState({ loading: true, ok: true, businessName: '', message: '' });
 
   const host = window.location.hostname;
   const hasSubdomain = host.endsWith('.localhost') || (!host.includes('localhost') && host !== '127.0.0.1');
+
+  useEffect(() => {
+    if (!hasSubdomain) {
+      setWs({ loading: false, ok: true, businessName: '', message: '' });
+      return;
+    }
+    erpApi('/auth/workspace')
+      .then((d) => setWs({ loading: false, ok: true, businessName: d.businessName || '', message: '' }))
+      .catch((e) => setWs({ loading: false, ok: false, businessName: '', message: e.message }));
+  }, [hasSubdomain]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -27,11 +39,26 @@ export default function LoginPage() {
     }
   };
 
+  if (ws.loading) {
+    return <div className="sb-app flex min-h-screen items-center justify-center text-sm text-slate-500">Checking workspace...</div>;
+  }
+
+  if (!ws.ok) {
+    return (
+      <div className="sb-app flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl border bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-bold text-red-600">Workspace Unavailable</h1>
+          <p className="mt-2 text-sm text-slate-500">{ws.message}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="sb-app flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border bg-white p-8 shadow-sm">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold">SCOTBRIDGE Customer ERP</h1>
+          <h1 className="text-2xl font-bold">{ws.businessName || 'SCOTBRIDGE Customer ERP'}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {hasSubdomain ? `Workspace: ${host}` : 'Sign in with your email and password.'}
           </p>
