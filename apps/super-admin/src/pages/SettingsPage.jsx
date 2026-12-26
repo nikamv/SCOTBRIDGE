@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { ACCENT_COLORS, RADIUS_OPTIONS, THEME_MODES, useTheme } from '../context/ThemeContext.jsx';
 import { PageHeader } from '../components/UI.jsx';
 
 export default function SettingsPage() {
   const { user, setUser } = useAuth();
   const { push } = useToast();
+  const { theme, setTheme } = useTheme();
   const qc = useQueryClient();
 
   const settings = useQuery({ queryKey: ['sa-settings'], queryFn: () => api('/settings') });
@@ -17,12 +19,15 @@ export default function SettingsPage() {
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
 
   useEffect(() => {
-    if (settings.data && !draft) setDraft(settings.data);
-  }, [settings.data, draft]);
+    if (settings.data && !draft) {
+      setDraft(settings.data);
+      if (settings.data.appearance) setTheme(settings.data.appearance);
+    }
+  }, [settings.data, draft, setTheme]);
 
   const saveSettings = useMutation({
     mutationFn: (body) => api('/settings', { method: 'PUT', body }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-settings'] }); push('Settings saved'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-settings'] }); push('Settings & theme saved'); },
     onError: (e) => push(e.message, 'error'),
   });
 
@@ -49,17 +54,96 @@ export default function SettingsPage() {
   const setNested = (group, key, val) =>
     setDraft({ ...draft, [group]: { ...(draft[group] || {}), [key]: val } });
 
+  const updateTheme = (patch) => {
+    const next = { ...theme, ...patch };
+    setTheme(next);
+    setDraft((prev) => ({ ...prev, appearance: next }));
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="System & Security Settings"
-        subtitle="Configure platform branding, main domain, maintenance mode, communication & your account security"
+        subtitle="Configure appearance theme, platform branding, domain, communication & your account security"
         action={
-          <button onClick={() => saveSettings.mutate(draft)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+          <button
+            onClick={() => saveSettings.mutate({ ...draft, appearance: theme })}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+          >
             Save All Settings
           </button>
         }
       />
+
+      {/* Appearance & Theme */}
+      <div className="rounded-xl border bg-white p-5 space-y-5 text-sm">
+        <div>
+          <h2 className="font-semibold text-base">Appearance & Theme</h2>
+          <p className="text-xs text-slate-500">Select your preferred color theme, accent color and corner radius</p>
+        </div>
+
+        <div>
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Theme Mode</div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {THEME_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => updateTheme({ mode: m.id })}
+                className={`flex items-center gap-3 rounded-lg border p-3 text-left transition ${
+                  theme.mode === m.id ? 'border-blue-600 ring-2 ring-blue-600/30' : 'hover:opacity-80'
+                }`}
+              >
+                <span className="flex h-7 w-7 shrink-0 overflow-hidden rounded-full border border-slate-300">
+                  <span className="w-1/2 h-full" style={{ backgroundColor: m.sidebar }} />
+                  <span className="w-1/2 h-full" style={{ backgroundColor: m.bg }} />
+                </span>
+                <span className="font-medium text-xs">{m.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Accent Color</div>
+            <div className="flex flex-wrap gap-2">
+              {ACCENT_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => updateTheme({ accent: c.id })}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                    theme.accent === c.id ? 'border-blue-600 ring-2 ring-blue-600/30' : ''
+                  }`}
+                >
+                  <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: c.hex }} />
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Corner Radius</div>
+            <div className="flex flex-wrap gap-2">
+              {RADIUS_OPTIONS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => updateTheme({ radius: r.id })}
+                  className={`border px-3 py-1.5 text-xs font-medium ${
+                    theme.radius === r.id ? 'border-blue-600 bg-blue-600 text-white' : ''
+                  }`}
+                  style={{ borderRadius: r.value }}
+                >
+                  {r.label} ({r.value})
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
         <div className="rounded-xl border bg-white p-5 space-y-3">

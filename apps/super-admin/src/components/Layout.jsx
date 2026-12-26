@@ -20,11 +20,11 @@ export default function Layout() {
   const current = NAV.find((n) => (n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to)));
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-slate-900 text-slate-100">
-        <div className="border-b border-slate-800 px-5 py-4">
-          <div className="text-lg font-bold tracking-wide text-white">SCOTBRIDGE</div>
-          <div className="text-xs text-slate-400">Super Admin Console</div>
+    <div className="sb-app flex min-h-screen">
+      <aside className="sb-sidebar flex w-64 shrink-0 flex-col border-r border-white/10">
+        <div className="border-b border-white/10 px-5 py-4">
+          <div className="text-lg font-bold tracking-wide">SCOTBRIDGE</div>
+          <div className="text-xs opacity-60">Super Admin Console</div>
         </div>
         <nav className="flex-1 space-y-1 p-3">
           {NAV.filter((n) => hasPerm(n.perm)).map((item) => (
@@ -34,7 +34,7 @@ export default function Layout() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 `block rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  isActive ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  isActive ? 'bg-blue-600 text-white' : 'opacity-80 hover:bg-white/10 hover:opacity-100'
                 }`
               }
             >
@@ -42,12 +42,12 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
-          <div className="truncate font-medium text-slate-200">{user?.name}</div>
-          <div className="truncate">{user?.email}</div>
+        <div className="border-t border-white/10 p-4 text-xs">
+          <div className="truncate font-medium">{user?.name}</div>
+          <div className="truncate opacity-60">{user?.email}</div>
           <button
             onClick={logout}
-            className="mt-3 w-full rounded bg-slate-800 px-3 py-1.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="mt-3 w-full rounded bg-white/10 px-3 py-1.5 text-left text-xs font-medium hover:bg-white/20"
           >
             Sign out
           </button>
@@ -55,7 +55,7 @@ export default function Layout() {
       </aside>
 
       <div className="flex flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-6">
+        <header className="flex h-14 items-center justify-between border-b bg-white px-6">
           <div className="text-sm text-slate-500">
             Super Admin <span className="mx-1">/</span>
             <span className="font-medium text-slate-900">{current?.label || 'Detail'}</span>
