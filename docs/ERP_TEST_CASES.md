@@ -38,4 +38,4 @@
 | ERP-ACC-01 | Expenses & Statements | **Accounting & Expenses** → **Expenses** → **+ Add Expense**; check **Financial Statements** | Expense saved; P&L and Balance Sheet load |
 | ERP-REP-01 | Reports & CSV Export | **Reports & GST** → switch Sales/Purchases/Stock/GST → **Export CSV** | CSV downloads |
 | ERP-COM-01 | Communication | **Communication** → send test WhatsApp/SMS/Email | Dispatched via mock adapter and logged in Communication Logs |
-| ERP-IND-01 | Industry Isolation | Open **Industry Module** | Shows only the customer's assigned industry tools (e.g., Medical Batches, Jewellery Metal Rates, Electronics Serials) |
+| ERP-IND-01 | Industry Isolation & Variants | Open **Industry Module** | Shows only the customer's assigned industry tools (for `MENS_WEAR`: select product, add Size `L` / Color `White` / Barcode / Qty) |

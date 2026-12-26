@@ -20,12 +20,19 @@ export default function IndustryPage() {
     ELECTRONICS: `/industry/electronics/serials?firmId=${firmId}`,
     KIRANA: `/industry/kirana/batches?firmId=${firmId}`,
     HARDWARE: `/industry/hardware/cutting?firmId=${firmId}`,
+    MENS_WEAR: form.productId ? `/industry/apparel/variants?productId=${form.productId}` : null,
   };
 
   const dataQuery = useQuery({
-    queryKey: ['erp-ind-data', ind, firmId],
+    queryKey: ['erp-ind-data', ind, firmId, form.productId],
     queryFn: () => erpApi(endpointMap[ind]),
     enabled: Boolean(firmId && endpointMap[ind]),
+  });
+
+  const addVariant = useMutation({
+    mutationFn: (body) => erpApi('/industry/apparel/variants', { method: 'POST', body }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['erp-ind-data'] }); push('Size/Color variant added'); },
+    onError: (e) => push(e.message, 'error'),
   });
 
   const addBatch = useMutation({
@@ -121,7 +128,55 @@ export default function IndustryPage() {
         </div>
       )}
 
-      {(ind === 'MENS_WEAR' || ind === 'FOOTWEAR' || ind === 'KIRANA' || ind === 'HARDWARE') && (
+      {ind === 'MENS_WEAR' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              addVariant.mutate({
+                productId: form.productId,
+                size: form.size,
+                color: form.color,
+                barcode: form.barcode || undefined,
+                quantity: Number(form.quantity || 0),
+              });
+            }}
+            className="rounded-xl border bg-white p-5 space-y-3"
+          >
+            <h3 className="font-semibold">Men&apos;s Wear Size &amp; Color Variants</h3>
+            <select required value={form.productId || ''} onChange={(e) => setForm({ ...form, productId: e.target.value })} className="w-full rounded border px-3 py-2">
+              <option value="">Select Apparel Product</option>
+              {products.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <input required placeholder="Size (S, M, L, XL, 32, 34)" value={form.size || ''} onChange={(e) => setForm({ ...form, size: e.target.value })} className="rounded border px-3 py-2" />
+              <input required placeholder="Color (Black, Navy, White)" value={form.color || ''} onChange={(e) => setForm({ ...form, color: e.target.value })} className="rounded border px-3 py-2" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input placeholder="Variant Barcode" value={form.barcode || ''} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="rounded border px-3 py-2 font-mono" />
+              <input type="number" min={0} placeholder="Stock Qty" value={form.quantity || ''} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="rounded border px-3 py-2" />
+            </div>
+            <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-white font-semibold">Add Variant</button>
+          </form>
+          <div className="rounded-xl border bg-white p-5">
+            <h3 className="mb-3 font-semibold">Size &amp; Color Stock</h3>
+            {!form.productId ? (
+              <p className="text-xs text-slate-500">Select a product on the left to view its size &amp; color variants.</p>
+            ) : dataQuery.data?.length === 0 ? (
+              <p className="text-xs text-slate-500">No variants added yet for this product.</p>
+            ) : (
+              dataQuery.data?.map((v) => (
+                <div key={v.id} className="flex justify-between border-b py-2 text-xs">
+                  <span>Size <strong>{v.size}</strong> • {v.color} {v.barcode ? `(${v.barcode})` : ''}</span>
+                  <span className="font-semibold">Qty: {Number(v.quantity)}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {(ind === 'FOOTWEAR' || ind === 'KIRANA' || ind === 'HARDWARE') && (
         <div className="rounded-xl border bg-white p-5 text-sm">
           <p className="text-slate-600">
             <strong>{tenant?.industryName}</strong> workspace active. Product variants, sizes/dimensions, and batch/weight tracking are enabled in your tenant database.
