@@ -190,11 +190,12 @@ const featureBody = z.object({
 features.get(
   '/',
   view,
-  validate({ query: listQuery.extend({ moduleId: z.string().uuid().optional() }) }),
+  validate({ query: listQuery.extend({ moduleId: z.string().uuid().optional(), industryId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
     const p = paging(req.query);
     const where = {
       ...(req.query.moduleId ? { moduleId: req.query.moduleId } : {}),
+      ...(req.query.industryId ? { industries: { some: { industryId: req.query.industryId } } } : {}),
       ...(req.query.search ? { name: { contains: req.query.search, mode: 'insensitive' } } : {}),
     };
     const [items, total] = await Promise.all([

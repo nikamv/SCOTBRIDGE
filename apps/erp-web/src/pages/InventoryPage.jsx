@@ -12,6 +12,7 @@ export default function InventoryPage() {
   const [tab, setTab] = useState('balances');
   const [tallySession, setTallySession] = useState(null);
   const [counts, setCounts] = useState({});
+  const [tallyScan, setTallyScan] = useState('');
   const [adjOpen, setAdjOpen] = useState(false);
   const [adjForm, setAdjForm] = useState({ productId: '', difference: 1, reason: '' });
 
@@ -154,6 +155,31 @@ export default function InventoryPage() {
       <Modal open={Boolean(tallySession)} onClose={() => setTallySession(null)} title="Physical Stock Tally">
         {tallySession && (
           <div className="space-y-4 text-sm">
+            {tallySession.status === 'DRAFT' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = tallyScan.trim().toLowerCase();
+                  if (!q) return;
+                  const match = products.data?.items.find((p) => p.barcode?.toLowerCase() === q || p.sku?.toLowerCase() === q);
+                  if (!match) return push(`No product for "${tallyScan}"`, 'error');
+                  const item = tallySession.items?.find((i) => i.productId === match.id);
+                  const current = Number(counts[match.id] ?? item?.physicalQty ?? item?.systemQty ?? 0);
+                  setCounts({ ...counts, [match.id]: current + 1 });
+                  setTallyScan('');
+                  push(`+1 ${match.name}`);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  placeholder="Scan Barcode / RFID / SKU to +1 physical count..."
+                  value={tallyScan}
+                  onChange={(e) => setTallyScan(e.target.value)}
+                  className="flex-1 rounded border px-3 py-1.5 text-xs font-mono"
+                />
+                <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">Scan</button>
+              </form>
+            )}
             <table className="w-full text-xs">
               <thead><tr className="border-b"><th className="py-2 text-left">Product</th><th>System</th><th>Physical</th><th>Diff</th></tr></thead>
               <tbody>

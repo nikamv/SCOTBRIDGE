@@ -22,7 +22,11 @@ export default function CustomerDetailPage() {
   const firms = useQuery({ queryKey: ['sa-tenant-firms', id], queryFn: () => api(`/tenants/${id}/firms`), enabled: tab === 'firms' });
   const logins = useQuery({ queryKey: ['sa-tenant-logins', id], queryFn: () => api(`/tenants/${id}/login-history`), enabled: tab === 'activity' });
   const activity = useQuery({ queryKey: ['sa-tenant-activity', id], queryFn: () => api(`/tenants/${id}/activity`), enabled: tab === 'activity' });
-  const allFeatures = useQuery({ queryKey: ['sa-features-all'], queryFn: () => api('/features?pageSize=100') });
+  const allFeatures = useQuery({
+    queryKey: ['sa-features-ind', tenant.data?.industryId],
+    queryFn: () => api(`/features?pageSize=100&industryId=${tenant.data.industryId}`),
+    enabled: Boolean(tenant.data?.industryId),
+  });
   const packages = useQuery({ queryKey: ['sa-packages-all'], queryFn: () => api('/packages') });
 
   const applyPkgMut = useMutation({

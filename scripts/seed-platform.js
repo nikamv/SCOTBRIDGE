@@ -67,7 +67,7 @@ async function main() {
     industryIds[ind.code] = row.id;
   }
 
-  // 5. Default Modules & Features
+  // 5. Default Modules & Features (common + industry-specific)
   const mods = [
     { code: 'INVENTORY', name: 'Inventory & Stock Tally' },
     { code: 'SALES', name: 'Sales & POS Billing' },
@@ -84,25 +84,38 @@ async function main() {
     modIds[m.code] = row.id;
   }
 
+  const allCodes = Object.keys(industryIds);
   const feats = [
-    { code: 'POS_BILLING', name: 'POS Thermal Billing', moduleCode: 'SALES' },
-    { code: 'STOCK_TALLY', name: 'Physical Stock Tally', moduleCode: 'INVENTORY' },
-    { code: 'INVOICE_DESIGNER', name: 'Custom Invoice Designer', moduleCode: 'SALES' },
-    { code: 'WHATSAPP_SHARE', name: 'WhatsApp Invoice Sharing', moduleCode: 'COMMUNICATION' },
-    { code: 'BATCH_EXPIRY', name: 'Batch & Expiry Tracking', moduleCode: 'INVENTORY' },
-    { code: 'SERIAL_WARRANTY', name: 'IMEI / Serial & Warranty', moduleCode: 'INVENTORY' },
-    { code: 'GOLD_RATES', name: 'Metal Rates & Making Charges', moduleCode: 'SALES' },
-    { code: 'SIZE_COLOR_MATRIX', name: 'Size & Color Variants', moduleCode: 'INVENTORY' },
+    // Common ERP features (available to all industries)
+    { code: 'MULTI_FIRM', name: 'Multi-Firm & Branch Management', moduleCode: 'SALES', industries: allCodes },
+    { code: 'POS_BILLING', name: 'POS Thermal Billing', moduleCode: 'SALES', industries: allCodes },
+    { code: 'PRINTING_ENGINE', name: 'A4 & Thermal Receipt Printing', moduleCode: 'SALES', industries: allCodes },
+    { code: 'INVOICE_DESIGNER', name: 'Custom Invoice Designer', moduleCode: 'SALES', industries: allCodes },
+    { code: 'STOCK_TALLY', name: 'Physical Stock Tally', moduleCode: 'INVENTORY', industries: allCodes },
+    { code: 'BARCODE_SCANNING', name: 'Barcode Label & Scanner', moduleCode: 'INVENTORY', industries: allCodes },
+    { code: 'RFID_SCANNING', name: 'RFID Tagging & Bulk Scan', moduleCode: 'INVENTORY', industries: allCodes },
+    { code: 'WHATSAPP_SHARE', name: 'WhatsApp Invoice Sharing', moduleCode: 'COMMUNICATION', industries: allCodes },
+    // Industry-specific features (never mixed into unrelated industries)
+    { code: 'BATCH_EXPIRY', name: 'Batch & Expiry Tracking', moduleCode: 'INVENTORY', industries: ['MEDICAL', 'KIRANA'] },
+    { code: 'SERIAL_WARRANTY', name: 'IMEI / Serial & Warranty', moduleCode: 'INVENTORY', industries: ['ELECTRONICS'] },
+    { code: 'GOLD_RATES', name: 'Metal Rates & Making Charges', moduleCode: 'SALES', industries: ['JEWELLERY'] },
+    { code: 'SIZE_COLOR_MATRIX', name: 'Size & Color Variants', moduleCode: 'INVENTORY', industries: ['MENS_WEAR', 'FOOTWEAR'] },
+    { code: 'DIMENSION_CUTTING', name: 'Dimensions & Cutting', moduleCode: 'INVENTORY', industries: ['HARDWARE'] },
   ];
+
   for (const f of feats) {
-    await platform.feature.upsert({
+    const featRow = await platform.feature.upsert({
       where: { code: f.code },
       update: { name: f.name, moduleId: modIds[f.moduleCode] },
       create: { code: f.code, name: f.name, moduleId: modIds[f.moduleCode] },
     });
+    await platform.industryFeature.deleteMany({ where: { featureId: featRow.id } });
+    await platform.industryFeature.createMany({
+      data: f.industries.map((code) => ({ industryId: industryIds[code], featureId: featRow.id })),
+      skipDuplicates: true,
+    });
   }
 
-  // Map all core modules to every industry
   for (const indId of Object.values(industryIds)) {
     await platform.industryModule.createMany({
       data: Object.values(modIds).map((moduleId) => ({ industryId: indId, moduleId })),
@@ -125,7 +138,7 @@ async function main() {
     await platform.systemSetting.upsert({ where: { key }, update: {}, create: { key, value } });
   }
 
-  console.log('Platform seeded successfully. Super Admin login: admin@scotbridge.local / Admin@123456');
+  console.log('Platform seeded successfully.');
 }
 
 main()

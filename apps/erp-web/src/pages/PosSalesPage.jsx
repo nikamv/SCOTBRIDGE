@@ -14,6 +14,7 @@ export default function PosSalesPage() {
   const [tab, setTab] = useState('billing');
   const [saleType, setSaleType] = useState('POS');
   const [search, setSearch] = useState('');
+  const [scanCode, setScanCode] = useState('');
   const [customerId, setCustomerId] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [cart, setCart] = useState([]);
@@ -44,6 +45,19 @@ export default function PosSalesPage() {
       }
       return [...prev, { productId: p.id, name: p.name, sku: p.sku, quantity: 1, price, taxRate: p.taxRate }];
     });
+  };
+
+  const handleScan = (e) => {
+    e.preventDefault();
+    const q = scanCode.trim().toLowerCase();
+    if (!q) return;
+    const match = products.data?.items.find(
+      (p) => p.barcode?.toLowerCase() === q || p.sku?.toLowerCase() === q || p.industryData?.rfid?.toLowerCase() === q,
+    );
+    if (!match) return push(`No product found for code "${scanCode}"`, 'error');
+    addToCart(match);
+    setScanCode('');
+    push(`Scanned: ${match.name}`);
   };
 
   const subtotal = cart.reduce((s, i) => s + i.quantity * i.price, 0);
@@ -99,13 +113,16 @@ export default function PosSalesPage() {
       {tab === 'billing' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {['POS', 'RETAIL', 'WHOLESALE', 'ESTIMATE', 'QUOTATION'].map((t) => (
                 <button key={t} onClick={() => setSaleType(t)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${saleType === t ? 'bg-blue-600 text-white' : 'border bg-white'}`}>
                   {t}
                 </button>
               ))}
-              <input placeholder="Scan barcode or search product..." value={search} onChange={(e) => setSearch(e.target.value)} className="ml-auto w-64 rounded-lg border bg-white px-3 py-1.5 text-sm" />
+              <form onSubmit={handleScan} className="ml-auto flex gap-2">
+                <input placeholder="Scan Barcode / RFID (Enter)" value={scanCode} onChange={(e) => setScanCode(e.target.value)} className="w-52 rounded-lg border bg-white px-3 py-1.5 text-xs font-mono" />
+                <input placeholder="Search product..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-44 rounded-lg border bg-white px-3 py-1.5 text-xs" />
+              </form>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
