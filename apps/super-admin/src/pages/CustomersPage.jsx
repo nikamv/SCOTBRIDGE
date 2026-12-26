@@ -235,7 +235,7 @@ export default function CustomersPage() {
             </div>
             <div>
               <label className="font-medium">Owner Email *</label>
-              <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+              <input type="email" autoComplete="off" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
             </div>
             <div>
               <label className="font-medium">Mobile</label>
@@ -278,7 +278,7 @@ export default function CustomersPage() {
             </div>
             <div className="sm:col-span-2">
               <label className="font-medium">Owner Password (leave blank to auto-generate)</label>
-              <input type="password" value={form.ownerPassword} onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+              <input type="password" autoComplete="new-password" value={form.ownerPassword} onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
             </div>
           </div>
 

@@ -104,6 +104,18 @@ body {
   color: #fafafa !important;
   border-color: #3f3f46 !important;
 }
+.sb-app input:-webkit-autofill,
+.sb-app input:-webkit-autofill:hover,
+.sb-app input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--sb-surface) inset !important;
+  -webkit-text-fill-color: var(--sb-text) !important;
+}
+[data-theme="black"] .sb-app input:-webkit-autofill,
+[data-theme="black"] .sb-app input:-webkit-autofill:hover,
+[data-theme="black"] .sb-app input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #09090b inset !important;
+  -webkit-text-fill-color: #fafafa !important;
+}
 [data-theme="black"] .sb-app button.border,
 [data-theme="black"] .sb-app a.border {
   background-color: #27272a !important;
