@@ -9,6 +9,8 @@ import { idParam, listQuery, mobileSchema, passwordSchema } from '../../lib/sche
 import { hashPassword, generatePassword } from '../../lib/password.js';
 import { signAccess } from '../../lib/tokens.js';
 import { provisionTenant } from '../../services/provisioning.service.js';
+import { sendCustomerCredentialsEmail } from '../../lib/mailer.js';
+import { config } from '../../config/index.js';
 
 const router = Router();
 
@@ -134,18 +136,31 @@ router.post(
     });
 
     const prov = await provisionTenant(tenant.id, { subdomain, ownerPassword, createInitialFirm });
+    let emailResult = { sent: false, skipped: true };
+    if (prov.ok) {
+      const loginPw = ownerPassword || prov.generatedPassword;
+      if (loginPw) {
+        emailResult = await sendCustomerCredentialsEmail({
+          to: tenant.email,
+          ownerName: tenant.ownerName,
+          businessName: tenant.businessName,
+          loginUrl: config.ERP_WEB_URL,
+          password: loginPw,
+        });
+      }
+    }
     await audit(req, 'tenant.create', {
       entity: 'tenant',
       entityId: tenant.id,
       tenantId: tenant.id,
-      meta: { subdomain, provisioningOk: prov.ok },
+      meta: { subdomain, provisioningOk: prov.ok, emailSent: emailResult.sent },
     });
 
     const full = await platform.tenant.findUnique({
       where: { id: tenant.id },
       include: { industry: true, domains: true, database: true, limits: true, features: { include: { feature: true } }, jobs: true },
     });
-    res.status(201).json({ tenant: shapeTenant(full), provisioning: prov });
+    res.status(201).json({ tenant: shapeTenant(full), provisioning: prov, email: emailResult });
   }),
 );
 
@@ -272,17 +287,33 @@ router.post(
 router.post(
   '/:id/reset-owner-password',
   edit,
-  validate({ params: idParam, body: z.object({ newPassword: passwordSchema.optional() }).optional() }),
+  validate({
+    params: idParam,
+    body: z.object({ newPassword: passwordSchema.optional(), sendEmail: z.boolean().default(true) }).optional(),
+  }),
   asyncHandler(async (req, res) => {
     assertTenantAccess(req, req.params.id);
+    const tenant = await platform.tenant.findUnique({ where: { id: req.params.id } });
+    if (!tenant) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
     const db = await tenantPool.forTenant(req.params.id);
     const owner = await db.user.findFirst({ where: { isOwner: true } });
     if (!owner) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Tenant owner account not found');
     const pw = req.body?.newPassword || generatePassword();
     await db.user.update({ where: { id: owner.id }, data: { passwordHash: await hashPassword(pw) } });
     await db.userSession.updateMany({ where: { userId: owner.id, revokedAt: null }, data: { revokedAt: new Date() } });
-    await audit(req, 'tenant.owner_password_reset', { entity: 'tenant', entityId: req.params.id, tenantId: req.params.id });
-    res.json({ ok: true, temporaryPassword: req.body?.newPassword ? undefined : pw });
+    let email = { sent: false, skipped: true };
+    if (req.body?.sendEmail !== false) {
+      email = await sendCustomerCredentialsEmail({
+        to: owner.email,
+        ownerName: owner.name,
+        businessName: tenant.businessName,
+        loginUrl: config.ERP_WEB_URL,
+        password: pw,
+        isReset: true,
+      });
+    }
+    await audit(req, 'tenant.owner_password_reset', { entity: 'tenant', entityId: req.params.id, tenantId: req.params.id, meta: { emailSent: email.sent } });
+    res.json({ ok: true, temporaryPassword: req.body?.newPassword ? undefined : pw, email });
   }),
 );
 

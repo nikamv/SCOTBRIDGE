@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { PageHeader, StatusBadge, formatBytes } from '../components/UI.jsx';
+import { Modal, PageHeader, StatusBadge, formatBytes } from '../components/UI.jsx';
 
 export default function CustomerDetailPage() {
   const { id } = useParams();
@@ -11,8 +11,10 @@ export default function CustomerDetailPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState('overview');
   const [note, setNote] = useState('');
-  const [impersonation, setImpersonation] = useState(null);
   const [tempPw, setTempPw] = useState(null);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwInput, setPwInput] = useState('');
+  const [sendPwEmail, setSendPwEmail] = useState(true);
 
   const tenant = useQuery({ queryKey: ['sa-tenant', id], queryFn: () => api(`/tenants/${id}`) });
   const firms = useQuery({ queryKey: ['sa-tenant-firms', id], queryFn: () => api(`/tenants/${id}/firms`), enabled: tab === 'firms' });
@@ -48,20 +50,17 @@ export default function CustomerDetailPage() {
   });
 
   const resetPwMut = useMutation({
-    mutationFn: () => api(`/tenants/${id}/reset-owner-password`, { method: 'POST', body: {} }),
-    onSuccess: (r) => { setTempPw(r.temporaryPassword); push('Owner password reset'); },
-    onError: (e) => push(e.message, 'error'),
-  });
-
-  const inviteMut = useMutation({
-    mutationFn: () => api(`/tenants/${id}/send-invitation`, { method: 'POST' }),
-    onSuccess: (r) => push(r.message),
-    onError: (e) => push(e.message, 'error'),
-  });
-
-  const impersonateMut = useMutation({
-    mutationFn: () => api(`/tenants/${id}/impersonate`, { method: 'POST' }),
-    onSuccess: (r) => { setImpersonation(r); push('Support session token generated (15m)'); },
+    mutationFn: () =>
+      api(`/tenants/${id}/reset-owner-password`, {
+        method: 'POST',
+        body: { ...(pwInput.trim() ? { newPassword: pwInput.trim() } : {}), sendEmail: sendPwEmail },
+      }),
+    onSuccess: (r) => {
+      setPwOpen(false);
+      setPwInput('');
+      setTempPw(r.temporaryPassword || 'Updated to custom password');
+      push(r.email?.sent ? 'Password updated & emailed to owner' : 'Owner password updated');
+    },
     onError: (e) => push(e.message, 'error'),
   });
 
@@ -86,32 +85,14 @@ export default function CustomerDetailPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <Link to="/customers" className="rounded border bg-white px-3 py-1.5 text-sm">← Back</Link>
-            <button onClick={() => resetPwMut.mutate()} className="rounded border bg-white px-3 py-1.5 text-sm hover:bg-slate-50">Reset Password</button>
-            <button onClick={() => inviteMut.mutate()} className="rounded border bg-white px-3 py-1.5 text-sm hover:bg-slate-50">Send Invite</button>
-            <button onClick={() => impersonateMut.mutate()} className="rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">Support Login</button>
+            <button onClick={() => setPwOpen(true)} className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white">Set Password</button>
           </div>
         }
       />
 
       {tempPw && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-          New temporary owner password: <code className="font-bold">{tempPw}</code>
-        </div>
-      )}
-      {impersonation && (
-        <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>Audited support token ({impersonation.expiresIn}) for <strong>{impersonation.host}</strong>:</span>
-            <a
-              href={`http://localhost:5174/?impersonate=${encodeURIComponent(impersonation.accessToken)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              Open Customer ERP ↗
-            </a>
-          </div>
-          <div className="mt-1 break-all font-mono text-xs">{impersonation.accessToken}</div>
+          Owner password: <code className="font-bold">{tempPw}</code>
         </div>
       )}
 
@@ -277,6 +258,36 @@ export default function CustomerDetailPage() {
           </div>
         </div>
       )}
+      <Modal open={pwOpen} onClose={() => setPwOpen(false)} title="Set Owner Password" maxWidth="max-w-md">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            resetPwMut.mutate();
+          }}
+          className="space-y-3 text-sm"
+        >
+          <p className="text-xs text-slate-500">
+            Enter a custom password (min 10 chars, upper, lower, digit) or leave blank to auto-generate one.
+          </p>
+          <input
+            type="password"
+            placeholder="New password (optional)"
+            value={pwInput}
+            onChange={(e) => setPwInput(e.target.value)}
+            className="w-full rounded border px-3 py-2"
+          />
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={sendPwEmail} onChange={(e) => setSendPwEmail(e.target.checked)} />
+            Send login credentials to owner email ({t.email})
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setPwOpen(false)} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" disabled={resetPwMut.isPending} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
+              {resetPwMut.isPending ? 'Saving...' : 'Save Password'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

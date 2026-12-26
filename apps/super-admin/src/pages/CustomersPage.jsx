@@ -119,6 +119,7 @@ export default function CustomersPage() {
           </div>
           <div className="mt-1 text-slate-700">
             Database: <code>{createdResult.provisioning.dbName}</code> | Status: <StatusBadge status={createdResult.tenant.status} />
+            {createdResult.email?.sent && <> | Welcome email sent to <strong>{createdResult.tenant.email}</strong></>}
             {createdResult.provisioning.generatedPassword && (
               <> | Generated Owner Password: <code className="rounded bg-white px-1.5 py-0.5 font-bold">{createdResult.provisioning.generatedPassword}</code></>
             )}
