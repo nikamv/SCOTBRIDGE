@@ -59,7 +59,7 @@ export async function sendCustomerCredentialsEmail({ to, ownerName, businessName
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-      <h2 style="color: #1e3a8a; margin-top: 0;">${config.APP_NAME} Customer ERP</h2>
+      <h2 style="color: #1e3a8a; margin-top: 0;">SCOTBRIDGE ERP</h2>
       <p>Hello <strong>${ownerName}</strong>,</p>
       <p>${isReset ? `Your password for <strong>${businessName}</strong> has been updated.` : `Your <strong>${businessName}</strong> ERP workspace has been provisioned and is ready to use.`}</p>
       <div style="background: #f8fafc; padding: 14px; border-radius: 6px; margin: 16px 0; font-size: 14px;">

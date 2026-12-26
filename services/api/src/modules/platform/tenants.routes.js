@@ -23,6 +23,11 @@ const statusPerm = requirePermission('tenants.status');
 const featPerm = requirePermission('features.manage', 'tenants.edit');
 const impersonatePerm = requirePermission('tenants.impersonate');
 
+function tenantLoginUrl(subdomain) {
+  const u = new URL(config.ERP_WEB_URL);
+  return subdomain ? `${u.protocol}//${subdomain}.${u.host}` : config.ERP_WEB_URL;
+}
+
 function shapeTenant(t) {
   return {
     ...t,
@@ -147,7 +152,7 @@ router.post(
           to: tenant.email,
           ownerName: tenant.ownerName,
           businessName: tenant.businessName,
-          loginUrl: config.ERP_WEB_URL,
+          loginUrl: tenantLoginUrl(subdomain),
           password: loginPw,
         });
       }
@@ -297,7 +302,10 @@ router.post(
   }),
   asyncHandler(async (req, res) => {
     assertTenantAccess(req, req.params.id);
-    const tenant = await platform.tenant.findUnique({ where: { id: req.params.id } });
+    const tenant = await platform.tenant.findUnique({
+      where: { id: req.params.id },
+      include: { domains: { where: { isPrimary: true }, take: 1 } },
+    });
     if (!tenant) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
     const db = await tenantPool.forTenant(req.params.id);
     const owner = await db.user.findFirst({ where: { isOwner: true } });
@@ -307,11 +315,12 @@ router.post(
     await db.userSession.updateMany({ where: { userId: owner.id, revokedAt: null }, data: { revokedAt: new Date() } });
     let email = { sent: false, skipped: true };
     if (req.body?.sendEmail !== false) {
+      const sub = tenant.domains[0]?.host?.split('.')[0];
       email = await sendCustomerCredentialsEmail({
         to: owner.email,
         ownerName: owner.name,
         businessName: tenant.businessName,
-        loginUrl: config.ERP_WEB_URL,
+        loginUrl: tenantLoginUrl(sub),
         password: pw,
         isReset: true,
       });
