@@ -22,6 +22,7 @@ export default function CustomersPage() {
     email: '',
     mobile: '',
     industryId: '',
+    packageId: '',
     subdomain: '',
     ownerPassword: '',
     mobileAppAccess: true,
@@ -48,6 +49,7 @@ export default function CustomersPage() {
 
   const industries = useQuery({ queryKey: ['sa-industries-all'], queryFn: () => api('/industries?pageSize=100') });
   const features = useQuery({ queryKey: ['sa-features-all'], queryFn: () => api('/features?pageSize=100') });
+  const packages = useQuery({ queryKey: ['sa-packages-all'], queryFn: () => api('/packages') });
 
   const createMut = useMutation({
     mutationFn: (payload) => api('/tenants', { method: 'POST', body: payload }),
@@ -77,6 +79,7 @@ export default function CustomersPage() {
       email: form.email,
       mobile: form.mobile || undefined,
       industryId: form.industryId,
+      packageId: form.packageId || null,
       subdomain: form.subdomain,
       ownerPassword: form.ownerPassword || undefined,
       mobileAppAccess: form.mobileAppAccess,
@@ -244,6 +247,27 @@ export default function CustomersPage() {
                 <option value="">Select Industry</option>
                 {industries.data?.items.filter((i) => i.isActive).map((i) => (
                   <option key={i.id} value={i.id}>{i.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="font-medium">Feature Package (optional)</label>
+              <select
+                value={form.packageId}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  const pkg = packages.data?.find((p) => p.id === pid);
+                  setForm({
+                    ...form,
+                    packageId: pid,
+                    ...(pkg ? { ...pkg.limits, mobileAppAccess: pkg.mobileAppAccess } : {}),
+                  });
+                }}
+                className="mt-1 w-full rounded border px-3 py-2"
+              >
+                <option value="">Custom (All Modules)</option>
+                {packages.data?.filter((p) => p.isActive).map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} (₹{p.price})</option>
                 ))}
               </select>
             </div>

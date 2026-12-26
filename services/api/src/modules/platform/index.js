@@ -7,6 +7,7 @@ import tenantsRoutes from './tenants.routes.js';
 import { databases, migrations, backups, provisioning } from './databases.routes.js';
 import domainsRoutes from './domains.routes.js';
 import supportRoutes from './support.routes.js';
+import packagesRoutes from './packages.routes.js';
 import { dashboard, reports, auditLogs, settings } from './dashboard.routes.js';
 
 const router = Router();
@@ -28,6 +29,7 @@ router.use('/backups', backups);
 router.use('/provisioning', provisioning);
 router.use('/domains', domainsRoutes);
 router.use('/support', supportRoutes);
+router.use('/packages', packagesRoutes);
 router.use('/reports', reports);
 router.use('/audit-logs', auditLogs);
 router.use('/settings', settings);

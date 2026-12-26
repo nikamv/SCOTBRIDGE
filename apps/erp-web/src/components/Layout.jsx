@@ -2,19 +2,19 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useErpAuth } from '../context/AuthContext.jsx';
 
 const NAV = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/pos', label: 'POS & Sales', mod: 'sales' },
-  { to: '/purchases', label: 'Purchases', mod: 'purchases' },
-  { to: '/products', label: 'Products & Catalog', mod: 'products' },
-  { to: '/inventory', label: 'Inventory & Stock Tally', mod: 'inventory' },
-  { to: '/parties', label: 'Customers & Suppliers', mod: 'customers' },
-  { to: '/accounting', label: 'Accounting & Expenses', mod: 'accounts' },
-  { to: '/reports', label: 'Reports & GST', mod: 'reports' },
-  { to: '/industry', label: 'Industry Module' },
-  { to: '/communication', label: 'Communication', mod: 'communication' },
-  { to: '/firms', label: 'Firms, Branches & Warehouses', mod: 'firms' },
-  { to: '/staff', label: 'Staff & Roles', mod: 'users' },
-  { to: '/invoice-designer', label: 'Invoice Designer', mod: 'invoice_templates' },
+  { to: '/', label: 'Dashboard', pkg: 'dashboard' },
+  { to: '/pos', label: 'POS & Sales', mod: 'sales', pkg: 'sales' },
+  { to: '/purchases', label: 'Purchases', mod: 'purchases', pkg: 'purchases' },
+  { to: '/products', label: 'Products & Catalog', mod: 'products', pkg: 'products' },
+  { to: '/inventory', label: 'Inventory & Stock Tally', mod: 'inventory', pkg: 'inventory' },
+  { to: '/parties', label: 'Customers & Suppliers', mod: 'customers', pkg: 'customers' },
+  { to: '/accounting', label: 'Accounting & Expenses', mod: 'accounts', pkg: 'accounts' },
+  { to: '/reports', label: 'Reports & GST', mod: 'reports', pkg: 'reports' },
+  { to: '/industry', label: 'Industry Module', pkg: 'industry' },
+  { to: '/communication', label: 'Communication', mod: 'communication', pkg: 'communication' },
+  { to: '/firms', label: 'Firms, Branches & Warehouses', mod: 'firms', pkg: 'firms' },
+  { to: '/staff', label: 'Staff & Roles', mod: 'users', pkg: 'users' },
+  { to: '/invoice-designer', label: 'Invoice Designer', mod: 'invoice_templates', pkg: 'invoice_templates' },
   { to: '/settings', label: 'Settings' },
 ];
 
@@ -29,7 +29,7 @@ export default function Layout() {
           <div className="text-xs opacity-60">{tenant?.industryName} ERP</div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {NAV.filter((n) => !n.mod || hasPerm(n.mod, 'view')).map((item) => (
+          {NAV.filter((n) => (!n.mod || hasPerm(n.mod, 'view')) && (!n.pkg || !tenant?.enabledModules?.length || tenant.enabledModules.includes(n.pkg))).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

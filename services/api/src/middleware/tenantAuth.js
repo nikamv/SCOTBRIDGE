@@ -46,6 +46,7 @@ export const requireTenantAuth = asyncHandler(async (req, _res, next) => {
     where: { id: claims.tid },
     include: {
       industry: true,
+      package: true,
       limits: true,
       features: { where: { enabled: true }, include: { feature: true } },
     },
@@ -96,7 +97,24 @@ export const requireTenantAuth = asyncHandler(async (req, _res, next) => {
   next();
 });
 
+const MODULE_GROUP = {
+  branches: 'firms',
+  warehouses: 'firms',
+  roles: 'users',
+  categories: 'products',
+  brands: 'products',
+  stock_tally: 'inventory',
+  stock_transfers: 'inventory',
+  suppliers: 'customers',
+  expenses: 'accounts',
+};
+
 export const requireErpPerm = (module, action) => (req, _res, next) => {
+  const enabled = req.tenant.package?.enabledModules;
+  const groupKey = MODULE_GROUP[module] || module;
+  if (enabled?.length && !enabled.includes(groupKey)) {
+    return next(new AppError(403, ERROR_CODES.FORBIDDEN, `Module "${groupKey}" is not included in your package`));
+  }
   if (req.erpUser.isOwner || req.erpUser.permissions.has(`${module}:${action}`)) return next();
   next(new AppError(403, ERROR_CODES.FORBIDDEN, `Missing permission ${module}:${action}`));
 };

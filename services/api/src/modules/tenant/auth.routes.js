@@ -194,6 +194,7 @@ router.get(
         industry: req.tenant.industry.code,
         industryName: req.tenant.industry.name,
         limits: req.tenant.limits,
+        enabledModules: req.tenant.package?.enabledModules ?? null,
         features: req.tenant.features.map((f) => f.feature.code),
       },
       firms,

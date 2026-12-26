@@ -5,6 +5,7 @@ const NAV = [
   { to: '/', label: 'Dashboard', perm: 'dashboard.view' },
   { to: '/customers', label: 'Customers', perm: 'tenants.view' },
   { to: '/industries', label: 'Industries & Features', perm: 'industries.view' },
+  { to: '/packages', label: 'Packages & Quotations', perm: 'features.manage' },
   { to: '/databases', label: 'Databases & Migrations', perm: 'databases.view' },
   { to: '/domains', label: 'Domains', perm: 'domains.view' },
   { to: '/staff', label: 'Staff & Roles', perm: 'staff.view' },

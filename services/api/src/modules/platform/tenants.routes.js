@@ -93,6 +93,7 @@ const createTenantBody = z.object({
   email: z.string().email(),
   mobile: mobileSchema.optional(),
   industryId: z.string().uuid(),
+  packageId: z.string().uuid().nullable().optional(),
   subdomain: z.string().trim().toLowerCase().regex(SUBDOMAIN_RE, 'Subdomain must be 3-42 lowercase letters, digits or hyphens'),
   ownerPassword: passwordSchema.optional(),
   mobileAppAccess: z.boolean().default(true),
@@ -176,6 +177,7 @@ router.get(
       where: { id: req.params.id },
       include: {
         industry: true,
+        package: true,
         domains: true,
         database: true,
         limits: true,

@@ -116,3 +116,20 @@ export const TENANT_ROLE_PRESETS = {
   'Stock Manager': only(['inventory', 'stock_tally', 'stock_transfers', 'products', 'categories', 'brands', 'warehouses'], ['view', 'create', 'edit', 'approve', 'export']),
   'Purchase Manager': only(['purchases', 'suppliers', 'products', 'inventory'], ['view', 'create', 'edit', 'approve', 'print', 'export']),
 };
+
+/** ERP modules & functionalities available for package toggles and tenant access control. */
+export const ERP_MODULE_CATALOG = [
+  { key: 'dashboard', label: 'Dashboard & KPIs', desc: 'Sales, purchases, profit, stock value & alerts' },
+  { key: 'sales', label: 'POS & Sales Billing', desc: 'POS counter, retail, wholesale, estimates & returns' },
+  { key: 'purchases', label: 'Purchases', desc: 'Supplier purchase bills & payments' },
+  { key: 'products', label: 'Products & Catalog', desc: 'SKUs, barcodes, categories, brands & pricing' },
+  { key: 'inventory', label: 'Inventory & Stock Tally', desc: 'Warehouse balances, stock ledger, adjustments & tally' },
+  { key: 'customers', label: 'Customers & Suppliers', desc: 'Party profiles, GSTIN, credit limits & balances' },
+  { key: 'accounts', label: 'Accounting & Expenses', desc: 'Ledgers, vouchers, expenses, P&L & balance sheet' },
+  { key: 'reports', label: 'Reports & GST', desc: 'Sales, purchase, stock valuation, GST & CSV export' },
+  { key: 'industry', label: 'Industry-Specific Module', desc: 'Tailored tools (Medical, Jewellery, Mens Wear, etc.)' },
+  { key: 'communication', label: 'Communication (SMS/Email/WhatsApp)', desc: 'Messaging adapters, templates & logs' },
+  { key: 'firms', label: 'Firms, Branches & Warehouses', desc: 'Multi-firm, multi-branch & warehouse management' },
+  { key: 'users', label: 'Staff & Roles', desc: 'Employee accounts, roles & permissions' },
+  { key: 'invoice_templates', label: 'Invoice Template Designer', desc: 'Drag-and-drop invoice builder & default formats' },
+];

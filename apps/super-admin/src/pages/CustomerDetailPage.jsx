@@ -23,6 +23,13 @@ export default function CustomerDetailPage() {
   const logins = useQuery({ queryKey: ['sa-tenant-logins', id], queryFn: () => api(`/tenants/${id}/login-history`), enabled: tab === 'activity' });
   const activity = useQuery({ queryKey: ['sa-tenant-activity', id], queryFn: () => api(`/tenants/${id}/activity`), enabled: tab === 'activity' });
   const allFeatures = useQuery({ queryKey: ['sa-features-all'], queryFn: () => api('/features?pageSize=100') });
+  const packages = useQuery({ queryKey: ['sa-packages-all'], queryFn: () => api('/packages') });
+
+  const applyPkgMut = useMutation({
+    mutationFn: (packageId) => api(`/packages/${packageId}/apply/${id}`, { method: 'POST' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Package applied to customer'); },
+    onError: (e) => push(e.message, 'error'),
+  });
 
   const [limitsForm, setLimitsForm] = useState(null);
   const [selectedFeatures, setSelectedFeatures] = useState(null);
@@ -131,6 +138,19 @@ export default function CustomerDetailPage() {
             <div className="flex justify-between"><span className="text-slate-500">Mobile App Access</span><span>{t.mobileAppAccess ? 'Enabled' : 'Disabled'}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Primary Subdomain</span><span className="font-mono">{t.domains?.[0]?.host || '—'}</span></div>
             <div className="flex justify-between"><span className="text-slate-500">Database</span><span className="font-mono">{t.database?.databaseName || '—'} ({formatBytes(t.database?.sizeBytes)})</span></div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Package</span>
+              <select
+                value={t.packageId || ''}
+                onChange={(e) => e.target.value && applyPkgMut.mutate(e.target.value)}
+                className="rounded border px-2 py-1 text-xs"
+              >
+                <option value="">Custom (All Modules)</option>
+                {packages.data?.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} (₹{p.price})</option>
+                ))}
+              </select>
+            </div>
             <div className="pt-3 flex flex-wrap gap-2 border-t">
               {['ACTIVE', 'INACTIVE', 'SUSPENDED', 'BLOCKED'].map((s) => (
                 <button

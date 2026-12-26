@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import CustomersPage from './pages/CustomersPage.jsx';
 import CustomerDetailPage from './pages/CustomerDetailPage.jsx';
 import IndustriesPage from './pages/IndustriesPage.jsx';
+import PackagesPage from './pages/PackagesPage.jsx';
 import DatabasesPage from './pages/DatabasesPage.jsx';
 import DomainsPage from './pages/DomainsPage.jsx';
 import StaffPage from './pages/StaffPage.jsx';
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/customers/:id" element={<CustomerDetailPage />} />
             <Route path="/industries" element={<IndustriesPage />} />
+            <Route path="/packages" element={<PackagesPage />} />
             <Route path="/databases" element={<DatabasesPage />} />
             <Route path="/domains" element={<DomainsPage />} />
             <Route path="/staff" element={<StaffPage />} />
