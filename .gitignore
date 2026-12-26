@@ -8,3 +8,4 @@ storage/uploads/*
 .expo
 *.log
 coverage
+packages/database/generated

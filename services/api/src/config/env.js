@@ -34,6 +34,7 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, 'must be at least 32 characters'),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  ENCRYPTION_KEY: z.string().min(32, 'must be at least 32 characters'),
   REDIS_URL: opt,
   DEFAULT_TIMEZONE: z.string().default('Asia/Kolkata'),
   DEFAULT_CURRENCY: z.string().default('INR'),
@@ -67,3 +68,4 @@ export function loadEnv(source = process.env) {
   }
   return Object.freeze(result.data);
 }
+

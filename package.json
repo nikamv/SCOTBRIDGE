@@ -19,7 +19,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "npm run test --workspaces --if-present",
-    "check:db": "node scripts/check-db.js"
+    "check:db": "node scripts/check-db.js",
+    "db:create-dev": "node scripts/create-dev-databases.js",
+    "db:generate": "node scripts/prisma.js platform generate && node scripts/prisma.js tenant generate",
+    "db:platform:dev": "node scripts/prisma.js platform migrate dev",
+    "db:tenant:dev": "node scripts/prisma.js tenant migrate dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
@@ -29,4 +33,5 @@
     "prettier": "^3.4.2"
   }
 }
+
 

@@ -17,6 +17,7 @@ const base = {
   TENANT_DATABASE_PASSWORD: 'p',
   JWT_ACCESS_SECRET: 'a'.repeat(32),
   JWT_REFRESH_SECRET: 'b'.repeat(32),
+  ENCRYPTION_KEY: 'c'.repeat(32),
 };
 
 describe('env validation', () => {
@@ -42,3 +43,4 @@ describe('http', () => {
     expect(nf.body.error.code).toBe('NOT_FOUND');
   });
 });
+

@@ -1,0 +1,394 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/platform"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("PLATFORM_DATABASE_URL")
+}
+
+enum TenantStatus {
+  PROVISIONING
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  SUSPENDED
+  PROVISIONING_FAILED
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SaUser {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  mobile       String?
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  mfaEnabled   Boolean  @default(false) @map("mfa_enabled")
+  mfaSecret    String?  @map("mfa_secret")
+  restrictedTenantIds String[] @default([]) @map("restricted_tenant_ids")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  roles        SaUserRole[]
+  loginLogs    PlatformLoginLog[]
+  auditLogs    PlatformAuditLog[]
+  tickets      SupportTicket[] @relation("TicketAssignee")
+
+  @@map("sa_users")
+}
+
+model SaRole {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  users       SaUserRole[]
+  permissions SaRolePermission[]
+
+  @@map("sa_roles")
+}
+
+model SaPermission {
+  id    String @id @default(uuid())
+  code  String @unique
+  label String
+  roles SaRolePermission[]
+
+  @@map("sa_permissions")
+}
+
+model SaUserRole {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+  user   SaUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   SaRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("sa_user_roles")
+}
+
+model SaRolePermission {
+  roleId       String       @map("role_id")
+  permissionId String       @map("permission_id")
+  role         SaRole       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   SaPermission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("sa_role_permissions")
+}
+
+model Industry {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  logoUrl     String?  @map("logo_url")
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  fieldConfig Json?    @map("field_config")
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenants     Tenant[]
+  tenantIndustries TenantIndustry[]
+  modules     IndustryModule[]
+  features    IndustryFeature[]
+
+  @@map("industries")
+}
+
+model Module {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true) @map("is_active")
+  industries IndustryModule[]
+  features  Feature[]
+
+  @@map("modules")
+}
+
+model IndustryModule {
+  industryId String   @map("industry_id")
+  moduleId   String   @map("module_id")
+  industry   Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@id([industryId, moduleId])
+  @@map("industry_modules")
+}
+
+model Feature {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  moduleId  String?  @map("module_id")
+  isActive  Boolean  @default(true) @map("is_active")
+  module    Module?  @relation(fields: [moduleId], references: [id])
+  industries IndustryFeature[]
+  tenants   TenantFeature[]
+
+  @@map("features")
+}
+
+model IndustryFeature {
+  industryId String   @map("industry_id")
+  featureId  String   @map("feature_id")
+  industry   Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  feature    Feature  @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@id([industryId, featureId])
+  @@map("industry_features")
+}
+
+model Tenant {
+  id            String       @id @default(uuid())
+  businessName  String       @map("business_name")
+  ownerName     String       @map("owner_name")
+  email         String
+  mobile        String?
+  industryId    String       @map("industry_id")
+  status        TenantStatus @default(PROVISIONING)
+  mobileAppAccess Boolean    @default(true) @map("mobile_app_access")
+  notes         String?
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  industry      Industry     @relation(fields: [industryId], references: [id])
+  contacts      TenantContact[]
+  domains       TenantDomain[]
+  industries    TenantIndustry[]
+  database      TenantDatabase?
+  features      TenantFeature[]
+  limits        TenantLimit?
+  jobs          ProvisioningJob[]
+  backups       DatabaseBackup[]
+  tickets       SupportTicket[]
+  migrationLogs TenantMigrationLog[]
+  dbVersions    TenantDatabaseVersion[]
+
+  @@index([status])
+  @@map("tenants")
+}
+
+model TenantContact {
+  id       String @id @default(uuid())
+  tenantId String @map("tenant_id")
+  name     String
+  email    String?
+  mobile   String?
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_contacts")
+}
+
+model TenantDomain {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  host       String   @unique
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  isCustom   Boolean  @default(false) @map("is_custom")
+  verified   Boolean  @default(false)
+  sslStatus  String   @default("NONE") @map("ssl_status")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("tenant_domains")
+}
+
+model TenantIndustry {
+  tenantId   String   @map("tenant_id")
+  industryId String   @map("industry_id")
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  industry   Industry @relation(fields: [industryId], references: [id])
+
+  @@id([tenantId, industryId])
+  @@map("tenant_industries")
+}
+
+model TenantDatabase {
+  id            String   @id @default(uuid())
+  tenantId      String   @unique @map("tenant_id")
+  databaseName  String   @unique @map("database_name")
+  host          String
+  port          Int
+  // Encrypted (AES-256-GCM) credentials; never exposed through any API.
+  credentialsEnc String? @map("credentials_enc")
+  status        String   @default("PENDING")
+  sizeBytes     BigInt?  @map("size_bytes")
+  lastHealthAt  DateTime? @map("last_health_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_databases")
+}
+
+model TenantFeature {
+  tenantId  String  @map("tenant_id")
+  featureId String  @map("feature_id")
+  enabled   Boolean @default(true)
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  feature   Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, featureId])
+  @@map("tenant_features")
+}
+
+model TenantLimit {
+  tenantId      String @id @map("tenant_id")
+  maxFirms      Int    @default(1) @map("max_firms")
+  maxBranches   Int    @default(1) @map("max_branches")
+  maxStaff      Int    @default(5) @map("max_staff")
+  maxProducts   Int    @default(1000) @map("max_products")
+  maxWarehouses Int    @default(1) @map("max_warehouses")
+  maxStorageMb  Int    @default(1024) @map("max_storage_mb")
+  maxDevices    Int    @default(5) @map("max_devices")
+  tenant        Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_limits")
+}
+
+model ProvisioningJob {
+  id        String    @id @default(uuid())
+  tenantId  String    @map("tenant_id")
+  status    JobStatus @default(PENDING)
+  step      String?
+  attempts  Int       @default(0)
+  error     String?
+  log       Json?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("provisioning_jobs")
+}
+
+model DatabaseBackup {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  filePath  String   @map("file_path")
+  sizeBytes BigInt?  @map("size_bytes")
+  status    String   @default("COMPLETED")
+  createdAt DateTime @default(now()) @map("created_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("database_backups")
+}
+
+model PlatformAuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  tenantId   String?  @map("tenant_id")
+  action     String
+  entity     String?
+  entityId   String?  @map("entity_id")
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       SaUser?  @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([tenantId])
+  @@map("platform_audit_logs")
+}
+
+model SupportTicket {
+  id          String       @id @default(uuid())
+  tenantId    String       @map("tenant_id")
+  subject     String
+  body        String
+  priority    String       @default("MEDIUM")
+  status      TicketStatus @default(OPEN)
+  assigneeId  String?      @map("assignee_id")
+  replies     Json         @default("[]")
+  resolvedAt  DateTime?    @map("resolved_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignee    SaUser?      @relation("TicketAssignee", fields: [assigneeId], references: [id])
+
+  @@map("support_tickets")
+}
+
+model PlatformNotification {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  title     String
+  body      String?
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("platform_notifications")
+}
+
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  source    String
+  payload   Json
+  processed Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("webhook_events")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model PlatformLoginLog {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  email     String
+  success   Boolean
+  ip        String?
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      SaUser?  @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@map("platform_login_logs")
+}
+
+model TenantDatabaseVersion {
+  id             String   @id @default(uuid())
+  tenantId       String   @map("tenant_id")
+  version        String
+  lastMigration  String?  @map("last_migration")
+  status         String   @default("UPDATED")
+  checkedAt      DateTime @default(now()) @map("checked_at")
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("tenant_database_versions")
+}
+
+model TenantMigrationLog {
+  id         String    @id @default(uuid())
+  tenantId   String    @map("tenant_id")
+  migration  String?
+  status     String
+  error      String?
+  startedAt  DateTime  @default(now()) @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("tenant_migration_logs")
+}

@@ -1,2 +1,19 @@
-// Phase 2 will add: platform + tenant Prisma schemas, connection manager, migration service.
-export const DATABASE_PACKAGE_STATUS = 'placeholder-phase-1';
+export { encryptSecret, decryptSecret } from './crypto.js';
+export {
+  adminClient,
+  createDatabase,
+  dropDatabase,
+  databaseExists,
+  databaseSize,
+  assertSafeDbName,
+  tenantUrl,
+} from './admin.js';
+export { getPlatformClient, TenantConnectionManager, PlatformClient, TenantClient } from './clients.js';
+export {
+  getMigrationStatus,
+  migrateTenant,
+  listShippedMigrations,
+  latestVersion,
+  versionForApplied,
+  loadVersionMap,
+} from './migrations.js';
