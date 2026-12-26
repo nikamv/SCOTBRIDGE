@@ -73,9 +73,13 @@ export async function api(path, options = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data?.error?.message || `Request failed (${res.status})`);
+    const details = data?.error?.details;
+    const detailMsg = Array.isArray(details) && details.length
+      ? details.map((d) => (d.path ? `${d.path}: ${d.message}` : d.message)).join(' • ')
+      : '';
+    const err = new Error(detailMsg || data?.error?.message || `Request failed (${res.status})`);
     err.code = data?.error?.code;
-    err.details = data?.error?.details;
+    err.details = details;
     err.status = res.status;
     throw err;
   }

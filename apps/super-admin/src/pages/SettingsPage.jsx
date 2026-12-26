@@ -16,7 +16,8 @@ export default function SettingsPage() {
   const [draft, setDraft] = useState(null);
   const [mfaSetup, setMfaSetup] = useState(null);
   const [otpCode, setOtpCode] = useState('');
-  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwError, setPwError] = useState('');
 
   useEffect(() => {
     if (settings.data && !draft) {
@@ -44,10 +45,32 @@ export default function SettingsPage() {
   });
 
   const changePw = useMutation({
-    mutationFn: () => api('/auth/change-password', { method: 'POST', body: pwForm }),
-    onSuccess: () => { setPwForm({ currentPassword: '', newPassword: '' }); push('Password changed'); },
-    onError: (e) => push(e.message, 'error'),
+    mutationFn: () => api('/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword },
+    }),
+    onSuccess: () => {
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPwError('');
+      push('Password changed');
+    },
+    onError: (e) => {
+      setPwError(e.message);
+      push(e.message, 'error');
+    },
   });
+
+  const submitPassword = (e) => {
+    e.preventDefault();
+    setPwError('');
+    if (!pwForm.currentPassword) return setPwError('Current password is required');
+    if (pwForm.newPassword.length < 10) return setPwError('New password must be at least 10 characters');
+    if (!/[a-z]/.test(pwForm.newPassword)) return setPwError('New password needs a lowercase letter');
+    if (!/[A-Z]/.test(pwForm.newPassword)) return setPwError('New password needs an uppercase letter');
+    if (!/[0-9]/.test(pwForm.newPassword)) return setPwError('New password needs a digit');
+    if (pwForm.newPassword !== pwForm.confirmPassword) return setPwError('New passwords do not match');
+    changePw.mutate();
+  };
 
   if (settings.isLoading || !draft) return <div className="text-sm text-slate-500">Loading settings...</div>;
 
@@ -183,12 +206,17 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <div className="rounded-xl border bg-white p-5 space-y-3">
+        <form onSubmit={submitPassword} className="rounded-xl border bg-white p-5 space-y-3">
           <h2 className="font-semibold text-base">Change My Password</h2>
+          <p className="text-xs text-slate-500">Must be at least 10 characters with uppercase, lowercase, and a digit.</p>
+          {pwError && <div className="rounded bg-red-50 p-2.5 text-xs text-red-700">{pwError}</div>}
           <input type="password" placeholder="Current password" value={pwForm.currentPassword} onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
-          <input type="password" placeholder="New password (min 10 chars, upper, lower, digit)" value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
-          <button onClick={() => changePw.mutate()} className="rounded bg-slate-900 px-4 py-2 text-xs font-semibold text-white">Update Password</button>
-        </div>
+          <input type="password" placeholder="New password" value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
+          <input type="password" placeholder="Confirm new password" value={pwForm.confirmPassword} onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
+          <button type="submit" disabled={changePw.isPending} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">
+            {changePw.isPending ? 'Updating...' : 'Update Password'}
+          </button>
+        </form>
       </div>
     </div>
   );
