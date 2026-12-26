@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { Card, PageHeader, formatBytes } from '../components/UI.jsx';
@@ -36,12 +37,17 @@ export default function DashboardPage() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="mb-3 text-base font-semibold text-slate-900">Recent Platform Activities</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-900">Recent Platform Activities</h2>
+            <Link to="/audit-logs" className="text-xs font-medium text-blue-600 hover:underline">
+              View all logs →
+            </Link>
+          </div>
           {data.recentActivities.length === 0 ? (
             <p className="text-sm text-slate-500">No activities recorded yet.</p>
           ) : (
             <div className="divide-y divide-slate-100">
-              {data.recentActivities.map((a) => (
+              {data.recentActivities.slice(0, 5).map((a) => (
                 <div key={a.id} className="flex items-center justify-between py-2 text-sm">
                   <div>
                     <div className="font-medium text-slate-800">{a.action}</div>
