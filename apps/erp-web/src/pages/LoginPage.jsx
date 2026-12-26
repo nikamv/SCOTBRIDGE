@@ -8,6 +8,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showHidden, setShowHidden] = useState(false);
+  const [asNonGst, setAsNonGst] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [ws, setWs] = useState({ loading: true, ok: true, businessName: '', message: '' });
@@ -30,7 +32,7 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(email, password, asNonGst);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err.message);
@@ -58,7 +60,13 @@ export default function LoginPage() {
     <div className="sb-app flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border bg-white p-8 shadow-sm">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold">SCOTBRIDGE ERP</h1>
+          <h1
+            className="text-2xl font-bold select-none"
+            onClick={(e) => { if (e.detail >= 3) setShowHidden((v) => !v); }}
+            onKeyDown={() => {}}
+          >
+            SCOTBRIDGE ERP
+          </h1>
           <p className="mt-1 text-sm text-slate-500">
             {ws.businessName ? `${ws.businessName} • ${host}` : hasSubdomain ? `Workspace: ${host}` : 'Sign in with your email and password.'}
           </p>
@@ -73,6 +81,12 @@ export default function LoginPage() {
             <label className="block text-sm font-medium">Password</label>
             <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" />
           </div>
+          {showHidden && (
+            <label className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-slate-500">
+              <input type="checkbox" checked={asNonGst} onChange={(e) => setAsNonGst(e.target.checked)} />
+              Non-GST Mode (No GST / Cash Memo only)
+            </label>
+          )}
           <button type="submit" disabled={submitting} className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>

@@ -11,6 +11,7 @@ export default function FirmsPage() {
   const qc = useQueryClient();
   const [modal, setModal] = useState(null);
   const [name, setName] = useState('');
+  const [isNonGstFirm, setIsNonGstFirm] = useState(false);
 
   const firms = useQuery({ queryKey: ['erp-firms'], queryFn: () => erpApi('/firms') });
   const branches = useQuery({ queryKey: ['erp-branches', firmId], queryFn: () => erpApi(`/branches?firmId=${firmId}`), enabled: Boolean(firmId) });
@@ -25,6 +26,7 @@ export default function FirmsPage() {
       await reload();
       setModal(null);
       setName('');
+      setIsNonGstFirm(false);
       push('Created successfully');
     },
     onError: (e) => push(e.message, 'error'),
@@ -49,7 +51,9 @@ export default function FirmsPage() {
           <h3 className="mb-3 font-semibold">Firms</h3>
           {firms.data?.map((f) => (
             <div key={f.id} className="border-b py-2">
-              <div className="font-medium">{f.name}</div>
+              <div className="font-medium">
+                {f.name} {f.settings?.isNonGst && <span className="ml-1 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-white">NON-GST</span>}
+              </div>
               <div className="text-xs text-slate-500">Branches: {f._count?.branches} • Warehouses: {f._count?.warehouses}</div>
             </div>
           ))}
@@ -65,8 +69,14 @@ export default function FirmsPage() {
       </div>
 
       <Modal open={Boolean(modal)} onClose={() => setModal(null)} title={`Create ${modal}`} maxWidth="max-w-sm">
-        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate({ path: `/${modal}`, body: modal === 'firms' ? { name } : { firmId, name } }); }} className="space-y-3 text-sm">
+        <form onSubmit={(e) => { e.preventDefault(); createMut.mutate({ path: `/${modal}`, body: modal === 'firms' ? { name, ...(isNonGstFirm ? { settings: { isNonGst: true } } : {}) } : { firmId, name } }); }} className="space-y-3 text-sm">
           <input required placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded border px-3 py-2" />
+          {modal === 'firms' && (
+            <label className="flex items-center gap-2 text-xs text-slate-600">
+              <input type="checkbox" checked={isNonGstFirm} onChange={(e) => setIsNonGstFirm(e.target.checked)} />
+              Non-GST Firm (No GSTIN / Tax-free invoices only)
+            </label>
+          )}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setModal(null)} className="rounded border px-4 py-2">Cancel</button>
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Create</button>

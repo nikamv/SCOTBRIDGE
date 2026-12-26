@@ -89,6 +89,7 @@ async function main() {
     { code: 'MULTI_FIRM', name: 'Multi-Firm & Multi-Branch Sync', moduleCode: 'SALES', industries: allCodes },
     { code: 'WHATSAPP_SHARE', name: 'WhatsApp Invoice & Payment Reminders', moduleCode: 'COMMUNICATION', industries: allCodes },
     { code: 'E_INVOICE_EWAY', name: 'GST E-Invoice & E-Way Bill Ready', moduleCode: 'ACCOUNTING', industries: allCodes },
+    { code: 'NON_GST_MODE', name: 'Non-GST Firm & Hidden Mode', moduleCode: 'SALES', industries: allCodes },
     { code: 'ONLINE_CATALOGUE', name: 'Online Store & Order Sync', moduleCode: 'ECOMMERCE', industries: allCodes },
     // Industry-specific features
     { code: 'BATCH_EXPIRY', name: 'Batch & Expiry Tracking', moduleCode: 'INVENTORY', industries: ['MEDICAL', 'KIRANA', 'COSMETICS', 'BAKERY', 'WHOLESALE_DIST'] },

@@ -61,10 +61,13 @@ function cellValue(key, item, idx) {
   }
 }
 
-export default function InvoiceRenderer({ config, firm, doc }) {
+export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
   const cfg = { ...DEFAULT_TEMPLATE_CONFIG, ...(config || {}) };
+  const isNonGst = nonGst || Boolean(firm?.settings?.isNonGst);
   const blocks = cfg.headerBlocks?.length ? cfg.headerBlocks : DEFAULT_HEADER_BLOCKS;
-  const cols = (cfg.columns?.length ? cfg.columns : DEFAULT_COLUMNS).filter((c) => c.visible);
+  const cols = (cfg.columns?.length ? cfg.columns : DEFAULT_COLUMNS).filter(
+    (c) => c.visible && (!isNonGst || !['hsn', 'taxRate', 'taxAmount'].includes(c.key)),
+  );
   const m = cfg.margins || { top: 10, right: 10, bottom: 10, left: 10 };
 
   const widthClass =
@@ -99,7 +102,7 @@ export default function InvoiceRenderer({ config, firm, doc }) {
       return <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>{firm?.address || 'Shop Address, City, State'}</div>;
     }
     if (b.type === 'FIRM_GST_PAN') {
-      if (!cfg.showGstin) return null;
+      if (isNonGst || !cfg.showGstin) return null;
       return (
         <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>
           {firm?.gstin ? `GSTIN: ${firm.gstin}` : 'GSTIN: 27ABCDE1234F1Z5'} {firm?.pan ? `• PAN: ${firm.pan}` : ''}
@@ -145,7 +148,7 @@ export default function InvoiceRenderer({ config, firm, doc }) {
     >
       {cfg.headerText && (
         <div className="mb-2 text-center text-xs font-bold uppercase tracking-widest" style={{ color: cfg.accentColor }}>
-          {cfg.headerText}
+          {isNonGst ? 'CASH MEMO / BILL' : cfg.headerText}
         </div>
       )}
 
@@ -181,7 +184,7 @@ export default function InvoiceRenderer({ config, firm, doc }) {
       <div className="flex flex-col items-end space-y-0.5 border-t border-slate-200 pt-2">
         <div>Subtotal: <strong>{inr(doc?.subtotal ?? 0)}</strong></div>
         {Number(doc?.discount ?? 0) > 0 && <div>Discount: -{inr(doc.discount)}</div>}
-        {cfg.showTaxBreakup && <div>Tax (GST): {inr(doc?.tax ?? 0)}</div>}
+        {!isNonGst && cfg.showTaxBreakup && <div>Tax (GST): {inr(doc?.tax ?? 0)}</div>}
         {cfg.showRoundOff && Number(doc?.roundOff ?? 0) !== 0 && <div>Round Off: {inr(doc.roundOff)}</div>}
         <div className="text-base font-bold pt-1" style={{ color: cfg.accentColor }}>
           Grand Total: {inr(doc?.total ?? 0)}

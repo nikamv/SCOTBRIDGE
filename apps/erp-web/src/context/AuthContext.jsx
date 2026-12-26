@@ -7,6 +7,7 @@ export function AuthProvider({ children }) {
   const [state, setState] = useState({ user: null, tenant: null, firms: [] });
   const [firmId, setFirmId] = useState('');
   const [branchId, setBranchId] = useState('');
+  const [nonGstMode, setNonGstMode] = useState(() => sessionStorage.getItem('sb_nongst') === '1');
   const [loading, setLoading] = useState(true);
 
   const loadMe = async () => {
@@ -35,15 +36,25 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email, password, asNonGst = false) => {
     const res = await erpApi('/auth/login', { method: 'POST', body: { email, password } });
     erpTokens.set(res.accessToken, res.refreshToken, res.domain);
-    return loadMe();
+    setNonGstMode(asNonGst);
+    if (asNonGst) sessionStorage.setItem('sb_nongst', '1');
+    else sessionStorage.removeItem('sb_nongst');
+    const me = await loadMe();
+    if (asNonGst) {
+      const ngFirm = me.firms?.find((f) => f.settings?.isNonGst);
+      if (ngFirm) setFirmId(ngFirm.id);
+    }
+    return me;
   };
 
   const logout = async () => {
     await erpApi('/auth/logout', { method: 'POST' }).catch(() => {});
     erpTokens.clear();
+    sessionStorage.removeItem('sb_nongst');
+    setNonGstMode(false);
     setState({ user: null, tenant: null, firms: [] });
     setFirmId('');
     setBranchId('');
@@ -51,6 +62,21 @@ export function AuthProvider({ children }) {
 
   const activeFirm = state.firms.find((f) => f.id === firmId) || state.firms[0] || null;
   const activeBranch = activeFirm?.branches?.find((b) => b.id === branchId) || activeFirm?.branches?.[0] || null;
+  const isNonGst = nonGstMode || Boolean(activeFirm?.settings?.isNonGst);
+
+  const toggleNonGstMode = () => {
+    setNonGstMode((prev) => {
+      const next = !prev;
+      if (next) {
+        sessionStorage.setItem('sb_nongst', '1');
+        const ngFirm = state.firms?.find((f) => f.settings?.isNonGst);
+        if (ngFirm) setFirmId(ngFirm.id);
+      } else {
+        sessionStorage.removeItem('sb_nongst');
+      }
+      return next;
+    });
+  };
 
   const hasPerm = (mod, act) => {
     if (!state.user) return false;
@@ -68,6 +94,9 @@ export function AuthProvider({ children }) {
         setFirmId: (id) => { setFirmId(id); setBranchId(''); },
         setBranchId,
         loading,
+        isNonGst,
+        nonGstMode,
+        toggleNonGstMode,
         login,
         logout,
         reload: loadMe,

@@ -7,7 +7,7 @@ import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
 
 export default function PosSalesPage() {
-  const { firmId, activeFirm, branchId, tenant } = useErpAuth();
+  const { firmId, activeFirm, branchId, tenant, isNonGst } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
 
@@ -43,7 +43,7 @@ export default function PosSalesPage() {
         next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
         return next;
       }
-      return [...prev, { productId: p.id, name: p.name, sku: p.sku, quantity: 1, price, taxRate: p.taxRate }];
+      return [...prev, { productId: p.id, name: p.name, sku: p.sku, quantity: 1, price, taxRate: isNonGst ? 0 : p.taxRate }];
     });
   };
 
@@ -61,7 +61,7 @@ export default function PosSalesPage() {
   };
 
   const subtotal = cart.reduce((s, i) => s + i.quantity * i.price, 0);
-  const tax = cart.reduce((s, i) => s + (i.quantity * i.price * i.taxRate) / 100, 0);
+  const tax = isNonGst ? 0 : cart.reduce((s, i) => s + (i.quantity * i.price * i.taxRate) / 100, 0);
   const grandTotal = Math.max(0, Math.round(subtotal + tax - Number(discount || 0)));
 
   const createSale = useMutation({
@@ -95,7 +95,7 @@ export default function PosSalesPage() {
       customerId: customerId || null,
       type: saleType,
       discount: Number(discount || 0),
-      items: cart.map(({ productId, quantity, price, taxRate }) => ({ productId, quantity, price, taxRate })),
+      items: cart.map(({ productId, quantity, price, taxRate }) => ({ productId, quantity, price, taxRate: isNonGst ? 0 : taxRate })),
       payments: amt > 0 ? [{ method: payMethod, amount: amt }] : [],
     });
   };
@@ -176,7 +176,7 @@ export default function PosSalesPage() {
 
             <div className="space-y-1.5 border-t pt-3 text-xs">
               <div className="flex justify-between"><span>Subtotal</span><span>{inr(subtotal)}</span></div>
-              <div className="flex justify-between"><span>Tax</span><span>{inr(tax)}</span></div>
+              {!isNonGst && <div className="flex justify-between"><span>Tax</span><span>{inr(tax)}</span></div>}
               <div className="flex items-center justify-between">
                 <span>Discount</span>
                 <input type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-24 rounded border px-2 py-1 text-right" />
@@ -229,7 +229,7 @@ export default function PosSalesPage() {
       <Modal open={Boolean(previewSale)} onClose={() => setPreviewSale(null)} title={`Invoice ${previewSale?.invoiceNo || ''}`} maxWidth="max-w-4xl">
         {previewSale && (
           <div className="space-y-4">
-            <InvoiceRenderer config={activeTemplateFor(previewSale.type)} firm={activeFirm} doc={previewSale} />
+            <InvoiceRenderer config={activeTemplateFor(previewSale.type)} firm={activeFirm} doc={previewSale} nonGst={isNonGst} />
             <div className="flex justify-end gap-2">
               <button onClick={() => window.print()} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Print / Save PDF</button>
             </div>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useErpAuth } from '../context/AuthContext.jsx';
 
@@ -20,7 +21,18 @@ const NAV = [
 ];
 
 export default function Layout() {
-  const { user, tenant, firms, activeFirm, firmId, branchId, setFirmId, setBranchId, logout, hasPerm } = useErpAuth();
+  const { user, tenant, firms, activeFirm, firmId, branchId, setFirmId, setBranchId, logout, hasPerm, isNonGst, toggleNonGstMode } = useErpAuth();
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        toggleNonGstMode();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleNonGstMode]);
 
   return (
     <div className="sb-app flex min-h-screen">
@@ -79,7 +91,12 @@ export default function Layout() {
               </>
             )}
           </div>
-          <div className="text-xs text-slate-500">{tenant?.industry}</div>
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            {isNonGst && (
+              <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-white">NON-GST</span>
+            )}
+            <span>{tenant?.industry}</span>
+          </div>
         </header>
         <main className="flex-1 p-6">
           <Outlet />
