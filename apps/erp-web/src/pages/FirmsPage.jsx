@@ -10,7 +10,26 @@ const MONTHS = [
   [7, 'July'], [8, 'August'], [9, 'September'], [10, 'October'], [11, 'November'], [12, 'December'],
 ];
 
-const emptyForm = (f) => ({
+const INDUSTRY_DEFAULT_GST = {
+  KIRANA: 5,
+  MENS_WEAR: 5,
+  FOOTWEAR: 12,
+  MEDICAL: 12,
+  JEWELLERY: 3,
+  ELECTRONICS: 18,
+  HARDWARE: 18,
+};
+
+const GST_SLABS = [
+  [0, '0% (GST Exempt)'],
+  [3, '3% (Jewellery / Bullion)'],
+  [5, '5% (Kirana / Apparel)'],
+  [12, '12% (Medical / Footwear)'],
+  [18, '18% (Standard GST)'],
+  [28, '28% (Luxury / Auto)'],
+];
+
+const emptyForm = (f, defaultGst = 18) => ({
   name: f?.name || '',
   gstin: f?.gstin || '',
   pan: f?.pan || '',
@@ -29,7 +48,7 @@ const emptyForm = (f) => ({
   accountNo: f?.settings?.accountNo || '',
   ifsc: f?.settings?.ifsc || '',
   upiId: f?.settings?.upiId || '',
-  defaultTaxRate: f?.settings?.defaultTaxRate ?? 0,
+  defaultTaxRate: f?.settings?.defaultTaxRate ?? defaultGst,
   isNonGst: Boolean(f?.settings?.isNonGst),
 });
 
@@ -118,7 +137,7 @@ export default function FirmsPage() {
   const openCreate = () => {
     setEditFirm(null);
     setFormTab('basic');
-    setForm(emptyForm(null));
+    setForm(emptyForm(null, INDUSTRY_DEFAULT_GST[tenant?.industry] ?? 18));
     setFormModalMode('create');
   };
 
@@ -387,7 +406,11 @@ export default function FirmsPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Default GST / Tax %</label>
-                <input type="number" min={0} max={100} step="0.01" placeholder="e.g. 18" value={form.defaultTaxRate} onChange={setField('defaultTaxRate')} className="w-full rounded border px-3 py-2" />
+                <select value={form.defaultTaxRate} onChange={setField('defaultTaxRate')} className="w-full rounded border px-3 py-2">
+                  {GST_SLABS.map(([rate, label]) => (
+                    <option key={rate} value={rate}>{label}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Financial Year Start</label>
