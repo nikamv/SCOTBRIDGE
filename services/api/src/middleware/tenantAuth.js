@@ -109,7 +109,7 @@ const MODULE_GROUP = {
   expenses: 'accounts',
 };
 
-const ALWAYS_ENABLED = new Set(['dashboard', 'sales', 'purchases', 'products', 'customers', 'invoice_templates', 'firms', 'settings']);
+const ALWAYS_ENABLED = new Set(['dashboard', 'sales', 'purchases', 'products', 'customers', 'invoice_templates', 'firms', 'settings', 'accounts']);
 
 export const requireErpPerm = (module, action) => (req, _res, next) => {
   const enabled = req.tenant.package?.enabledModules;

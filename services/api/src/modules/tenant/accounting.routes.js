@@ -106,23 +106,66 @@ accounts.get(
   requireErpPerm('accounts', 'view'),
   validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    const ledgers = await req.db.ledger.findMany({
-      where: firmScope(req, req.query.firmId),
-      include: { group: true, entries: true },
-    });
+    const scope = firmScope(req, req.query.firmId);
+    const [ledgers, salesAgg, purchAgg, expAgg, cashAgg, bankAgg, stockRows] = await Promise.all([
+      req.db.ledger.findMany({ where: scope, include: { group: true, entries: true } }),
+      req.db.sale.aggregate({ where: { ...scope, status: 'CONFIRMED' }, _sum: { total: true, paid: true } }),
+      req.db.purchase.aggregate({ where: { ...scope, status: 'CONFIRMED' }, _sum: { total: true, paid: true } }),
+      req.db.expense.aggregate({ where: scope, _sum: { amount: true } }),
+      req.db.cashAccount.aggregate({ where: scope, _sum: { balance: true } }),
+      req.db.bankAccount.aggregate({ where: scope, _sum: { balance: true } }),
+      req.db.stockBalance.findMany({ where: scope, include: { product: { select: { purchasePrice: true } } } }),
+    ]);
+
     const trialBalance = ledgers.map((l) => {
       const dr = l.entries.reduce((s, e) => s + Number(e.debit), 0);
       const cr = l.entries.reduce((s, e) => s + Number(e.credit), 0);
       return { id: l.id, name: l.name, nature: l.group.nature, group: l.group.name, debit: dr, credit: cr, net: Number(l.opening) + dr - cr };
     });
-    const income = trialBalance.filter((x) => x.nature === 'INCOME').reduce((s, x) => s - x.net, 0);
-    const expense = trialBalance.filter((x) => x.nature === 'EXPENSE').reduce((s, x) => s + x.net, 0);
-    const assets = trialBalance.filter((x) => x.nature === 'ASSET').reduce((s, x) => s + x.net, 0);
-    const liabilities = trialBalance.filter((x) => x.nature === 'LIABILITY').reduce((s, x) => s - x.net, 0);
+
+    const ledgerIncome = trialBalance.filter((x) => x.nature === 'INCOME').reduce((s, x) => s - x.net, 0);
+    const ledgerExpense = trialBalance.filter((x) => x.nature === 'EXPENSE').reduce((s, x) => s + x.net, 0);
+    const ledgerAssets = trialBalance.filter((x) => x.nature === 'ASSET').reduce((s, x) => s + x.net, 0);
+    const ledgerLiabilities = trialBalance.filter((x) => x.nature === 'LIABILITY').reduce((s, x) => s - x.net, 0);
+
+    const salesTotal = Number(salesAgg._sum.total ?? 0);
+    const salesPaid = Number(salesAgg._sum.paid ?? 0);
+    const purchasesTotal = Number(purchAgg._sum.total ?? 0);
+    const purchasesPaid = Number(purchAgg._sum.paid ?? 0);
+    const expensesTotal = Number(expAgg._sum.amount ?? 0);
+    const stockValue = Number(stockRows.reduce((s, r) => s + Number(r.quantity) * Number(r.product.purchasePrice), 0).toFixed(2));
+    const receivables = Number(Math.max(0, salesTotal - salesPaid).toFixed(2));
+    const payables = Number(Math.max(0, purchasesTotal - purchasesPaid).toFixed(2));
+    const cashAndBank = Number((Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0) + (salesPaid - purchasesPaid - expensesTotal)).toFixed(2));
+
+    const income = Number((salesTotal + ledgerIncome).toFixed(2));
+    const expense = Number((purchasesTotal + expensesTotal + ledgerExpense).toFixed(2));
+    const grossProfit = Number((salesTotal - purchasesTotal).toFixed(2));
+    const netProfit = Number((income - expense).toFixed(2));
+
+    const assets = Number((stockValue + receivables + cashAndBank + ledgerAssets).toFixed(2));
+    const liabilities = Number((payables + ledgerLiabilities).toFixed(2));
+
     res.json({
       trialBalance,
-      profitAndLoss: { income, expense, netProfit: Number((income - expense).toFixed(2)) },
-      balanceSheet: { assets, liabilities, equityAndProfit: Number((assets - liabilities).toFixed(2)) },
+      profitAndLoss: {
+        sales: salesTotal,
+        purchases: purchasesTotal,
+        grossProfit,
+        expenses: expensesTotal,
+        income,
+        expense,
+        netProfit,
+      },
+      balanceSheet: {
+        stockValue,
+        receivables,
+        cashAndBank,
+        payables,
+        assets,
+        liabilities,
+        equityAndProfit: Number((assets - liabilities).toFixed(2)),
+      },
     });
   }),
 );

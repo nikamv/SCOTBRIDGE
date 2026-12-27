@@ -12,7 +12,7 @@ const NAV = [
   { to: '/categories-brands', label: 'Categories & Brands', mod: 'products', pkg: 'products' },
   { to: '/customers', label: 'Customers', mod: 'customers', pkg: 'customers' },
   { to: '/suppliers', label: 'Suppliers', mod: 'suppliers', pkg: 'customers' },
-  { to: '/accounting', label: 'Accounting & Expenses', mod: 'accounts', pkg: 'accounts' },
+  { to: '/accounting', label: 'Profit & Loss / Accounts', mod: 'accounts' },
   { to: '/reports', label: 'Reports & GST', mod: 'reports', pkg: 'reports' },
   { to: '/industry', label: 'Industry Module', pkg: 'industry' },
   { to: '/communication', label: 'Communication', mod: 'communication', pkg: 'communication' },

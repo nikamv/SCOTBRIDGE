@@ -40,16 +40,21 @@ export default function AccountingPage() {
       {tab === 'statements' && statements.data && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
           <div className="rounded-xl border bg-white p-5 space-y-2">
-            <h3 className="font-semibold text-base">Profit & Loss</h3>
-            <div className="flex justify-between"><span>Income</span><span>{inr(statements.data.profitAndLoss.income)}</span></div>
-            <div className="flex justify-between"><span>Expenses</span><span>{inr(statements.data.profitAndLoss.expense)}</span></div>
-            <div className="flex justify-between border-t pt-2 font-bold"><span>Net Profit</span><span>{inr(statements.data.profitAndLoss.netProfit)}</span></div>
+            <h3 className="font-semibold text-base border-b pb-2">Profit &amp; Loss</h3>
+            <div className="flex justify-between"><span>Sales Revenue</span><span>{inr(statements.data.profitAndLoss.sales ?? statements.data.profitAndLoss.income)}</span></div>
+            <div className="flex justify-between"><span>Purchases (COGS)</span><span>{inr(statements.data.profitAndLoss.purchases ?? 0)}</span></div>
+            <div className="flex justify-between font-medium"><span>Gross Profit</span><span>{inr(statements.data.profitAndLoss.grossProfit ?? 0)}</span></div>
+            <div className="flex justify-between"><span>Operating Expenses</span><span>{inr(statements.data.profitAndLoss.expenses ?? statements.data.profitAndLoss.expense)}</span></div>
+            <div className="flex justify-between border-t pt-2 text-base font-bold"><span>Net Profit</span><span>{inr(statements.data.profitAndLoss.netProfit)}</span></div>
           </div>
           <div className="rounded-xl border bg-white p-5 space-y-2">
-            <h3 className="font-semibold text-base">Balance Sheet</h3>
-            <div className="flex justify-between"><span>Assets</span><span>{inr(statements.data.balanceSheet.assets)}</span></div>
-            <div className="flex justify-between"><span>Liabilities</span><span>{inr(statements.data.balanceSheet.liabilities)}</span></div>
-            <div className="flex justify-between border-t pt-2 font-bold"><span>Net Equity</span><span>{inr(statements.data.balanceSheet.equityAndProfit)}</span></div>
+            <h3 className="font-semibold text-base border-b pb-2">Balance Sheet</h3>
+            <div className="flex justify-between"><span>Closing Stock Value</span><span>{inr(statements.data.balanceSheet.stockValue ?? 0)}</span></div>
+            <div className="flex justify-between"><span>Customer Receivables</span><span>{inr(statements.data.balanceSheet.receivables ?? 0)}</span></div>
+            <div className="flex justify-between"><span>Cash &amp; Bank</span><span>{inr(statements.data.balanceSheet.cashAndBank ?? 0)}</span></div>
+            <div className="flex justify-between font-medium border-t pt-1"><span>Total Assets</span><span>{inr(statements.data.balanceSheet.assets)}</span></div>
+            <div className="flex justify-between"><span>Supplier Payables (Liabilities)</span><span>{inr(statements.data.balanceSheet.liabilities)}</span></div>
+            <div className="flex justify-between border-t pt-2 text-base font-bold"><span>Net Equity &amp; Profit</span><span>{inr(statements.data.balanceSheet.equityAndProfit)}</span></div>
           </div>
         </div>
       )}
