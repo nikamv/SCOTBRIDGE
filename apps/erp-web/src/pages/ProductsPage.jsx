@@ -15,8 +15,7 @@ export default function ProductsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState([]);
   const [form, setForm] = useState({
-    name: '', sku: '', barcode: '', categoryId: '', brandId: '', unitId: '',
-    hsn: '', purchasePrice: 0, retailPrice: 0, wholesalePrice: 0, mrp: 0, taxRate: 0, minStock: 5, openingStock: 0,
+    name: '', categoryName: '', brandName: '', retailPrice: 0, openingStock: 0, minStock: 5, imageUrl: '',
   });
   const [customValues, setCustomValues] = useState({});
 
@@ -24,18 +23,28 @@ export default function ProductsPage() {
   const products = useQuery({ queryKey: ['erp-products', firmScopeId, search], queryFn: () => erpApi(`/products?${fq}pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
   const cats = useQuery({ queryKey: ['erp-cats', firmScopeId], queryFn: () => erpApi(`/categories${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
   const brands = useQuery({ queryKey: ['erp-brands', firmScopeId], queryFn: () => erpApi(`/brands${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
-  const units = useQuery({ queryKey: ['erp-units'], queryFn: () => erpApi('/units') });
 
   const createProd = useMutation({
     mutationFn: (body) => erpApi('/products', { method: 'POST', body }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['erp-products'] });
+      qc.invalidateQueries({ queryKey: ['erp-cats'] });
+      qc.invalidateQueries({ queryKey: ['erp-brands'] });
       setOpen(false);
+      setForm({ name: '', categoryName: '', brandName: '', retailPrice: 0, openingStock: 0, minStock: 5, imageUrl: '' });
       setCustomValues({});
       push('Product created');
     },
     onError: (e) => push(e.message, 'error'),
   });
+
+  const handleImageUpload = (file) => {
+    if (!file) return;
+    if (file.size > 1024 * 1024) return push('Image must be under 1 MB', 'error');
+    const reader = new FileReader();
+    reader.onload = () => setForm((p) => ({ ...p, imageUrl: String(reader.result || '') }));
+    reader.readAsDataURL(file);
+  };
 
   const importMut = useMutation({
     mutationFn: () =>
@@ -111,7 +120,15 @@ export default function ProductsPage() {
           <tbody className="divide-y">
             {products.data?.items.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-3 font-medium">{p.name}<div className="text-xs text-slate-500">{p.category?.name || ''}{p.brand?.name ? ` • ${p.brand.name}` : ''}</div></td>
+                <td className="px-4 py-3 font-medium">
+                  <div className="flex items-center gap-2">
+                    {p.imageUrl && <img src={p.imageUrl} alt="" className="h-7 w-7 rounded border bg-white object-cover" />}
+                    <div>
+                      <div>{p.name}</div>
+                      <div className="text-xs text-slate-500">{p.category?.name || ''}{p.brand?.name ? ` • ${p.brand.name}` : ''}</div>
+                    </div>
+                  </div>
+                </td>
                 <td className="px-4 py-3 font-mono text-xs">{p.sku}{p.barcode ? ` • ${p.barcode}` : ''}</td>
                 <td className="px-4 py-3">{inr(p.purchasePrice)}</td>
                 <td className="px-4 py-3 font-semibold">{inr(p.retailPrice)}</td>
@@ -130,52 +147,92 @@ export default function ProductsPage() {
           onSubmit={(e) => {
             e.preventDefault();
             createProd.mutate({
-              ...form,
               firmId,
-              categoryId: form.categoryId || null,
-              brandId: form.brandId || null,
-              unitId: form.unitId || null,
+              name: form.name.trim(),
+              categoryName: form.categoryName.trim(),
+              brandName: form.brandName.trim() || null,
+              retailPrice: Number(form.retailPrice || 0),
+              openingStock: Number(form.openingStock || 0),
+              minStock: Number(form.minStock || 0),
+              imageUrl: form.imageUrl || null,
               warehouseId: activeFirm?.warehouses?.[0]?.id,
               customValues,
             });
           }}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm"
         >
-          <div><label className="font-medium">Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">SKU *</label><input required value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 font-mono" /></div>
-          <div><label className="font-medium">Barcode</label><input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 font-mono" /></div>
-          <div><label className="font-medium">HSN</label><input value={form.hsn} onChange={(e) => setForm({ ...form, hsn: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div>
-            <label className="font-medium">Category</label>
-            <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
-              <option value="">None</option>
-              {cats.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+          <div className="sm:col-span-2">
+            <label className="font-medium">Name *</label>
+            <input required placeholder="Product name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
           </div>
+
           <div>
-            <label className="font-medium">Brand</label>
-            <select value={form.brandId} onChange={(e) => setForm({ ...form, brandId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
-              <option value="">None</option>
-              {brands.data?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
+            <label className="font-medium">Category *</label>
+            <input
+              required
+              list="erp-cat-list"
+              placeholder="Select or type new category"
+              value={form.categoryName}
+              onChange={(e) => setForm({ ...form, categoryName: e.target.value })}
+              className="mt-1 w-full rounded border px-3 py-2"
+            />
+            <datalist id="erp-cat-list">
+              {cats.data?.map((c) => <option key={c.id} value={c.name} />)}
+            </datalist>
           </div>
+
           <div>
-            <label className="font-medium">Unit</label>
-            <select value={form.unitId} onChange={(e) => setForm({ ...form, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
-              <option value="">Select</option>
-              {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
-            </select>
+            <label className="font-medium">Brand <span className="text-xs text-slate-400">(optional)</span></label>
+            <input
+              list="erp-brand-list"
+              placeholder="Select or type new brand"
+              value={form.brandName}
+              onChange={(e) => setForm({ ...form, brandName: e.target.value })}
+              className="mt-1 w-full rounded border px-3 py-2"
+            />
+            <datalist id="erp-brand-list">
+              {brands.data?.map((b) => <option key={b.id} value={b.name} />)}
+            </datalist>
           </div>
-          <div><label className="font-medium">GST %</label><input type="number" step="0.01" value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">Purchase Price</label><input type="number" step="0.01" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">Retail Price</label><input type="number" step="0.01" value={form.retailPrice} onChange={(e) => setForm({ ...form, retailPrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">Wholesale Price</label><input type="number" step="0.01" value={form.wholesalePrice} onChange={(e) => setForm({ ...form, wholesalePrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">Opening Stock</label><input type="number" step="0.001" value={form.openingStock} onChange={(e) => setForm({ ...form, openingStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">Min Stock Alert</label><input type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
+
+          <div>
+            <label className="font-medium">Price</label>
+            <input type="number" min={0} step="0.01" value={form.retailPrice} onChange={(e) => setForm({ ...form, retailPrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+          </div>
+
+          <div>
+            <label className="font-medium">QTY</label>
+            <input type="number" min={0} step="0.001" value={form.openingStock} onChange={(e) => setForm({ ...form, openingStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+          </div>
+
+          <div>
+            <label className="font-medium">Min Stock Alert</label>
+            <input type="number" min={0} value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+          </div>
+
+          <div>
+            <label className="font-medium">Image <span className="text-xs text-slate-400">(optional)</span></label>
+            <div className="mt-1 flex items-center gap-2">
+              <label className="cursor-pointer rounded border px-3 py-2 text-xs font-medium hover:bg-slate-50">
+                {form.imageUrl ? 'Change Image' : 'Upload Image'}
+                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e.target.files?.[0])} className="hidden" />
+              </label>
+              {form.imageUrl && (
+                <>
+                  <img src={form.imageUrl} alt="Preview" className="h-8 w-8 rounded border bg-white object-cover" />
+                  <button type="button" onClick={() => setForm((p) => ({ ...p, imageUrl: '' }))} className="text-xs text-red-500">Remove</button>
+                </>
+              )}
+            </div>
+          </div>
+
           <CustomFieldsSection entity="PRODUCT" values={customValues} onChange={setCustomValues} />
+
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button>
-            <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Save Product</button>
+            <button type="submit" disabled={createProd.isPending} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
+              {createProd.isPending ? 'Saving…' : 'Save Product'}
+            </button>
           </div>
         </form>
       </Modal>

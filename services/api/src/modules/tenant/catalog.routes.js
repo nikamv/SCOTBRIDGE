@@ -131,6 +131,7 @@ products.get(
           brand: { select: { id: true, name: true } },
           unit: { select: { id: true, name: true, symbol: true } },
           stock: { select: { warehouseId: true, quantity: true } },
+          images: { where: { isPrimary: true }, take: 1 },
         },
       }),
       req.db.product.count({ where }),
@@ -146,6 +147,7 @@ products.get(
           taxRate: Number(x.taxRate),
           minStock: Number(x.minStock),
           totalStock: x.stock.reduce((s, b) => s + Number(b.quantity), 0),
+          imageUrl: x.images?.[0]?.url || null,
         })),
         total,
         p,
@@ -157,10 +159,12 @@ products.get(
 const productBody = z.object({
   firmId: z.string().uuid(),
   name: z.string().trim().min(1).max(160),
-  sku: z.string().trim().min(1).max(60),
+  sku: z.string().trim().max(60).optional(),
   barcode: z.string().max(60).nullable().optional(),
   categoryId: z.string().uuid().nullable().optional(),
+  categoryName: z.string().trim().max(80).nullable().optional(),
   brandId: z.string().uuid().nullable().optional(),
+  brandName: z.string().trim().max(80).nullable().optional(),
   unitId: z.string().uuid().nullable().optional(),
   hsn: z.string().max(20).nullable().optional(),
   description: z.string().max(1000).nullable().optional(),
@@ -173,6 +177,7 @@ const productBody = z.object({
   trackBatch: z.boolean().default(false),
   industryData: z.any().optional(),
   customValues: z.record(z.string(), z.any()).optional(),
+  imageUrl: z.string().max(2_000_000).nullable().optional(),
   openingStock: z.coerce.number().min(0).optional(),
   warehouseId: z.string().uuid().optional(),
 });
@@ -187,12 +192,33 @@ products.post(
     const max = req.tenant.limits?.maxProducts ?? 1000;
     if (count >= max) throw new AppError(403, ERROR_CODES.FORBIDDEN, `Product limit (${max}) reached`);
 
-    const { openingStock, warehouseId, customValues, ...data } = req.body;
+    const { openingStock, warehouseId, customValues, categoryName, brandName, imageUrl, ...rest } = req.body;
+    const sku = rest.sku?.trim() || `SKU-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const data = { ...rest, sku };
+
     const prod = await req.db.$transaction(async (tx) => {
+      if (!data.categoryId && categoryName?.trim()) {
+        const existingCat = await tx.category.findFirst({
+          where: { firmId: data.firmId, name: { equals: categoryName.trim(), mode: 'insensitive' } },
+        });
+        const cat = existingCat || (await tx.category.create({ data: { firmId: data.firmId, name: categoryName.trim() } }));
+        data.categoryId = cat.id;
+      }
+      if (!data.brandId && brandName?.trim()) {
+        const existingBrand = await tx.brand.findFirst({
+          where: { firmId: data.firmId, name: { equals: brandName.trim(), mode: 'insensitive' } },
+        });
+        const brand = existingBrand || (await tx.brand.create({ data: { firmId: data.firmId, name: brandName.trim() } }));
+        data.brandId = brand.id;
+      }
+
       const p = await tx.product.create({ data }).catch((e) => {
         if (e.code === 'P2002') throw new AppError(409, ERROR_CODES.CONFLICT, 'SKU already exists in this firm');
         throw e;
       });
+      if (imageUrl) {
+        await tx.productImage.create({ data: { productId: p.id, url: imageUrl, isPrimary: true } });
+      }
       if (customValues && typeof customValues === 'object') {
         const entries = Object.entries(customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);
         if (entries.length) {
