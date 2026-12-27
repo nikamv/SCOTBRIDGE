@@ -134,6 +134,7 @@ export default function PosPage() {
   const checkout = () => {
     if (!cart.length) return push('Add items to cart first', 'error');
     if (!whId) return push('No warehouse configured for this firm', 'error');
+    if (!customerId && !walkinName.trim()) return push('Walk-in Customer Name is required', 'error');
     if (cart.some((c) => !c.quantity || Number(c.quantity) <= 0)) return push('Enter valid quantity (> 0) for all items', 'error');
     const paid = paidAmount === '' ? grandTotal : Number(paidAmount);
     createSale.mutate({
@@ -229,7 +230,8 @@ export default function PosPage() {
           {!customerId && (
             <div className="grid grid-cols-2 gap-2">
               <input
-                placeholder="Walk-in Name (auto-saves)"
+                required
+                placeholder="Walk-in Name * (auto-saves)"
                 value={walkinName}
                 onChange={(e) => setWalkinName(e.target.value)}
                 className="rounded border px-2 py-1.5 text-xs"
