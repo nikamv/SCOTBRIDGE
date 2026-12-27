@@ -102,7 +102,8 @@ export default function SalesPage() {
     const p = prodList.find((x) => x.id === productId);
     if (!p) return updateLine(idx, { productId });
     const rate = saleType === 'WHOLESALE' ? Number(p.wholesalePrice || p.retailPrice) : Number(p.retailPrice);
-    updateLine(idx, { productId, price: rate, taxRate: isNonGst ? 0 : Number(p.taxRate || 0) });
+    const taxRate = isNonGst ? 0 : Number(p.taxRate || activeFirm?.settings?.defaultTaxRate || 0);
+    updateLine(idx, { productId, price: rate, taxRate });
   };
 
   const handleCreateSubmit = (e) => {
@@ -265,7 +266,7 @@ export default function SalesPage() {
                   required
                   value={it.productId}
                   onChange={(e) => handleProductPick(idx, e.target.value)}
-                  className="col-span-5 rounded border px-2 py-1.5"
+                  className="col-span-7 rounded border px-2 py-1.5"
                 >
                   <option value="">Select Product</option>
                   {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
@@ -287,17 +288,6 @@ export default function SalesPage() {
                   onChange={(e) => updateLine(idx, { price: e.target.value })}
                   className="col-span-2 rounded border px-2 py-1.5"
                 />
-                {!isNonGst && (
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    placeholder="GST %"
-                    value={it.taxRate}
-                    onChange={(e) => updateLine(idx, { taxRate: e.target.value })}
-                    className="col-span-2 rounded border px-2 py-1.5"
-                  />
-                )}
                 <button
                   type="button"
                   disabled={items.length === 1}

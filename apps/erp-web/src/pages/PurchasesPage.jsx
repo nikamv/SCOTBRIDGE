@@ -7,12 +7,13 @@ import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 import CustomFieldsSection from '../components/CustomFieldsSection.jsx';
 
 export default function PurchasesPage() {
-  const { firmId, firmScopeId, activeFirm } = useErpAuth();
+  const { firmId, firmScopeId, activeFirm, isNonGst } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ supplierId: '', billNo: '', productId: '', quantity: 1, price: 0, taxRate: 0, paid: 0 });
+  const [form, setForm] = useState({ supplierId: '', billNo: '', productId: '', quantity: 1, price: 0, paid: 0 });
   const [customValues, setCustomValues] = useState({});
+  const firmTaxRate = isNonGst ? 0 : Number(activeFirm?.settings?.defaultTaxRate || 0);
 
   const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
   const purchases = useQuery({ queryKey: ['erp-purchases', firmScopeId], queryFn: () => erpApi(`/purchases?${fq}pageSize=50`), enabled: Boolean(firmId) });
@@ -62,7 +63,7 @@ export default function PurchasesPage() {
               warehouseId: activeFirm?.warehouses?.[0]?.id,
               supplierId: form.supplierId,
               billNo: form.billNo,
-              items: [{ productId: form.productId, quantity: Number(form.quantity), price: Number(form.price), taxRate: Number(form.taxRate) }],
+              items: [{ productId: form.productId, quantity: Number(form.quantity), price: Number(form.price), taxRate: firmTaxRate }],
               payments: Number(form.paid) > 0 ? [{ method: 'BANK', amount: Number(form.paid) }] : [],
               customValues,
             });
@@ -84,10 +85,9 @@ export default function PurchasesPage() {
               {products.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
             </select>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <div><label className="text-xs">Qty</label><input type="number" min={1} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="mt-1 w-full rounded border px-2 py-1.5" /></div>
             <div><label className="text-xs">Price</label><input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="mt-1 w-full rounded border px-2 py-1.5" /></div>
-            <div><label className="text-xs">Tax %</label><input type="number" step="0.01" value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: e.target.value })} className="mt-1 w-full rounded border px-2 py-1.5" /></div>
           </div>
           <div><label className="font-medium">Paid Amount</label><input type="number" step="0.01" value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <CustomFieldsSection entity="PURCHASE" values={customValues} onChange={setCustomValues} />

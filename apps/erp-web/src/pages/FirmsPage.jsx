@@ -29,6 +29,7 @@ const emptyForm = (f) => ({
   accountNo: f?.settings?.accountNo || '',
   ifsc: f?.settings?.ifsc || '',
   upiId: f?.settings?.upiId || '',
+  defaultTaxRate: f?.settings?.defaultTaxRate ?? 0,
   isNonGst: Boolean(f?.settings?.isNonGst),
 });
 
@@ -174,6 +175,7 @@ export default function FirmsPage() {
         accountNo: form.accountNo.trim(),
         ifsc: form.ifsc.trim(),
         upiId: form.upiId.trim(),
+        defaultTaxRate: Number(form.defaultTaxRate) || 0,
         isNonGst: form.isNonGst,
       },
     };
@@ -382,6 +384,10 @@ export default function FirmsPage() {
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">License / Registration No.</label>
                 <input placeholder="FSSAI / Shop Act / Drug License" value={form.registrationNo} onChange={setField('registrationNo')} className="w-full rounded border px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-500">Default GST / Tax %</label>
+                <input type="number" min={0} max={100} step="0.01" placeholder="e.g. 18" value={form.defaultTaxRate} onChange={setField('defaultTaxRate')} className="w-full rounded border px-3 py-2" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Financial Year Start</label>

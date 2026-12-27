@@ -55,7 +55,16 @@ export default function PosPage() {
         next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
         return next;
       }
-      return [...prev, { productId: p.id, name: p.name, price: unitPrice, taxRate: isNonGst ? 0 : Number(p.taxRate || 0), quantity: 1 }];
+      return [
+        ...prev,
+        {
+          productId: p.id,
+          name: p.name,
+          price: unitPrice,
+          taxRate: isNonGst ? 0 : Number(p.taxRate || activeFirm?.settings?.defaultTaxRate || 0),
+          quantity: 1,
+        },
+      ];
     });
   };
 
