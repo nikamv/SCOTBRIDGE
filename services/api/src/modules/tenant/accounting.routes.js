@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate } from '../../lib/http.js';
 import { idParam } from '../../lib/schemas.js';
-import { requireErpPerm, assertFirmAccess } from '../../middleware/tenantAuth.js';
+import { requireErpPerm, assertFirmAccess, firmScope } from '../../middleware/tenantAuth.js';
 
 // ------------------------------------------------------------------- accounts
 export const accounts = Router();
@@ -19,11 +19,10 @@ accounts.get(
 accounts.get(
   '/ledgers',
   requireErpPerm('accounts', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const ledgers = await req.db.ledger.findMany({
-      where: { firmId: req.query.firmId },
+      where: firmScope(req, req.query.firmId),
       include: { group: true, entries: true },
       orderBy: { name: 'asc' },
     });
@@ -50,12 +49,11 @@ accounts.post(
 accounts.get(
   '/vouchers',
   requireErpPerm('accounts', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid(), type: z.string().optional() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional(), type: z.string().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     res.json(
       await req.db.voucher.findMany({
-        where: { firmId: req.query.firmId, ...(req.query.type ? { type: req.query.type } : {}) },
+        where: { ...firmScope(req, req.query.firmId), ...(req.query.type ? { type: req.query.type } : {}) },
         include: { entries: { include: { ledger: { select: { name: true } } } } },
         orderBy: { date: 'desc' },
         take: 100,
@@ -106,11 +104,10 @@ accounts.post(
 accounts.get(
   '/statements',
   requireErpPerm('accounts', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const ledgers = await req.db.ledger.findMany({
-      where: { firmId: req.query.firmId },
+      where: firmScope(req, req.query.firmId),
       include: { group: true, entries: true },
     });
     const trialBalance = ledgers.map((l) => {
@@ -136,10 +133,9 @@ export const expenses = Router();
 expenses.get(
   '/categories',
   requireErpPerm('expenses', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
-    res.json(await req.db.expenseCategory.findMany({ where: { firmId: req.query.firmId }, orderBy: { name: 'asc' } }));
+    res.json(await req.db.expenseCategory.findMany({ where: firmScope(req, req.query.firmId), orderBy: { name: 'asc' } }));
   }),
 );
 
@@ -156,10 +152,9 @@ expenses.post(
 expenses.get(
   '/',
   requireErpPerm('expenses', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
-    const rows = await req.db.expense.findMany({ where: { firmId: req.query.firmId }, orderBy: { date: 'desc' }, take: 150 });
+    const rows = await req.db.expense.findMany({ where: firmScope(req, req.query.firmId), orderBy: { date: 'desc' }, take: 150 });
     res.json(rows.map((e) => ({ ...e, amount: Number(e.amount) })));
   }),
 );
@@ -199,27 +194,26 @@ export const erpReports = Router();
 erpReports.get(
   '/:type',
   requireErpPerm('reports', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const { type } = req.params;
-    const firmId = req.query.firmId;
+    const scope = firmScope(req, req.query.firmId);
     if (type === 'sales') {
-      const rows = await req.db.sale.findMany({ where: { firmId }, include: { customer: { select: { name: true } } }, orderBy: { createdAt: 'desc' } });
+      const rows = await req.db.sale.findMany({ where: scope, include: { customer: { select: { name: true } } }, orderBy: { createdAt: 'desc' } });
       return res.json(rows.map((r) => ({ invoiceNo: r.invoiceNo, type: r.type, customer: r.customer?.name || 'Walk-in', status: r.status, total: Number(r.total), tax: Number(r.tax), paid: Number(r.paid), date: r.createdAt })));
     }
     if (type === 'purchases') {
-      const rows = await req.db.purchase.findMany({ where: { firmId }, include: { supplier: { select: { name: true } } }, orderBy: { createdAt: 'desc' } });
+      const rows = await req.db.purchase.findMany({ where: scope, include: { supplier: { select: { name: true } } }, orderBy: { createdAt: 'desc' } });
       return res.json(rows.map((r) => ({ billNo: r.billNo, supplier: r.supplier?.name, total: Number(r.total), tax: Number(r.tax), paid: Number(r.paid), date: r.createdAt })));
     }
     if (type === 'stock') {
-      const rows = await req.db.stockBalance.findMany({ where: { firmId }, include: { product: { select: { name: true, sku: true, purchasePrice: true } }, warehouse: { select: { name: true } } } });
+      const rows = await req.db.stockBalance.findMany({ where: scope, include: { product: { select: { name: true, sku: true, purchasePrice: true } }, warehouse: { select: { name: true } } } });
       return res.json(rows.map((r) => ({ sku: r.product.sku, product: r.product.name, warehouse: r.warehouse.name, quantity: Number(r.quantity), value: Number((Number(r.quantity) * Number(r.product.purchasePrice)).toFixed(2)) })));
     }
     if (type === 'gst') {
       const [outTax, inTax] = await Promise.all([
-        req.db.sale.aggregate({ where: { firmId, status: 'CONFIRMED' }, _sum: { tax: true, subtotal: true } }),
-        req.db.purchase.aggregate({ where: { firmId, status: 'CONFIRMED' }, _sum: { tax: true, subtotal: true } }),
+        req.db.sale.aggregate({ where: { ...scope, status: 'CONFIRMED' }, _sum: { tax: true, subtotal: true } }),
+        req.db.purchase.aggregate({ where: { ...scope, status: 'CONFIRMED' }, _sum: { tax: true, subtotal: true } }),
       ]);
       const outputTax = Number(outTax._sum.tax ?? 0);
       const inputTax = Number(inTax._sum.tax ?? 0);

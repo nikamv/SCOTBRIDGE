@@ -33,7 +33,7 @@ const emptyForm = (f) => ({
 });
 
 export default function FirmsPage() {
-  const { firmId, setFirmId, activeFirm, tenant, reload } = useErpAuth();
+  const { firmId, firmScopeId, setFirmId, activeFirm, tenant, reload } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [modal, setModal] = useState(null);
@@ -46,17 +46,12 @@ export default function FirmsPage() {
   }, [activeFirm]);
 
   const maxFirms = tenant?.limits?.maxFirms ?? 1;
-  const canMultiFirm =
-    maxFirms > 1 ||
-    tenant?.features?.includes('MULTI_FIRM') ||
-    !tenant?.enabledModules?.length ||
-    tenant.enabledModules.includes('firms');
 
   const firms = useQuery({ queryKey: ['erp-firms'], queryFn: () => erpApi('/firms') });
-  const branches = useQuery({ queryKey: ['erp-branches', firmId], queryFn: () => erpApi(`/branches?firmId=${firmId}`), enabled: Boolean(firmId) });
-  const warehouses = useQuery({ queryKey: ['erp-whs', firmId], queryFn: () => erpApi(`/warehouses?firmId=${firmId}`), enabled: Boolean(firmId) });
+  const branches = useQuery({ queryKey: ['erp-branches', firmScopeId], queryFn: () => erpApi(`/branches${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firms.data?.length) });
+  const warehouses = useQuery({ queryKey: ['erp-whs', firmScopeId], queryFn: () => erpApi(`/warehouses${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firms.data?.length) });
   const firmCount = firms.data?.length ?? 0;
-  const canCreateFirm = canMultiFirm && firmCount < maxFirms;
+  const canCreateFirm = firmCount < maxFirms;
 
   const updateFirmMut = useMutation({
     mutationFn: (body) => erpApi(`/firms/${activeFirm.id}`, { method: 'PUT', body }),
@@ -140,7 +135,7 @@ export default function FirmsPage() {
                 + New Firm
               </button>
             )}
-            {canMultiFirm && (
+            {firmCount > 0 && (
               <>
                 <button onClick={() => setModal('branches')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ New Branch</button>
                 <button onClick={() => setModal('warehouses')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ New Warehouse</button>
@@ -211,7 +206,14 @@ export default function FirmsPage() {
               })}
               {!firms.data?.length && (
                 <tr>
-                  <td colSpan={6} className="py-4 text-center text-slate-400">No firms found.</td>
+                  <td colSpan={6} className="py-6 text-center text-slate-400">
+                    No firms created yet.{' '}
+                    {canCreateFirm && (
+                      <button type="button" onClick={() => setModal('firms')} className="ml-1 font-semibold text-blue-500 underline">
+                        Create your first firm
+                      </button>
+                    )}
+                  </td>
                 </tr>
               )}
             </tbody>

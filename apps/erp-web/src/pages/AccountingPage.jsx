@@ -6,15 +6,16 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
 
 export default function AccountingPage() {
-  const { firmId } = useErpAuth();
+  const { firmId, firmScopeId } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('statements');
   const [openExp, setOpenExp] = useState(false);
   const [expForm, setExpForm] = useState({ amount: '', method: 'CASH', note: '', date: new Date().toISOString().slice(0, 10) });
 
-  const statements = useQuery({ queryKey: ['erp-stmt', firmId], queryFn: () => erpApi(`/accounts/statements?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'statements' });
-  const expenses = useQuery({ queryKey: ['erp-exp', firmId], queryFn: () => erpApi(`/expenses?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'expenses' });
+  const fq = firmScopeId ? `?firmId=${firmScopeId}` : '';
+  const statements = useQuery({ queryKey: ['erp-stmt', firmScopeId], queryFn: () => erpApi(`/accounts/statements${fq}`), enabled: Boolean(firmId) && tab === 'statements' });
+  const expenses = useQuery({ queryKey: ['erp-exp', firmScopeId], queryFn: () => erpApi(`/expenses${fq}`), enabled: Boolean(firmId) && tab === 'expenses' });
 
   const addExp = useMutation({
     mutationFn: (body) => erpApi('/expenses', { method: 'POST', body: { ...body, firmId } }),

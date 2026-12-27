@@ -14,7 +14,9 @@ export function AuthProvider({ children }) {
     const data = await erpApi('/auth/me');
     setState(data);
     if (data.firms?.length) {
-      setFirmId((prev) => (data.firms.some((f) => f.id === prev) ? prev : data.firms[0].id));
+      setFirmId((prev) => (prev === 'ALL' || data.firms.some((f) => f.id === prev) ? prev : data.firms[0].id));
+    } else {
+      setFirmId('');
     }
     return data;
   };
@@ -63,9 +65,11 @@ export function AuthProvider({ children }) {
     setBranchId('');
   };
 
-  const activeFirm = state.firms.find((f) => f.id === firmId) || state.firms[0] || null;
+  const isAllFirms = firmId === 'ALL';
+  const activeFirm = isAllFirms ? (state.firms[0] || null) : (state.firms.find((f) => f.id === firmId) || state.firms[0] || null);
   const activeBranch = activeFirm?.branches?.find((b) => b.id === branchId) || activeFirm?.branches?.[0] || null;
-  const isNonGst = nonGstMode || Boolean(activeFirm?.settings?.isNonGst);
+  const isNonGst = nonGstMode || (!isAllFirms && Boolean(activeFirm?.settings?.isNonGst));
+  const firmScopeId = isAllFirms ? '' : (activeFirm?.id || '');
 
   const toggleNonGstMode = () => {
     setNonGstMode((prev) => {
@@ -93,7 +97,10 @@ export function AuthProvider({ children }) {
         activeFirm,
         activeBranch,
         firmId: activeFirm?.id || '',
-        branchId: activeBranch?.id || '',
+        selectedFirmId: isAllFirms ? 'ALL' : (activeFirm?.id || ''),
+        firmScopeId,
+        isAllFirms,
+        branchId: isAllFirms ? '' : (activeBranch?.id || ''),
         setFirmId: (id) => { setFirmId(id); setBranchId(''); },
         setBranchId,
         loading,

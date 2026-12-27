@@ -6,15 +6,16 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 
 export default function PurchasesPage() {
-  const { firmId, activeFirm } = useErpAuth();
+  const { firmId, firmScopeId, activeFirm } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ supplierId: '', billNo: '', productId: '', quantity: 1, price: 0, taxRate: 0, paid: 0 });
 
-  const purchases = useQuery({ queryKey: ['erp-purchases', firmId], queryFn: () => erpApi(`/purchases?firmId=${firmId}&pageSize=50`), enabled: Boolean(firmId) });
-  const suppliers = useQuery({ queryKey: ['erp-suppliers', firmId], queryFn: () => erpApi(`/suppliers?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
-  const products = useQuery({ queryKey: ['erp-products-min', firmId], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
+  const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
+  const purchases = useQuery({ queryKey: ['erp-purchases', firmScopeId], queryFn: () => erpApi(`/purchases?${fq}pageSize=50`), enabled: Boolean(firmId) });
+  const suppliers = useQuery({ queryKey: ['erp-suppliers', firmScopeId], queryFn: () => erpApi(`/suppliers?${fq}pageSize=100`), enabled: Boolean(firmId) });
+  const products = useQuery({ queryKey: ['erp-products-min', firmScopeId], queryFn: () => erpApi(`/products?${fq}pageSize=100`), enabled: Boolean(firmId) });
 
   const createMut = useMutation({
     mutationFn: (body) => erpApi('/purchases', { method: 'POST', body }),

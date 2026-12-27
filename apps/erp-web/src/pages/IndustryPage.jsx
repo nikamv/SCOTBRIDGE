@@ -6,25 +6,26 @@ import { useToast } from '../context/ToastContext.jsx';
 import { PageHeader } from '../components/UI.jsx';
 
 export default function IndustryPage() {
-  const { tenant, firmId } = useErpAuth();
+  const { tenant, firmId, firmScopeId } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const ind = tenant?.industry;
 
   const [form, setForm] = useState({});
-  const products = useQuery({ queryKey: ['erp-products-ind', firmId], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
+  const fq = firmScopeId ? `?firmId=${firmScopeId}` : '';
+  const products = useQuery({ queryKey: ['erp-products-ind', firmScopeId], queryFn: () => erpApi(`/products?${firmScopeId ? `firmId=${firmScopeId}&` : ''}pageSize=100`), enabled: Boolean(firmId) });
 
   const endpointMap = {
-    MEDICAL: `/industry/medical/batches?firmId=${firmId}`,
+    MEDICAL: `/industry/medical/batches${fq}`,
     JEWELLERY: `/industry/jewellery/rates`,
-    ELECTRONICS: `/industry/electronics/serials?firmId=${firmId}`,
-    KIRANA: `/industry/kirana/batches?firmId=${firmId}`,
-    HARDWARE: `/industry/hardware/cutting?firmId=${firmId}`,
+    ELECTRONICS: `/industry/electronics/serials${fq}`,
+    KIRANA: `/industry/kirana/batches${fq}`,
+    HARDWARE: `/industry/hardware/cutting${fq}`,
     MENS_WEAR: form.productId ? `/industry/apparel/variants?productId=${form.productId}` : null,
   };
 
   const dataQuery = useQuery({
-    queryKey: ['erp-ind-data', ind, firmId, form.productId],
+    queryKey: ['erp-ind-data', ind, firmScopeId, form.productId],
     queryFn: () => erpApi(endpointMap[ind]),
     enabled: Boolean(firmId && endpointMap[ind]),
   });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
 import { idParam, listQuery } from '../../lib/schemas.js';
-import { requireErpPerm, assertFirmAccess, logErpActivity } from '../../middleware/tenantAuth.js';
+import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../../middleware/tenantAuth.js';
 
 const toPaise = (n) => Math.round(Number(n) * 100);
 const fromPaise = (p) => Number((p / 100).toFixed(2));
@@ -40,15 +40,14 @@ sales.get(
   requireErpPerm('sales', 'view'),
   validate({
     query: listQuery.extend({
-      firmId: z.string().uuid(),
+      firmId: z.string().uuid().optional(),
       type: z.enum(['RETAIL', 'WHOLESALE', 'POS', 'ESTIMATE', 'QUOTATION', 'SALES_ORDER', 'DELIVERY_CHALLAN', 'PROFORMA']).optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const p = paging(req.query);
     const where = {
-      firmId: req.query.firmId,
+      ...firmScope(req, req.query.firmId),
       ...(req.query.type ? { type: req.query.type } : {}),
       ...(req.query.search ? { invoiceNo: { contains: req.query.search, mode: 'insensitive' } } : {}),
     };
@@ -362,12 +361,11 @@ const DOC_TYPES = ['RETAIL', 'WHOLESALE', 'POS', 'PURCHASE', 'ESTIMATE', 'QUOTAT
 invoiceTemplates.get(
   '/',
   requireErpPerm('invoice_templates', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid(), docType: z.string().optional() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional(), docType: z.string().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     res.json(
       await req.db.invoiceTemplate.findMany({
-        where: { firmId: req.query.firmId, ...(req.query.docType ? { docType: req.query.docType } : {}) },
+        where: { ...firmScope(req, req.query.firmId), ...(req.query.docType ? { docType: req.query.docType } : {}) },
         orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
       }),
     );

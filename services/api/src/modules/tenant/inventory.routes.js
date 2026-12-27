@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate } from '../../lib/http.js';
 import { idParam } from '../../lib/schemas.js';
-import { requireErpPerm, assertFirmAccess, logErpActivity } from '../../middleware/tenantAuth.js';
+import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../../middleware/tenantAuth.js';
 
 // ------------------------------------------------------------------ inventory
 export const inventory = Router();
@@ -11,11 +11,10 @@ export const inventory = Router();
 inventory.get(
   '/',
   requireErpPerm('inventory', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid(), warehouseId: z.string().uuid().optional() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional(), warehouseId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const rows = await req.db.stockBalance.findMany({
-      where: { firmId: req.query.firmId, ...(req.query.warehouseId ? { warehouseId: req.query.warehouseId } : {}) },
+      where: { ...firmScope(req, req.query.firmId), ...(req.query.warehouseId ? { warehouseId: req.query.warehouseId } : {}) },
       include: {
         product: { select: { id: true, name: true, sku: true, barcode: true, purchasePrice: true, retailPrice: true, minStock: true } },
         warehouse: { select: { id: true, name: true } },
@@ -43,11 +42,10 @@ inventory.get(
 inventory.get(
   '/movements',
   requireErpPerm('inventory', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid(), productId: z.string().uuid().optional() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional(), productId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const rows = await req.db.stockMovement.findMany({
-      where: { firmId: req.query.firmId, ...(req.query.productId ? { productId: req.query.productId } : {}) },
+      where: { ...firmScope(req, req.query.firmId), ...(req.query.productId ? { productId: req.query.productId } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 150,
     });
@@ -115,12 +113,11 @@ export const stockTransfers = Router();
 stockTransfers.get(
   '/',
   requireErpPerm('stock_transfers', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     res.json(
       await req.db.stockTransfer.findMany({
-        where: { firmId: req.query.firmId },
+        where: firmScope(req, req.query.firmId),
         include: { items: true },
         orderBy: { createdAt: 'desc' },
         take: 100,
@@ -195,11 +192,10 @@ export const stockTally = Router();
 stockTally.get(
   '/',
   requireErpPerm('stock_tally', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const sessions = await req.db.stockCountSession.findMany({
-      where: { firmId: req.query.firmId },
+      where: firmScope(req, req.query.firmId),
       include: { items: true },
       orderBy: { createdAt: 'desc' },
     });

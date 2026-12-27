@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
 
 export default function ProductsPage() {
-  const { firmId, activeFirm } = useErpAuth();
+  const { firmId, firmScopeId, activeFirm } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
@@ -20,9 +20,10 @@ export default function ProductsPage() {
     hsn: '', purchasePrice: 0, retailPrice: 0, wholesalePrice: 0, mrp: 0, taxRate: 0, minStock: 5, openingStock: 0,
   });
 
-  const products = useQuery({ queryKey: ['erp-products', firmId, search], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
-  const cats = useQuery({ queryKey: ['erp-cats', firmId], queryFn: () => erpApi(`/categories?firmId=${firmId}`), enabled: Boolean(firmId) });
-  const brands = useQuery({ queryKey: ['erp-brands', firmId], queryFn: () => erpApi(`/brands?firmId=${firmId}`), enabled: Boolean(firmId) });
+  const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
+  const products = useQuery({ queryKey: ['erp-products', firmScopeId, search], queryFn: () => erpApi(`/products?${fq}pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
+  const cats = useQuery({ queryKey: ['erp-cats', firmScopeId], queryFn: () => erpApi(`/categories${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
+  const brands = useQuery({ queryKey: ['erp-brands', firmScopeId], queryFn: () => erpApi(`/brands${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
   const units = useQuery({ queryKey: ['erp-units'], queryFn: () => erpApi('/units') });
 
   const createProd = useMutation({

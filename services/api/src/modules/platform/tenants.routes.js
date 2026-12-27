@@ -102,7 +102,7 @@ const createTenantBody = z.object({
   subdomain: z.string().trim().toLowerCase().regex(SUBDOMAIN_RE, 'Subdomain must be 3-42 lowercase letters, digits or hyphens'),
   ownerPassword: passwordSchema.optional(),
   mobileAppAccess: z.boolean().default(true),
-  createInitialFirm: z.boolean().default(true),
+  createInitialFirm: z.boolean().default(false),
   limits: z
     .object({
       maxFirms: z.coerce.number().int().min(1).default(1),
@@ -256,7 +256,7 @@ router.post(
     assertTenantAccess(req, req.params.id);
     const tenant = await platform.tenant.findUnique({ where: { id: req.params.id } });
     if (!tenant) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
-    const prov = await provisionTenant(tenant.id, { createInitialFirm: true });
+    const prov = await provisionTenant(tenant.id, { createInitialFirm: false });
     let emailResult = { sent: false, skipped: true };
     if (prov.ok && !prov.alreadyProvisioned && prov.generatedPassword) {
       emailResult = await sendCustomerCredentialsEmail({

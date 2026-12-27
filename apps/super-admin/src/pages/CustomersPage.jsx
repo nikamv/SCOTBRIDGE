@@ -26,8 +26,7 @@ export default function CustomersPage() {
     subdomain: '',
     ownerPassword: '',
     mobileAppAccess: true,
-    createInitialFirm: true,
-    maxFirms: 3,
+    maxFirms: 1,
     maxBranches: 5,
     maxStaff: 15,
     maxProducts: 2000,
@@ -83,7 +82,7 @@ export default function CustomersPage() {
       subdomain: form.subdomain,
       ownerPassword: form.ownerPassword || undefined,
       mobileAppAccess: form.mobileAppAccess,
-      createInitialFirm: form.createInitialFirm,
+      createInitialFirm: false,
       limits: {
         maxFirms: Number(form.maxFirms),
         maxBranches: Number(form.maxBranches),
@@ -298,10 +297,6 @@ export default function CustomersPage() {
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.mobileAppAccess} onChange={(e) => setForm({ ...form, mobileAppAccess: e.target.checked })} />
               Mobile App Access
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.createInitialFirm} onChange={(e) => setForm({ ...form, createInitialFirm: e.target.checked })} />
-              Create Initial Firm
             </label>
           </div>
 

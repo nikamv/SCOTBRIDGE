@@ -22,7 +22,7 @@ const NAV = [
 ];
 
 export default function Layout() {
-  const { user, tenant, firms, activeFirm, firmId, branchId, setFirmId, setBranchId, logout, hasPerm, isNonGst, toggleNonGstMode } = useErpAuth();
+  const { user, tenant, firms, activeFirm, selectedFirmId, isAllFirms, branchId, setFirmId, setBranchId, logout, hasPerm, isNonGst, toggleNonGstMode } = useErpAuth();
 
   useEffect(() => {
     const onKey = (e) => {
@@ -76,12 +76,14 @@ export default function Layout() {
         <header className="flex h-14 flex-wrap items-center justify-between gap-3 border-b bg-white px-6">
           <div className="flex items-center gap-3 text-sm">
             <label className="text-xs text-slate-500">Firm:</label>
-            <select value={firmId} onChange={(e) => setFirmId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">
+            <select value={selectedFirmId} onChange={(e) => setFirmId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">
+              {firms.length > 0 && <option value="ALL">All Firms</option>}
+              {firms.length === 0 && <option value="">No Firm Created</option>}
               {firms.map((f) => (
                 <option key={f.id} value={f.id}>{f.name}</option>
               ))}
             </select>
-            {activeFirm?.branches?.length > 0 && (
+            {!isAllFirms && activeFirm?.branches?.length > 0 && (
               <>
                 <label className="text-xs text-slate-500">Branch:</label>
                 <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">

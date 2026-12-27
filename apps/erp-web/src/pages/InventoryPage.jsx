@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 
 export default function InventoryPage() {
-  const { firmId, activeFirm } = useErpAuth();
+  const { firmId, firmScopeId, activeFirm } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('balances');
@@ -16,10 +16,11 @@ export default function InventoryPage() {
   const [adjOpen, setAdjOpen] = useState(false);
   const [adjForm, setAdjForm] = useState({ productId: '', difference: 1, reason: '' });
 
-  const balances = useQuery({ queryKey: ['erp-inv', firmId], queryFn: () => erpApi(`/inventory?firmId=${firmId}`), enabled: Boolean(firmId) });
-  const movements = useQuery({ queryKey: ['erp-mov', firmId], queryFn: () => erpApi(`/inventory/movements?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'movements' });
-  const tallies = useQuery({ queryKey: ['erp-tallies', firmId], queryFn: () => erpApi(`/stock-tally?firmId=${firmId}`), enabled: Boolean(firmId) && tab === 'tally' });
-  const products = useQuery({ queryKey: ['erp-products-inv', firmId], queryFn: () => erpApi(`/products?firmId=${firmId}&pageSize=100`), enabled: Boolean(firmId) });
+  const fq = firmScopeId ? `?firmId=${firmScopeId}` : '';
+  const balances = useQuery({ queryKey: ['erp-inv', firmScopeId], queryFn: () => erpApi(`/inventory${fq}`), enabled: Boolean(firmId) });
+  const movements = useQuery({ queryKey: ['erp-mov', firmScopeId], queryFn: () => erpApi(`/inventory/movements${fq}`), enabled: Boolean(firmId) && tab === 'movements' });
+  const tallies = useQuery({ queryKey: ['erp-tallies', firmScopeId], queryFn: () => erpApi(`/stock-tally${fq}`), enabled: Boolean(firmId) && tab === 'tally' });
+  const products = useQuery({ queryKey: ['erp-products-inv', firmScopeId], queryFn: () => erpApi(`/products?${firmScopeId ? `firmId=${firmScopeId}&` : ''}pageSize=100`), enabled: Boolean(firmId) });
 
   const prodName = new Map((products.data?.items || []).map((p) => [p.id, `${p.name} (${p.sku})`]));
 

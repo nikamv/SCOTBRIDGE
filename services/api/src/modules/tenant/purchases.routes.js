@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
 import { idParam, listQuery } from '../../lib/schemas.js';
-import { requireErpPerm, assertFirmAccess, logErpActivity } from '../../middleware/tenantAuth.js';
+import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../../middleware/tenantAuth.js';
 
 const toPaise = (n) => Math.round(Number(n) * 100);
 const fromPaise = (p) => Number((p / 100).toFixed(2));
@@ -13,12 +13,11 @@ export const purchases = Router();
 purchases.get(
   '/',
   requireErpPerm('purchases', 'view'),
-  validate({ query: listQuery.extend({ firmId: z.string().uuid() }) }),
+  validate({ query: listQuery.extend({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const p = paging(req.query);
     const where = {
-      firmId: req.query.firmId,
+      ...firmScope(req, req.query.firmId),
       ...(req.query.search ? { billNo: { contains: req.query.search, mode: 'insensitive' } } : {}),
     };
     const [items, total] = await Promise.all([

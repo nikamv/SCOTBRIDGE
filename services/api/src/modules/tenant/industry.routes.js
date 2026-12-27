@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate } from '../../lib/http.js';
-import { assertFirmAccess } from '../../middleware/tenantAuth.js';
+import { assertFirmAccess, firmScope } from '../../middleware/tenantAuth.js';
 
 const router = Router();
 
@@ -14,9 +14,8 @@ const requireIndustry = (code) => (req, _res, next) => {
 };
 
 // MEDICAL: Batches & Prescriptions
-router.get('/medical/batches', requireIndustry('MEDICAL'), validate({ query: z.object({ firmId: z.string().uuid() }) }), asyncHandler(async (req, res) => {
-  assertFirmAccess(req, req.query.firmId);
-  res.json(await req.db.medicineBatch.findMany({ where: { firmId: req.query.firmId }, orderBy: { expiry: 'asc' } }));
+router.get('/medical/batches', requireIndustry('MEDICAL'), validate({ query: z.object({ firmId: z.string().uuid().optional() }) }), asyncHandler(async (req, res) => {
+  res.json(await req.db.medicineBatch.findMany({ where: firmScope(req, req.query.firmId), orderBy: { expiry: 'asc' } }));
 }));
 
 router.post('/medical/batches', requireIndustry('MEDICAL'), validate({ body: z.object({ firmId: z.string().uuid(), productId: z.string().uuid(), batchNo: z.string().min(1), expiry: z.coerce.date(), mrp: z.coerce.number().min(0), quantity: z.coerce.number().min(0) }) }), asyncHandler(async (req, res) => {
@@ -43,9 +42,8 @@ router.post('/apparel/variants', requireIndustry('MENS_WEAR'), validate({ body: 
 }));
 
 // ELECTRONICS: Serial Numbers & Warranty
-router.get('/electronics/serials', requireIndustry('ELECTRONICS'), validate({ query: z.object({ firmId: z.string().uuid() }) }), asyncHandler(async (req, res) => {
-  assertFirmAccess(req, req.query.firmId);
-  res.json(await req.db.serialNumber.findMany({ where: { firmId: req.query.firmId }, include: { warranty: true } }));
+router.get('/electronics/serials', requireIndustry('ELECTRONICS'), validate({ query: z.object({ firmId: z.string().uuid().optional() }) }), asyncHandler(async (req, res) => {
+  res.json(await req.db.serialNumber.findMany({ where: firmScope(req, req.query.firmId), include: { warranty: true } }));
 }));
 
 router.post('/electronics/serials', requireIndustry('ELECTRONICS'), validate({ body: z.object({ firmId: z.string().uuid(), productId: z.string().uuid(), serial: z.string().min(1) }) }), asyncHandler(async (req, res) => {
@@ -54,15 +52,13 @@ router.post('/electronics/serials', requireIndustry('ELECTRONICS'), validate({ b
 }));
 
 // KIRANA: Weighing & Grocery Batches
-router.get('/kirana/batches', requireIndustry('KIRANA'), validate({ query: z.object({ firmId: z.string().uuid() }) }), asyncHandler(async (req, res) => {
-  assertFirmAccess(req, req.query.firmId);
-  res.json(await req.db.groceryBatch.findMany({ where: { firmId: req.query.firmId } }));
+router.get('/kirana/batches', requireIndustry('KIRANA'), validate({ query: z.object({ firmId: z.string().uuid().optional() }) }), asyncHandler(async (req, res) => {
+  res.json(await req.db.groceryBatch.findMany({ where: firmScope(req, req.query.firmId) }));
 }));
 
 // HARDWARE: Cutting transactions
-router.get('/hardware/cutting', requireIndustry('HARDWARE'), validate({ query: z.object({ firmId: z.string().uuid() }) }), asyncHandler(async (req, res) => {
-  assertFirmAccess(req, req.query.firmId);
-  res.json(await req.db.cuttingTransaction.findMany({ where: { firmId: req.query.firmId }, orderBy: { createdAt: 'desc' } }));
+router.get('/hardware/cutting', requireIndustry('HARDWARE'), validate({ query: z.object({ firmId: z.string().uuid().optional() }) }), asyncHandler(async (req, res) => {
+  res.json(await req.db.cuttingTransaction.findMany({ where: firmScope(req, req.query.firmId), orderBy: { createdAt: 'desc' } }));
 }));
 
 // FOOTWEAR: Variants

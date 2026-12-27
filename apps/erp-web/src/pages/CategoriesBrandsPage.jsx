@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
 
 export default function CategoriesBrandsPage() {
-  const { firmId } = useErpAuth();
+  const { firmId, firmScopeId } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
 
@@ -14,15 +14,16 @@ export default function CategoriesBrandsPage() {
   const [modal, setModal] = useState(null); // { id?, name }
   const [name, setName] = useState('');
 
+  const fq = firmScopeId ? `?firmId=${firmScopeId}` : '';
   const categories = useQuery({
-    queryKey: ['erp-cats', firmId],
-    queryFn: () => erpApi(`/categories?firmId=${firmId}`),
+    queryKey: ['erp-cats', firmScopeId],
+    queryFn: () => erpApi(`/categories${fq}`),
     enabled: Boolean(firmId),
   });
 
   const brands = useQuery({
-    queryKey: ['erp-brands', firmId],
-    queryFn: () => erpApi(`/brands?firmId=${firmId}`),
+    queryKey: ['erp-brands', firmScopeId],
+    queryFn: () => erpApi(`/brands${fq}`),
     enabled: Boolean(firmId),
   });
 

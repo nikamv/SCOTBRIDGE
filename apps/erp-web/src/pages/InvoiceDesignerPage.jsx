@@ -56,7 +56,7 @@ function reorder(list, fromIdx, toIdx) {
 }
 
 export default function InvoiceDesignerPage() {
-  const { firmId, activeFirm } = useErpAuth();
+  const { firmId, firmScopeId, activeFirm } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
 
@@ -69,8 +69,8 @@ export default function InvoiceDesignerPage() {
   const [dragColIdx, setDragColIdx] = useState(null);
 
   const templates = useQuery({
-    queryKey: ['erp-tpls', firmId, docType],
-    queryFn: () => erpApi(`/invoice-templates?firmId=${firmId}&docType=${docType}`),
+    queryKey: ['erp-tpls', firmScopeId, docType],
+    queryFn: () => erpApi(`/invoice-templates?${firmScopeId ? `firmId=${firmScopeId}&` : ''}docType=${docType}`),
     enabled: Boolean(firmId),
   });
 

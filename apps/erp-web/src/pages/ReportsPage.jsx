@@ -15,9 +15,9 @@ function downloadCsv(rows, name) {
 }
 
 export default function ReportsPage() {
-  const { firmId } = useErpAuth();
+  const { firmId, firmScopeId } = useErpAuth();
   const [type, setType] = useState('sales');
-  const report = useQuery({ queryKey: ['erp-report', firmId, type], queryFn: () => erpApi(`/reports/${type}?firmId=${firmId}`), enabled: Boolean(firmId) });
+  const report = useQuery({ queryKey: ['erp-report', firmScopeId, type], queryFn: () => erpApi(`/reports/${type}${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
 
   const rows = report.data || [];
   const cols = rows.length ? Object.keys(rows[0]) : [];

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
 import { idParam, listQuery } from '../../lib/schemas.js';
-import { requireErpPerm, assertFirmAccess, logErpActivity } from '../../middleware/tenantAuth.js';
+import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../../middleware/tenantAuth.js';
 
 // ----------------------------------------------------------------- categories
 export const categories = Router();
@@ -11,10 +11,9 @@ export const categories = Router();
 categories.get(
   '/',
   requireErpPerm('categories', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
-    res.json(await req.db.category.findMany({ where: { firmId: req.query.firmId }, orderBy: { name: 'asc' } }));
+    res.json(await req.db.category.findMany({ where: firmScope(req, req.query.firmId), orderBy: { name: 'asc' } }));
   }),
 );
 
@@ -53,10 +52,9 @@ export const brands = Router();
 brands.get(
   '/',
   requireErpPerm('brands', 'view'),
-  validate({ query: z.object({ firmId: z.string().uuid() }) }),
+  validate({ query: z.object({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
-    res.json(await req.db.brand.findMany({ where: { firmId: req.query.firmId }, orderBy: { name: 'asc' } }));
+    res.json(await req.db.brand.findMany({ where: firmScope(req, req.query.firmId), orderBy: { name: 'asc' } }));
   }),
 );
 
@@ -101,16 +99,15 @@ products.get(
   requireErpPerm('products', 'view'),
   validate({
     query: listQuery.extend({
-      firmId: z.string().uuid(),
+      firmId: z.string().uuid().optional(),
       categoryId: z.string().uuid().optional(),
       barcode: z.string().optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const p = paging(req.query);
     const where = {
-      firmId: req.query.firmId,
+      ...firmScope(req, req.query.firmId),
       ...(req.query.categoryId ? { categoryId: req.query.categoryId } : {}),
       ...(req.query.barcode ? { barcode: req.query.barcode } : {}),
       ...(req.query.search
@@ -331,12 +328,11 @@ export const customers = Router();
 customers.get(
   '/',
   requireErpPerm('customers', 'view'),
-  validate({ query: listQuery.extend({ firmId: z.string().uuid() }) }),
+  validate({ query: listQuery.extend({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const p = paging(req.query);
     const where = {
-      firmId: req.query.firmId,
+      ...firmScope(req, req.query.firmId),
       ...(req.query.search
         ? { OR: [{ name: { contains: req.query.search, mode: 'insensitive' } }, { mobile: { contains: req.query.search } }] }
         : {}),
@@ -388,12 +384,11 @@ export const suppliers = Router();
 suppliers.get(
   '/',
   requireErpPerm('suppliers', 'view'),
-  validate({ query: listQuery.extend({ firmId: z.string().uuid() }) }),
+  validate({ query: listQuery.extend({ firmId: z.string().uuid().optional() }) }),
   asyncHandler(async (req, res) => {
-    assertFirmAccess(req, req.query.firmId);
     const p = paging(req.query);
     const where = {
-      firmId: req.query.firmId,
+      ...firmScope(req, req.query.firmId),
       ...(req.query.search ? { name: { contains: req.query.search, mode: 'insensitive' } } : {}),
     };
     const [items, total] = await Promise.all([

@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
 
 export default function PartiesPage({ mode = 'customers' }) {
-  const { firmId } = useErpAuth();
+  const { firmId, firmScopeId } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -16,8 +16,8 @@ export default function PartiesPage({ mode = 'customers' }) {
   const label = isCustomers ? 'Customer' : 'Supplier';
 
   const list = useQuery({
-    queryKey: [`erp-${mode}`, firmId],
-    queryFn: () => erpApi(`/${mode}?firmId=${firmId}&pageSize=100`),
+    queryKey: [`erp-${mode}`, firmScopeId],
+    queryFn: () => erpApi(`/${mode}?${firmScopeId ? `firmId=${firmScopeId}&` : ''}pageSize=100`),
     enabled: Boolean(firmId),
   });
 

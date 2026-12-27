@@ -109,7 +109,7 @@ const MODULE_GROUP = {
   expenses: 'accounts',
 };
 
-const ALWAYS_ENABLED = new Set(['dashboard', 'sales', 'purchases', 'products', 'customers', 'invoice_templates']);
+const ALWAYS_ENABLED = new Set(['dashboard', 'sales', 'purchases', 'products', 'customers', 'invoice_templates', 'firms']);
 
 export const requireErpPerm = (module, action) => (req, _res, next) => {
   const enabled = req.tenant.package?.enabledModules;
@@ -126,6 +126,14 @@ export function assertFirmAccess(req, firmId) {
   if (!req.erpUser.firmIds.includes(firmId)) {
     throw new AppError(403, ERROR_CODES.FORBIDDEN, 'No access to this firm');
   }
+}
+
+export function firmScope(req, firmId) {
+  if (firmId) {
+    assertFirmAccess(req, firmId);
+    return { firmId };
+  }
+  return req.erpUser.isOwner ? {} : { firmId: { in: req.erpUser.firmIds } };
 }
 
 export function assertBranchAccess(req, branchId) {

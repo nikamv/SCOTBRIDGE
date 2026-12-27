@@ -4,10 +4,10 @@ import { useErpAuth } from '../context/AuthContext.jsx';
 import { Card, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 
 export default function DashboardPage() {
-  const { firmId, activeFirm } = useErpAuth();
+  const { firmId, firmScopeId, isAllFirms, activeFirm } = useErpAuth();
   const dash = useQuery({
-    queryKey: ['erp-dash', firmId],
-    queryFn: () => erpApi(`/dashboard?firmId=${firmId}`),
+    queryKey: ['erp-dash', firmScopeId],
+    queryFn: () => erpApi(`/dashboard${firmScopeId ? `?firmId=${firmScopeId}` : ''}`),
     enabled: Boolean(firmId),
   });
 
@@ -18,7 +18,7 @@ export default function DashboardPage() {
   const d = dash.data;
   return (
     <div className="space-y-6">
-      <PageHeader title="Business Dashboard" subtitle={`Active Firm: ${activeFirm?.name}`} />
+      <PageHeader title="Business Dashboard" subtitle={isAllFirms ? 'All Firms Consolidated' : `Active Firm: ${activeFirm?.name}`} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card title="Total Sales" value={inr(d.sales)} sub={`${d.salesCount} invoices`} />
