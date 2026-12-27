@@ -220,17 +220,30 @@ export default function PurchasesPage() {
                         <button type="button" onClick={() => setItems((p) => [...p, emptyLine()])} className="rounded border px-2.5 py-1 text-xs font-medium">+ Add Row</button>
                       </div>
                     </div>
-                    {items.map((it, idx) => (
-                      <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
-                        <select required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)} className="col-span-6 rounded border px-2.5 py-2">
-                          <option value="">Select product</option>
-                          {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
-                        </select>
-                        <input type="number" min="0.001" step="0.001" required placeholder="Qty" value={it.quantity} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-2" />
-                        <input type="number" min={0} step="0.01" required placeholder="Rate" value={it.price} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-3 rounded border px-2 py-2" />
-                        <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-red-500 disabled:opacity-30">✕</button>
-                      </div>
-                    ))}
+                    <div className="grid grid-cols-12 gap-2 text-[11px] text-slate-400 px-1">
+                      <span className="col-span-6">Product (uses product&apos;s unit)</span>
+                      <span className="col-span-2">Qty</span>
+                      <span className="col-span-3">Rate / Unit</span>
+                      <span className="col-span-1" />
+                    </div>
+                    {items.map((it, idx) => {
+                      const picked = prodList.find((p) => p.id === it.productId);
+                      const u = picked?.unit?.symbol || '';
+                      return (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
+                          <select required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)} className="col-span-6 rounded border px-2.5 py-2">
+                            <option value="">Select product</option>
+                            {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
+                          </select>
+                          <input type="number" min="0.001" step="0.001" required placeholder={u ? `Qty (${u})` : 'Qty'} title={u ? `Quantity in ${u}` : 'Quantity'} value={it.quantity} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-2" />
+                          <input type="number" min={0} step="0.01" required placeholder={u ? `Rate/${u}` : 'Rate'} title={u ? `Purchase rate per ${u}` : 'Purchase rate'} value={it.price} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-3 rounded border px-2 py-2" />
+                          <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-red-500 disabled:opacity-30">✕</button>
+                        </div>
+                      );
+                    })}
+                    <div className="text-[11px] text-slate-400">
+                      Tip: Enter Qty in the product&apos;s unit (for example, <strong>50</strong> = <strong>50 KG</strong> for Sugar).
+                    </div>
                     <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
                       <span>Bill Total {firmTaxRate > 0 ? `(incl. ${firmTaxRate}% GST)` : ''}</span>
                       <span className="font-bold text-sm">{inr(billTotal)}</span>
