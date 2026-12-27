@@ -285,11 +285,170 @@ accounts.get(
         stockValue: closingStock,
         receivables,
         cashAndBank,
+        openingCashAndBank: Number((Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0)).toFixed(2)),
+        salesCollected: salesAsOfPaid,
+        purchasesPaid: purchAsOfPaid,
+        expensesPaid: expAsOfTotal,
         payables,
         assets,
         liabilities,
         equityAndProfit: Number((assets - liabilities).toFixed(2)),
       },
+    });
+  }),
+);
+
+accounts.get(
+  '/statements/breakdown',
+  requireErpPerm('accounts', 'view'),
+  validate({
+    query: z.object({
+      firmId: z.string().uuid().optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      metric: z.enum(['sales', 'purchases', 'closingStock', 'expenses', 'receivables', 'payables', 'cashAndBank']),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const scope = firmScope(req, req.query.firmId);
+    const { metric } = req.query;
+    const start = req.query.startDate ? new Date(`${req.query.startDate}T00:00:00.000Z`) : null;
+    const end = req.query.endDate ? new Date(`${req.query.endDate}T23:59:59.999Z`) : null;
+    const validStart = start && !Number.isNaN(start.getTime()) ? start : null;
+    const validEnd = end && !Number.isNaN(end.getTime()) ? end : null;
+
+    const periodDateFilter =
+      validStart || validEnd
+        ? { ...(validStart ? { gte: validStart } : {}), ...(validEnd ? { lte: validEnd } : {}) }
+        : undefined;
+    const asOfDateFilter = validEnd ? { lte: validEnd } : undefined;
+
+    if (metric === 'sales' || metric === 'receivables') {
+      const rows = await req.db.sale.findMany({
+        where: {
+          ...scope,
+          status: 'CONFIRMED',
+          ...(metric === 'sales' && periodDateFilter ? { createdAt: periodDateFilter } : {}),
+          ...(metric === 'receivables' && asOfDateFilter ? { createdAt: asOfDateFilter } : {}),
+        },
+        include: { customer: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      });
+      const mapped = rows
+        .map((r) => ({
+          id: r.id,
+          ref: r.invoiceNo,
+          party: r.customer?.name || 'Walk-in Customer',
+          date: r.createdAt,
+          subtotal: Number(r.subtotal),
+          tax: Number(r.tax),
+          total: Number(r.total),
+          paid: Number(r.paid),
+          due: Number((Number(r.total) - Number(r.paid)).toFixed(2)),
+        }))
+        .filter((r) => (metric === 'receivables' ? r.due > 0.009 : true));
+      return res.json({ metric, rows: mapped });
+    }
+
+    if (metric === 'purchases' || metric === 'payables') {
+      const rows = await req.db.purchase.findMany({
+        where: {
+          ...scope,
+          status: 'CONFIRMED',
+          ...(metric === 'purchases' && periodDateFilter ? { createdAt: periodDateFilter } : {}),
+          ...(metric === 'payables' && asOfDateFilter ? { createdAt: asOfDateFilter } : {}),
+        },
+        include: { supplier: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      });
+      const mapped = rows
+        .map((r) => ({
+          id: r.id,
+          ref: r.billNo,
+          party: r.supplier?.name || 'Supplier',
+          date: r.createdAt,
+          subtotal: Number(r.subtotal),
+          tax: Number(r.tax),
+          total: Number(r.total),
+          paid: Number(r.paid),
+          due: Number((Number(r.total) - Number(r.paid)).toFixed(2)),
+        }))
+        .filter((r) => (metric === 'payables' ? r.due > 0.009 : true));
+      return res.json({ metric, rows: mapped });
+    }
+
+    if (metric === 'expenses') {
+      const rows = await req.db.expense.findMany({
+        where: { ...scope, ...(periodDateFilter ? { date: periodDateFilter } : {}) },
+        orderBy: { date: 'desc' },
+        take: 200,
+      });
+      return res.json({
+        metric,
+        rows: rows.map((e) => ({ id: e.id, date: e.date, method: e.method, note: e.note || '—', amount: Number(e.amount) })),
+      });
+    }
+
+    if (metric === 'closingStock') {
+      const [stockRows, movementsAfterEnd] = await Promise.all([
+        req.db.stockBalance.findMany({
+          where: scope,
+          include: { product: { select: { id: true, name: true, sku: true, purchasePrice: true } } },
+        }),
+        validEnd
+          ? req.db.stockMovement.findMany({
+              where: { ...scope, createdAt: { gt: validEnd } },
+              select: { productId: true, quantity: true },
+            })
+          : Promise.resolve([]),
+      ]);
+      const deltaAfterEnd = new Map();
+      for (const m of movementsAfterEnd) {
+        deltaAfterEnd.set(m.productId, (deltaAfterEnd.get(m.productId) ?? 0) + Number(m.quantity));
+      }
+      const byProduct = new Map();
+      for (const r of stockRows) {
+        const cur = byProduct.get(r.product.id) || {
+          id: r.product.id,
+          name: r.product.name,
+          sku: r.product.sku,
+          purchasePrice: Number(r.product.purchasePrice ?? 0),
+          qty: 0,
+        };
+        cur.qty += Number(r.quantity);
+        byProduct.set(r.product.id, cur);
+      }
+      const rows = [];
+      for (const p of byProduct.values()) {
+        const qtyAtEnd = Math.max(0, Number((p.qty - (deltaAfterEnd.get(p.id) ?? 0)).toFixed(3)));
+        if (qtyAtEnd > 0) {
+          rows.push({
+            id: p.id,
+            name: p.name,
+            sku: p.sku,
+            qty: qtyAtEnd,
+            purchasePrice: p.purchasePrice,
+            value: Number((qtyAtEnd * p.purchasePrice).toFixed(2)),
+          });
+        }
+      }
+      rows.sort((a, b) => b.value - a.value);
+      return res.json({ metric, rows });
+    }
+
+    // cashAndBank
+    const [cashAccs, bankAccs] = await Promise.all([
+      req.db.cashAccount.findMany({ where: scope }),
+      req.db.bankAccount.findMany({ where: scope }),
+    ]);
+    return res.json({
+      metric,
+      rows: [
+        ...cashAccs.map((c) => ({ id: c.id, name: c.name, type: 'Cash', balance: Number(c.balance) })),
+        ...bankAccs.map((b) => ({ id: b.id, name: b.name, type: 'Bank', balance: Number(b.balance) })),
+      ],
     });
   }),
 );
