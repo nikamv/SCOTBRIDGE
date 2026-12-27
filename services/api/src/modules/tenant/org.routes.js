@@ -136,10 +136,14 @@ firms.post(
     const max = req.tenant.limits?.maxFirms ?? 1;
     if (count >= max) throw new AppError(403, ERROR_CODES.FORBIDDEN, `Firm limit (${max}) reached for your account`);
 
-    const firm = await req.db.firm.create({ data: req.body });
-    const branch = await req.db.branch.create({ data: { firmId: firm.id, name: 'Main Branch', code: 'MAIN' } });
-    await req.db.warehouse.create({ data: { firmId: firm.id, branchId: branch.id, name: 'Main Warehouse' } });
-    await req.db.userFirm.create({ data: { userId: req.erpUser.id, firmId: firm.id } });
+    const firm = await req.db.$transaction(async (tx) => {
+      const f = await tx.firm.create({ data: req.body });
+      const branch = await tx.branch.create({ data: { firmId: f.id, name: 'Main Branch', code: 'MAIN' } });
+      await tx.warehouse.create({ data: { firmId: f.id, branchId: branch.id, name: 'Main Warehouse' } });
+      await tx.userFirm.create({ data: { userId: req.erpUser.id, firmId: f.id } });
+      await tx.userBranch.create({ data: { userId: req.erpUser.id, branchId: branch.id } });
+      return f;
+    });
     await logErpActivity(req, 'firm.create', 'firm', firm.id, firm.id);
     res.status(201).json(firm);
   }),

@@ -141,6 +141,18 @@ export default function FirmsPage() {
 
   const handleSaveFirm = (e) => {
     e.preventDefault();
+    if (formTab === 'basic') {
+      if (!form.name.trim()) {
+        push('Shop / Firm Name is required', 'error');
+        return;
+      }
+      setFormTab('address');
+      return;
+    }
+    if (formTab === 'address') {
+      setFormTab('bank');
+      return;
+    }
     const payload = {
       name: form.name.trim(),
       gstin: form.gstin.trim() || null,
@@ -449,15 +461,42 @@ export default function FirmsPage() {
             </div>
           )}
 
-          <div className="flex justify-end gap-2 border-t pt-3">
-            <button type="button" onClick={() => { setFormModalMode(null); setEditFirm(null); }} className="rounded border px-4 py-2">Cancel</button>
-            <button type="submit" disabled={createFirmMut.isPending || updateFirmMut.isPending} className="rounded bg-blue-600 px-5 py-2 font-semibold text-white">
-              {createFirmMut.isPending || updateFirmMut.isPending
-                ? 'Saving…'
-                : formModalMode === 'create'
-                  ? 'Create Firm'
-                  : 'Save Changes'}
-            </button>
+          <div className="flex justify-between gap-2 border-t pt-3">
+            <div>
+              {formTab !== 'basic' ? (
+                <button
+                  type="button"
+                  onClick={() => setFormTab(formTab === 'bank' ? 'address' : 'basic')}
+                  className="rounded border px-4 py-2"
+                >
+                  ← Back
+                </button>
+              ) : (
+                <button type="button" onClick={() => { setFormModalMode(null); setEditFirm(null); }} className="rounded border px-4 py-2">
+                  Cancel
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              {formTab !== 'basic' && (
+                <button type="button" onClick={() => { setFormModalMode(null); setEditFirm(null); }} className="rounded border px-4 py-2">
+                  Cancel
+                </button>
+              )}
+              {formTab !== 'bank' ? (
+                <button type="submit" className="rounded bg-blue-600 px-5 py-2 font-semibold text-white">
+                  Next →
+                </button>
+              ) : (
+                <button type="submit" disabled={createFirmMut.isPending || updateFirmMut.isPending} className="rounded bg-blue-600 px-5 py-2 font-semibold text-white disabled:opacity-50">
+                  {createFirmMut.isPending || updateFirmMut.isPending
+                    ? 'Saving…'
+                    : formModalMode === 'create'
+                      ? 'Create Firm'
+                      : 'Save Firm'}
+                </button>
+              )}
+            </div>
           </div>
         </form>
       </Modal>
