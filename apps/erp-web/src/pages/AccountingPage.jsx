@@ -42,8 +42,10 @@ export default function AccountingPage() {
           <div className="rounded-xl border bg-white p-5 space-y-2">
             <h3 className="font-semibold text-base border-b pb-2">Profit &amp; Loss</h3>
             <div className="flex justify-between"><span>Sales Revenue</span><span>{inr(statements.data.profitAndLoss.sales ?? statements.data.profitAndLoss.income)}</span></div>
-            <div className="flex justify-between"><span>Purchases (COGS)</span><span>{inr(statements.data.profitAndLoss.purchases ?? 0)}</span></div>
-            <div className="flex justify-between font-medium"><span>Gross Profit</span><span>{inr(statements.data.profitAndLoss.grossProfit ?? 0)}</span></div>
+            <div className="flex justify-between"><span>Total Purchases</span><span>{inr(statements.data.profitAndLoss.purchases ?? 0)}</span></div>
+            <div className="flex justify-between"><span>Less: Closing Stock</span><span>-{inr(statements.data.profitAndLoss.closingStock ?? 0)}</span></div>
+            <div className="flex justify-between"><span>Cost of Goods Sold (COGS)</span><span>{inr(statements.data.profitAndLoss.cogs ?? 0)}</span></div>
+            <div className="flex justify-between font-medium border-t pt-1"><span>Gross Profit</span><span>{inr(statements.data.profitAndLoss.grossProfit ?? 0)}</span></div>
             <div className="flex justify-between"><span>Operating Expenses</span><span>{inr(statements.data.profitAndLoss.expenses ?? statements.data.profitAndLoss.expense)}</span></div>
             <div className="flex justify-between border-t pt-2 text-base font-bold"><span>Net Profit</span><span>{inr(statements.data.profitAndLoss.netProfit)}</span></div>
           </div>

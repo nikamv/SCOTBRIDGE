@@ -138,10 +138,11 @@ accounts.get(
     const payables = Number(Math.max(0, purchasesTotal - purchasesPaid).toFixed(2));
     const cashAndBank = Number((Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0) + (salesPaid - purchasesPaid - expensesTotal)).toFixed(2));
 
+    const cogs = Number((purchasesTotal - stockValue).toFixed(2));
     const income = Number((salesTotal + ledgerIncome).toFixed(2));
-    const expense = Number((purchasesTotal + expensesTotal + ledgerExpense).toFixed(2));
-    const grossProfit = Number((salesTotal - purchasesTotal).toFixed(2));
-    const netProfit = Number((income - expense).toFixed(2));
+    const expense = Number((cogs + expensesTotal + ledgerExpense).toFixed(2));
+    const grossProfit = Number((salesTotal - cogs).toFixed(2));
+    const netProfit = Number((grossProfit + ledgerIncome - expensesTotal - ledgerExpense).toFixed(2));
 
     const assets = Number((stockValue + receivables + cashAndBank + ledgerAssets).toFixed(2));
     const liabilities = Number((payables + ledgerLiabilities).toFixed(2));
@@ -151,6 +152,8 @@ accounts.get(
       profitAndLoss: {
         sales: salesTotal,
         purchases: purchasesTotal,
+        closingStock: stockValue,
+        cogs,
         grossProfit,
         expenses: expensesTotal,
         income,
