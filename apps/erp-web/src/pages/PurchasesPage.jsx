@@ -5,6 +5,7 @@ import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 import CustomFieldsSection from '../components/CustomFieldsSection.jsx';
+import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
 
 const emptyForm = () => ({
   supplierId: '',
@@ -19,10 +20,11 @@ const emptyForm = () => ({
 });
 
 export default function PurchasesPage() {
-  const { firmId, firmScopeId, activeFirm, isNonGst } = useErpAuth();
+  const { firmId, firmScopeId, activeFirm, tenant, isNonGst } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [previewPurchase, setPreviewPurchase] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [customValues, setCustomValues] = useState({});
   const firmTaxRate = isNonGst ? 0 : Number(activeFirm?.settings?.defaultTaxRate || 0);
@@ -33,6 +35,16 @@ export default function PurchasesPage() {
   const products = useQuery({ queryKey: ['erp-products-min', firmScopeId], queryFn: () => erpApi(`/products?${fq}pageSize=100`), enabled: Boolean(firmId) });
   const cats = useQuery({ queryKey: ['erp-cats', firmScopeId], queryFn: () => erpApi(`/categories${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
   const brands = useQuery({ queryKey: ['erp-brands', firmScopeId], queryFn: () => erpApi(`/brands${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
+  const hasCustomDesigner = !tenant?.enabledModules?.length || tenant.enabledModules.includes('invoice_templates');
+  const templates = useQuery({
+    queryKey: ['erp-tpls-purch', firmScopeId],
+    queryFn: () => erpApi(`/invoice-templates${firmScopeId ? `?firmId=${firmScopeId}` : ''}`),
+    enabled: Boolean(firmId) && hasCustomDesigner,
+  });
+
+  const purchaseTemplate =
+    templates.data?.find((t) => t.docType === 'PURCHASE' && t.isDefault)?.config ||
+    templates.data?.find((t) => t.docType === 'PURCHASE')?.config;
 
   const prodList = products.data?.items || [];
   const matchedProduct = prodList.find((p) => p.name.toLowerCase() === form.productName.trim().toLowerCase());
@@ -44,7 +56,7 @@ export default function PurchasesPage() {
 
   const createMut = useMutation({
     mutationFn: (body) => erpApi('/purchases', { method: 'POST', body }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['erp-purchases'] });
       qc.invalidateQueries({ queryKey: ['erp-products'] });
       qc.invalidateQueries({ queryKey: ['erp-products-min'] });
@@ -56,7 +68,8 @@ export default function PurchasesPage() {
       setOpen(false);
       setForm(emptyForm());
       setCustomValues({});
-      push('Purchase recorded — product & stock updated');
+      setPreviewPurchase(created);
+      push(`Purchase ${created.billNo} recorded — product & stock updated`);
     },
     onError: (e) => push(e.message, 'error'),
   });
@@ -109,7 +122,7 @@ export default function PurchasesPage() {
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-            <tr><th className="px-4 py-3">Bill No</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Paid</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th></tr>
+            <tr><th className="px-4 py-3">Bill No</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Paid</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Actions</th></tr>
           </thead>
           <tbody className="divide-y">
             {purchases.data?.items.map((p) => (
@@ -120,10 +133,15 @@ export default function PurchasesPage() {
                 <td className="px-4 py-3">{inr(p.paid)}</td>
                 <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
                 <td className="px-4 py-3 text-xs text-slate-500">{new Date(p.createdAt).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-right">
+                  <button onClick={() => setPreviewPurchase(p)} className="rounded border px-2.5 py-1 text-xs font-medium">
+                    View / Print
+                  </button>
+                </td>
               </tr>
             ))}
             {!purchases.data?.items.length && (
-              <tr><td colSpan={6} className="px-4 py-6 text-center text-xs text-slate-400">No purchase bills yet.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-xs text-slate-400">No purchase bills yet.</td></tr>
             )}
           </tbody>
         </table>
@@ -140,8 +158,8 @@ export default function PurchasesPage() {
               </select>
             </div>
             <div>
-              <label className="font-medium">Bill No *</label>
-              <input required placeholder="e.g. PUR-101" value={form.billNo} onChange={(e) => setForm({ ...form, billNo: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 font-mono" />
+              <label className="font-medium">Bill / Invoice No <span className="text-xs text-slate-400">(auto if blank)</span></label>
+              <input placeholder="Auto (PUR-2026-27-00001)" value={form.billNo} onChange={(e) => setForm({ ...form, billNo: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 font-mono" />
             </div>
           </div>
 
@@ -211,6 +229,23 @@ export default function PurchasesPage() {
             </button>
           </div>
         </form>
+      </Modal>
+      <Modal open={Boolean(previewPurchase)} onClose={() => setPreviewPurchase(null)} title={`Purchase Invoice ${previewPurchase?.billNo || ''}`} maxWidth="max-w-4xl">
+        {previewPurchase && (
+          <div className="space-y-4">
+            <InvoiceRenderer
+              config={purchaseTemplate ? { headerText: 'PURCHASE INVOICE', ...purchaseTemplate } : { headerText: 'PURCHASE INVOICE' }}
+              firm={activeFirm}
+              doc={{ ...previewPurchase, invoiceNo: previewPurchase.billNo, type: 'PURCHASE', customer: previewPurchase.supplier }}
+              nonGst={isNonGst}
+            />
+            <div className="flex justify-end gap-2">
+              <button onClick={() => window.print()} className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">
+                Print / Save PDF
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

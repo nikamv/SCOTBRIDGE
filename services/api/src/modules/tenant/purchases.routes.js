@@ -8,6 +8,18 @@ import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../
 const toPaise = (n) => Math.round(Number(n) * 100);
 const fromPaise = (p) => Number((p / 100).toFixed(2));
 
+async function nextPurchaseNumber(tx, firmId, branchId) {
+  const now = new Date();
+  const y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const fy = `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+  const seq = await tx.numberSequence.upsert({
+    where: { firmId_branchId_docType_fy: { firmId, branchId: branchId || '', docType: 'PURCHASE', fy } },
+    update: { next: { increment: 1 } },
+    create: { firmId, branchId: branchId || '', docType: 'PURCHASE', fy, prefix: 'PUR', next: 2 },
+  });
+  return `${seq.prefix}-${fy}-${String(seq.next - 1).padStart(5, '0')}`;
+}
+
 export const purchases = Router();
 
 purchases.get(
@@ -26,7 +38,7 @@ purchases.get(
         skip: p.skip,
         take: p.take,
         orderBy: { createdAt: 'desc' },
-        include: { supplier: { select: { id: true, name: true } }, items: { include: { product: { select: { name: true, sku: true } } } }, payments: true },
+        include: { supplier: { select: { id: true, name: true, mobile: true, gstin: true, address: true } }, items: { include: { product: { select: { name: true, sku: true, hsn: true } } } }, payments: true },
       }),
       req.db.purchase.count({ where }),
     ]);
@@ -49,7 +61,7 @@ purchases.post(
       branchId: z.string().uuid().nullable().optional(),
       warehouseId: z.string().uuid(),
       supplierId: z.string().uuid(),
-      billNo: z.string().trim().min(1).max(60),
+      billNo: z.string().trim().max(60).optional(),
       items: z
         .array(
           z
@@ -169,13 +181,15 @@ purchases.post(
         });
       }
 
+      const branchId = req.body.branchId ?? wh.branchId;
+      const billNo = req.body.billNo?.trim() || (await nextPurchaseNumber(tx, req.body.firmId, branchId));
       const created = await tx.purchase.create({
         data: {
           firmId: req.body.firmId,
-          branchId: req.body.branchId ?? wh.branchId,
+          branchId,
           warehouseId: wh.id,
           supplierId: req.body.supplierId,
-          billNo: req.body.billNo,
+          billNo,
           status: 'CONFIRMED',
           subtotal: fromPaise(subtotalP),
           tax: fromPaise(taxP),
@@ -185,7 +199,7 @@ purchases.post(
           items: { create: resolvedItems },
           payments: { create: req.body.payments },
         },
-        include: { items: true, payments: true, supplier: true },
+        include: { items: { include: { product: { select: { name: true, sku: true, hsn: true } } } }, payments: true, supplier: true },
       });
       if (req.body.customValues && typeof req.body.customValues === 'object') {
         const entries = Object.entries(req.body.customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);

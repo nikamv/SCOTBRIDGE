@@ -135,7 +135,7 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
     if (b.type === 'PARTY_DETAILS') {
       return (
         <div key={b.id} className={`rounded bg-slate-50 px-2.5 py-1.5 my-1 ${alignCls(b.align)}`}>
-          <span className="font-semibold">Bill To:</span> {doc?.customer?.name || 'Walk-in Customer'}
+          <span className="font-semibold">{doc?.type === 'PURCHASE' ? 'Supplier:' : 'Bill To:'}</span> {doc?.customer?.name || 'Walk-in Customer'}
           {doc?.customer?.mobile ? ` (${doc.customer.mobile})` : ''}
         </div>
       );
