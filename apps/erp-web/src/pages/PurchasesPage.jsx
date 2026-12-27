@@ -8,7 +8,7 @@ import CustomFieldsSection from '../components/CustomFieldsSection.jsx';
 import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
 
 const emptyLine = () => ({ productId: '', quantity: 1, price: 0 });
-const emptyQuickProd = () => ({ name: '', categoryName: '', brandName: '', retailPrice: 0, minStock: 5 });
+const emptyQuickProd = () => ({ name: '', categoryName: '', brandName: '', unitId: '', retailPrice: 0, minStock: 5 });
 
 export default function PurchasesPage() {
   const { firmId, firmScopeId, activeFirm, tenant, isNonGst } = useErpAuth();
@@ -35,6 +35,9 @@ export default function PurchasesPage() {
   const products = useQuery({ queryKey: ['erp-products-min', firmScopeId], queryFn: () => erpApi(`/products?${fq}pageSize=100`), enabled: Boolean(firmId) });
   const cats = useQuery({ queryKey: ['erp-cats', firmScopeId], queryFn: () => erpApi(`/categories${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
   const brands = useQuery({ queryKey: ['erp-brands', firmScopeId], queryFn: () => erpApi(`/brands${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
+  const formSettings = useQuery({ queryKey: ['erp-form-settings'], queryFn: () => erpApi('/custom-fields/settings') });
+  const enableUnits = Boolean(formSettings.data?.enableUnits);
+  const units = useQuery({ queryKey: ['erp-units'], queryFn: () => erpApi('/units'), enabled: enableUnits });
 
   const hasCustomDesigner = !tenant?.enabledModules?.length || tenant.enabledModules.includes('invoice_templates');
   const templates = useQuery({
@@ -209,11 +212,11 @@ export default function PurchasesPage() {
                   className="col-span-6 rounded border px-2.5 py-2"
                 >
                   <option value="">Select product</option>
-                  {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock})</option>)}
+                  {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
                 </select>
                 <input
                   type="number"
-                  min={1}
+                  min="0.001"
                   step="0.001"
                   required
                   placeholder="Qty"
@@ -248,6 +251,15 @@ export default function PurchasesPage() {
             <span className="font-bold text-sm">{inr(billTotal)}</span>
           </div>
 
+          {enableUnits && (
+            <div>
+              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
+              <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
+                <option value="">Select unit</option>
+                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+              </select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-medium">Payment Method</label>
@@ -282,6 +294,7 @@ export default function PurchasesPage() {
               name: quickProd.name.trim(),
               categoryName: quickProd.categoryName.trim(),
               brandName: quickProd.brandName.trim() || null,
+              unitId: quickProd.unitId || null,
               retailPrice: Number(quickProd.retailPrice || 0),
               minStock: Number(quickProd.minStock || 5),
             });
@@ -292,6 +305,15 @@ export default function PurchasesPage() {
             <label className="font-medium">Product Name *</label>
             <input required placeholder="e.g. Sunflower Oil 1L" value={quickProd.name} onChange={(e) => setQuickProd({ ...quickProd, name: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
           </div>
+          {enableUnits && (
+            <div>
+              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
+              <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
+                <option value="">Select unit</option>
+                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+              </select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-medium">Category *</label>
@@ -304,6 +326,15 @@ export default function PurchasesPage() {
               <datalist id="qp-brand-list">{brands.data?.map((b) => <option key={b.id} value={b.name} />)}</datalist>
             </div>
           </div>
+          {enableUnits && (
+            <div>
+              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
+              <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
+                <option value="">Select unit</option>
+                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+              </select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-medium">Selling Price</label>

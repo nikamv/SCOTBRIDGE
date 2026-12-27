@@ -273,7 +273,8 @@ export default function SalesPage() {
                 </select>
                 <input
                   type="number"
-                  min={1}
+                  min="0.001"
+                  step="0.001"
                   placeholder="Qty"
                   value={it.quantity}
                   onChange={(e) => updateLine(idx, { quantity: e.target.value })}

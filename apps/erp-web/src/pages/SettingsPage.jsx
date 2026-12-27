@@ -62,6 +62,19 @@ export default function SettingsPage() {
     queryKey: ['erp-custom-fields', entity],
     queryFn: () => erpApi(`/custom-fields?entity=${entity}`),
   });
+  const formSettings = useQuery({
+    queryKey: ['erp-form-settings'],
+    queryFn: () => erpApi('/custom-fields/settings'),
+  });
+
+  const toggleUnitsMut = useMutation({
+    mutationFn: (enableUnits) => erpApi('/custom-fields/settings', { method: 'PUT', body: { enableUnits } }),
+    onSuccess: (val) => {
+      qc.invalidateQueries({ queryKey: ['erp-form-settings'] });
+      push(val.enableUnits ? 'Product Units (KG, PCS, LTR, etc.) enabled' : 'Product Units hidden');
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
 
   const addCf = useMutation({
     mutationFn: (body) => erpApi('/custom-fields', { method: 'POST', body }),
@@ -114,6 +127,19 @@ export default function SettingsPage() {
             </button>
           )}
         </div>
+
+        <label className="flex items-center justify-between rounded-lg border p-3 text-xs cursor-pointer">
+          <div>
+            <div className="font-semibold">Enable Product Units (KG, GM, LTR, PCS, BOX, MTR)</div>
+            <div className="text-slate-500">Turn on for Kirana / Hardware / Weight-based items so you can buy &amp; sell in KG, Litre, etc.</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={Boolean(formSettings.data?.enableUnits)}
+            onChange={(e) => toggleUnitsMut.mutate(e.target.checked)}
+            className="h-4 w-4"
+          />
+        </label>
 
         <div className="flex gap-2 border-b text-xs">
           {[['PRODUCT', 'Add Product Form'], ['PURCHASE', 'Record Purchase Form']].map(([k, l]) => (

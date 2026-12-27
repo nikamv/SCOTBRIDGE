@@ -15,7 +15,7 @@ export default function ProductsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState([]);
   const [form, setForm] = useState({
-    name: '', categoryName: '', brandName: '', retailPrice: 0, openingStock: 0, minStock: 5, imageUrl: '',
+    name: '', categoryName: '', brandName: '', unitId: '', retailPrice: 0, openingStock: 0, minStock: 5, imageUrl: '',
   });
   const [customValues, setCustomValues] = useState({});
 
@@ -23,6 +23,9 @@ export default function ProductsPage() {
   const products = useQuery({ queryKey: ['erp-products', firmScopeId, search], queryFn: () => erpApi(`/products?${fq}pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
   const cats = useQuery({ queryKey: ['erp-cats', firmScopeId], queryFn: () => erpApi(`/categories${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
   const brands = useQuery({ queryKey: ['erp-brands', firmScopeId], queryFn: () => erpApi(`/brands${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
+  const formSettings = useQuery({ queryKey: ['erp-form-settings'], queryFn: () => erpApi('/custom-fields/settings') });
+  const enableUnits = Boolean(formSettings.data?.enableUnits);
+  const units = useQuery({ queryKey: ['erp-units'], queryFn: () => erpApi('/units'), enabled: enableUnits });
 
   const createProd = useMutation({
     mutationFn: (body) => erpApi('/products', { method: 'POST', body }),
@@ -31,7 +34,7 @@ export default function ProductsPage() {
       qc.invalidateQueries({ queryKey: ['erp-cats'] });
       qc.invalidateQueries({ queryKey: ['erp-brands'] });
       setOpen(false);
-      setForm({ name: '', categoryName: '', brandName: '', retailPrice: 0, openingStock: 0, minStock: 5, imageUrl: '' });
+      setForm({ name: '', categoryName: '', brandName: '', unitId: '', retailPrice: 0, openingStock: 0, minStock: 5, imageUrl: '' });
       setCustomValues({});
       push('Product created');
     },
@@ -151,6 +154,7 @@ export default function ProductsPage() {
               name: form.name.trim(),
               categoryName: form.categoryName.trim(),
               brandName: form.brandName.trim() || null,
+              unitId: form.unitId || null,
               retailPrice: Number(form.retailPrice || 0),
               openingStock: Number(form.openingStock || 0),
               minStock: Number(form.minStock || 0),
@@ -202,8 +206,18 @@ export default function ProductsPage() {
 
           <div>
             <label className="font-medium">QTY</label>
-            <input type="number" min={0} step="0.001" value={form.openingStock} onChange={(e) => setForm({ ...form, openingStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+            <input type="number" min="0" step="0.001" value={form.openingStock} onChange={(e) => setForm({ ...form, openingStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
           </div>
+
+          {enableUnits && (
+            <div>
+              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
+              <select value={form.unitId} onChange={(e) => setForm({ ...form, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
+                <option value="">Select unit</option>
+                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="font-medium">Min Stock Alert</label>

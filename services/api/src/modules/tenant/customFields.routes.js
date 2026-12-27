@@ -51,4 +51,25 @@ router.delete(
   }),
 );
 
+router.get(
+  '/settings',
+  asyncHandler(async (req, res) => {
+    const row = await req.db.industrySetting.findFirst({ where: { firmId: null, key: 'formSettings' } });
+    res.json(row?.value || { enableUnits: false });
+  }),
+);
+
+router.put(
+  '/settings',
+  requireErpPerm('settings', 'edit'),
+  validate({ body: z.object({ enableUnits: z.boolean() }) }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.industrySetting.findFirst({ where: { firmId: null, key: 'formSettings' } });
+    const row = existing
+      ? await req.db.industrySetting.update({ where: { id: existing.id }, data: { value: req.body } })
+      : await req.db.industrySetting.create({ data: { firmId: null, key: 'formSettings', value: req.body } });
+    res.json(row.value);
+  }),
+);
+
 export default router;
