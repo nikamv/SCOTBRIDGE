@@ -230,12 +230,53 @@ router.patch(
   validate({ params: idParam, body: z.object({ status: z.enum(['ACTIVE', 'INACTIVE', 'BLOCKED', 'SUSPENDED']) }) }),
   asyncHandler(async (req, res) => {
     assertTenantAccess(req, req.params.id);
-    const t = await platform.tenant.update({ where: { id: req.params.id }, data: { status: req.body.status } }).catch((e) => {
-      if (e.code === 'P2025') throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
-      throw e;
-    });
+    const current = await platform.tenant.findUnique({ where: { id: req.params.id }, include: { database: true, domains: true } });
+    if (!current) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
+    const provisioned = current.database?.status === 'HEALTHY' && current.domains.some((d) => d.isPrimary);
+    if (!provisioned) {
+      throw new AppError(
+        409,
+        ERROR_CODES.CONFLICT,
+        'Provisioning is not complete (database/subdomain missing). Use "Retry Provisioning" before changing status.',
+      );
+    }
+    const t = await platform.tenant.update({ where: { id: req.params.id }, data: { status: req.body.status } });
     await audit(req, `tenant.status.${req.body.status.toLowerCase()}`, { entity: 'tenant', entityId: t.id, tenantId: t.id });
     res.json(t);
+  }),
+);
+
+// Retry a failed / interrupted provisioning. The customer only becomes ACTIVE
+// once database, migrations, owner, firm and subdomain are all verified.
+router.post(
+  '/:id/retry-provisioning',
+  create,
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    assertTenantAccess(req, req.params.id);
+    const tenant = await platform.tenant.findUnique({ where: { id: req.params.id } });
+    if (!tenant) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
+    const prov = await provisionTenant(tenant.id, { createInitialFirm: true });
+    let emailResult = { sent: false, skipped: true };
+    if (prov.ok && !prov.alreadyProvisioned && prov.generatedPassword) {
+      emailResult = await sendCustomerCredentialsEmail({
+        to: tenant.email,
+        ownerName: tenant.ownerName,
+        businessName: tenant.businessName,
+        loginUrl: tenantLoginUrl(prov.subdomain),
+        password: prov.generatedPassword,
+      });
+    }
+    await audit(req, 'provisioning.retry', {
+      entity: 'tenant',
+      entityId: tenant.id,
+      tenantId: tenant.id,
+      meta: { ok: prov.ok, error: prov.error, emailSent: emailResult.sent },
+    });
+    const safe = { ...prov };
+    // Only reveal the password to the admin if the email could not be delivered.
+    if (emailResult.sent) delete safe.generatedPassword;
+    res.status(prov.ok ? 200 : 422).json({ ...safe, email: emailResult });
   }),
 );
 

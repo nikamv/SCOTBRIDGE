@@ -20,7 +20,11 @@ export default function CustomerDetailPage() {
   const [ngPwInput, setNgPwInput] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const tenant = useQuery({ queryKey: ['sa-tenant', id], queryFn: () => api(`/tenants/${id}`) });
+  const tenant = useQuery({
+    queryKey: ['sa-tenant', id],
+    queryFn: () => api(`/tenants/${id}`),
+    refetchInterval: (q) => (q.state.data?.jobs?.some((j) => j.status === 'RUNNING') ? 3000 : false),
+  });
   const firms = useQuery({ queryKey: ['sa-tenant-firms', id], queryFn: () => api(`/tenants/${id}/firms`), enabled: tab === 'firms' });
   const logins = useQuery({ queryKey: ['sa-tenant-logins', id], queryFn: () => api(`/tenants/${id}/login-history`), enabled: tab === 'activity' });
   const activity = useQuery({ queryKey: ['sa-tenant-activity', id], queryFn: () => api(`/tenants/${id}/activity`), enabled: tab === 'activity' });
@@ -80,8 +84,12 @@ export default function CustomerDetailPage() {
   });
 
   const retryProvMut = useMutation({
-    mutationFn: () => api(`/provisioning/${id}/retry`, { method: 'POST' }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-tenant', id] }); push('Provisioning retried'); },
+    mutationFn: () => api(`/tenants/${id}/retry-provisioning`, { method: 'POST' }),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['sa-tenant', id] });
+      if (r?.generatedPassword) setTempPw(r.generatedPassword);
+      push(r?.email?.sent ? 'Provisioning completed — credentials emailed to owner' : 'Provisioning completed');
+    },
     onError: (e) => push(e.message, 'error'),
   });
 
@@ -107,6 +115,9 @@ export default function CustomerDetailPage() {
   const t = tenant.data;
   const lim = limitsForm || t.limits || {};
   const featIds = selectedFeatures || t.features?.map((f) => f.featureId) || [];
+  const jobRunning = t.jobs?.some((j) => j.status === 'RUNNING');
+  const provisioningIncomplete =
+    ['PROVISIONING', 'PROVISIONING_FAILED'].includes(t.status) || !t.database || t.database.status !== 'HEALTHY' || !t.domains?.length;
 
   return (
     <div className="space-y-6">
@@ -164,8 +175,14 @@ export default function CustomerDetailPage() {
                 ))}
               </select>
             </div>
+            {provisioningIncomplete && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+                Provisioning is not complete — database, subdomain or owner account is missing. The customer cannot log in
+                until provisioning succeeds. Click <b>Retry Provisioning</b>; a new password will be emailed to the owner.
+              </div>
+            )}
             <div className="pt-3 flex flex-wrap gap-2 border-t">
-              {['ACTIVE', 'INACTIVE', 'SUSPENDED', 'BLOCKED'].map((s) => (
+              {!provisioningIncomplete && ['ACTIVE', 'INACTIVE', 'SUSPENDED', 'BLOCKED'].map((s) => (
                 <button
                   key={s}
                   disabled={t.status === s}
@@ -175,9 +192,13 @@ export default function CustomerDetailPage() {
                   Set {s}
                 </button>
               ))}
-              {t.status === 'PROVISIONING_FAILED' && (
-                <button onClick={() => retryProvMut.mutate()} className="rounded bg-blue-600 px-2.5 py-1 text-xs text-white">
-                  Retry Provisioning
+              {provisioningIncomplete && (
+                <button
+                  onClick={() => retryProvMut.mutate()}
+                  disabled={retryProvMut.isPending || jobRunning}
+                  className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                >
+                  {retryProvMut.isPending || jobRunning ? 'Provisioning…' : 'Retry Provisioning'}
                 </button>
               )}
             </div>

@@ -56,7 +56,8 @@ export default function CustomersPage() {
       qc.invalidateQueries({ queryKey: ['sa-tenants'] });
       setCreateOpen(false);
       setCreatedResult(res);
-      push(res.provisioning.ok ? 'Customer created and database provisioned' : 'Customer created; provisioning failed');
+      if (res.provisioning.ok) push('Customer created and database provisioned');
+      else push(`Customer created but provisioning failed: ${res.provisioning.error || 'unknown error'}. Open the customer and click Retry Provisioning.`, 'error');
     },
     onError: (e) => push(e.message, 'error'),
   });

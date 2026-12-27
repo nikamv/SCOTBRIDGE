@@ -21,6 +21,48 @@ function sanitizeSubdomain(s) {
   return s.toLowerCase().replace(/[^a-z0-9_]/g, '_');
 }
 
+const STALE_JOB_MS = 10 * 60 * 1000;
+
+/** Recover the subdomain requested at creation time from earlier job logs. */
+function rememberedSubdomain(jobs) {
+  for (const j of jobs) {
+    for (const entry of Array.isArray(j.log) ? j.log : []) {
+      if (entry?.step === 'init' && entry.detail?.subdomain) return entry.detail.subdomain;
+      if (entry?.step === 'create-database' && typeof entry.detail === 'string' && entry.detail.startsWith('scotbridge_tenant_')) {
+        return entry.detail.slice('scotbridge_tenant_'.length).replace(/_/g, '-');
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Called at API startup: any job still RUNNING was interrupted by a restart/crash.
+ * Mark it FAILED and make sure the tenant is not left ACTIVE without a healthy database.
+ */
+export async function recoverInterruptedProvisioning() {
+  const stuck = await platform.provisioningJob.findMany({ where: { status: 'RUNNING' } });
+  for (const j of stuck) {
+    await platform.provisioningJob.update({
+      where: { id: j.id },
+      data: { status: 'FAILED', error: `Interrupted at step "${j.step}" (API restarted). Use Retry Provisioning.` },
+    });
+  }
+  const broken = await platform.tenant.findMany({
+    where: {
+      status: { in: ['ACTIVE', 'PROVISIONING', 'INACTIVE', 'SUSPENDED', 'BLOCKED'] },
+      database: { is: null }, // never received a database => provisioning never finished
+    },
+    select: { id: true },
+  });
+  if (broken.length) {
+    await platform.tenant.updateMany({ where: { id: { in: broken.map((b) => b.id) } }, data: { status: 'PROVISIONING_FAILED' } });
+  }
+  if (stuck.length || broken.length) {
+    logger.warn({ interruptedJobs: stuck.length, tenantsMarkedFailed: broken.length }, 'recovered interrupted provisioning');
+  }
+}
+
 export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, ownerMobile, ownerPassword, firmName }) {
   // Seed permissions
   const permRows = [];
@@ -88,7 +130,9 @@ export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, 
   const pw = ownerPassword || generatePassword();
   const owner = await tenantPrisma.user.upsert({
     where: { email: ownerEmail.toLowerCase() },
-    update: {},
+    // On a provisioning retry the owner may already exist from a partial run:
+    // reset the password so the newly emailed credentials always work.
+    update: { passwordHash: await hashPassword(pw), isActive: true },
     create: {
       email: ownerEmail.toLowerCase(),
       name: ownerName,
@@ -101,7 +145,9 @@ export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, 
 
   // Create initial firm, branch, warehouse if firmName provided
   let firm = null;
-  if (firmName) {
+  const existingFirm = firmName ? await tenantPrisma.firm.findFirst({ where: { name: firmName } }) : null;
+  if (existingFirm) firm = existingFirm; // idempotent on retry
+  if (firmName && !existingFirm) {
     firm = await tenantPrisma.firm.create({
       data: { name: firmName, email: ownerEmail.toLowerCase(), phone: ownerMobile || null },
     });
@@ -136,14 +182,31 @@ export async function provisionTenant(tenantId, { subdomain, ownerPassword, crea
   });
   if (!tenant) throw new Error('Tenant not found');
 
-  const sub = subdomain || tenant.domains.find((d) => d.isPrimary)?.host.split('.')[0] || sanitizeSubdomain(tenant.businessName);
+  if (tenant.status === 'ACTIVE' && tenant.database?.status === 'HEALTHY') {
+    return { ok: true, alreadyProvisioned: true, dbName: tenant.database.databaseName };
+  }
+
+  // Never run two provisioning jobs for the same tenant at once.
+  const prevJobs = await platform.provisioningJob.findMany({ where: { tenantId }, orderBy: { createdAt: 'asc' } });
+  const running = prevJobs.find((j) => j.status === 'RUNNING' && Date.now() - new Date(j.updatedAt).getTime() < STALE_JOB_MS);
+  if (running) return { ok: false, jobId: running.id, error: 'Provisioning is already running for this customer. Please wait.' };
+  for (const j of prevJobs.filter((x) => x.status === 'RUNNING')) {
+    await platform.provisioningJob.update({ where: { id: j.id }, data: { status: 'FAILED', error: 'Interrupted (stale job)' } });
+  }
+
+  const sub =
+    subdomain ||
+    tenant.domains.find((d) => d.isPrimary)?.host.split('.')[0] ||
+    rememberedSubdomain(prevJobs) ||
+    sanitizeSubdomain(tenant.businessName).replace(/_/g, '-');
   const dbName = tenant.database?.databaseName || `scotbridge_tenant_${sanitizeSubdomain(sub)}`.slice(0, 60);
 
+  await platform.tenant.update({ where: { id: tenantId }, data: { status: 'PROVISIONING' } });
+  const logs = [{ step: 'init', detail: { subdomain: sub, dbName }, at: new Date().toISOString() }];
   const job = await platform.provisioningJob.create({
-    data: { tenantId, status: 'RUNNING', step: 'init', attempts: 1, log: [] },
+    data: { tenantId, status: 'RUNNING', step: 'init', attempts: prevJobs.length + 1, log: logs },
   });
 
-  const logs = [];
   const logStep = async (step, detail) => {
     logs.push({ step, detail, at: new Date().toISOString() });
     await platform.provisioningJob.update({ where: { id: job.id }, data: { step, log: logs } });
@@ -245,7 +308,7 @@ export async function provisionTenant(tenantId, { subdomain, ownerPassword, crea
       data: { status: 'SUCCEEDED', step: 'completed', log: logs },
     });
 
-    return { ok: true, jobId: job.id, dbName, generatedPassword: seeded.generatedPassword };
+    return { ok: true, jobId: job.id, dbName, subdomain: sub, generatedPassword: seeded.generatedPassword };
   } catch (err) {
     logger.error({ err, tenantId, dbName }, 'tenant provisioning failed');
     await platform.tenant.update({ where: { id: tenantId }, data: { status: 'PROVISIONING_FAILED' } }).catch(() => {});
