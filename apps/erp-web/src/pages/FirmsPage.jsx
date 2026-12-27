@@ -406,11 +406,28 @@ export default function FirmsPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Default GST / Tax %</label>
-                <select value={form.defaultTaxRate} onChange={setField('defaultTaxRate')} className="w-full rounded border px-3 py-2">
-                  {GST_SLABS.map(([rate, label]) => (
-                    <option key={rate} value={rate}>{label}</option>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={form.defaultTaxRate}
+                  onFocus={(e) => e.target.select()}
+                  onChange={setField('defaultTaxRate')}
+                  className="w-full rounded border px-3 py-2"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {GST_SLABS.map(([rate]) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, defaultTaxRate: rate }))}
+                      className={`rounded border px-2 py-0.5 text-[11px] ${Number(form.defaultTaxRate) === rate ? 'bg-blue-600 text-white border-blue-600' : 'text-slate-400'}`}
+                    >
+                      {rate}%
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Financial Year Start</label>
