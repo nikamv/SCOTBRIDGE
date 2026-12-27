@@ -38,7 +38,7 @@ purchases.get(
         skip: p.skip,
         take: p.take,
         orderBy: { createdAt: 'desc' },
-        include: { supplier: { select: { id: true, name: true, mobile: true, gstin: true, address: true } }, items: { include: { product: { select: { name: true, sku: true, hsn: true } } } }, payments: true },
+        include: { supplier: { select: { id: true, name: true, mobile: true, gstin: true, address: true } }, items: { include: { product: { select: { name: true, sku: true, hsn: true, unit: { select: { symbol: true } } } } } }, payments: true },
       }),
       req.db.purchase.count({ where }),
     ]);
@@ -211,7 +211,7 @@ purchases.post(
           items: { create: resolvedItems },
           payments: { create: req.body.payments },
         },
-        include: { items: { include: { product: { select: { name: true, sku: true, hsn: true } } } }, payments: true, supplier: true },
+        include: { items: { include: { product: { select: { name: true, sku: true, hsn: true, unit: { select: { symbol: true } } } } } }, payments: true, supplier: true },
       });
       if (req.body.customData) {
         await tx.industrySetting.create({

@@ -53,11 +53,18 @@ function cellValue(key, item, idx) {
     case 'itemName': return item.product?.name || item.name || item.productId || 'Item';
     case 'sku': return item.product?.sku || item.sku || '—';
     case 'hsn': return item.product?.hsn || item.hsn || '—';
-    case 'qty': return Number(item.quantity ?? 0);
+    case 'qty': {
+      const q = Number(item.quantity ?? 0);
+      const u = item.product?.unit?.symbol || item.unit || '';
+      return u ? `${q} ${u}` : q;
+    }
     case 'rate': return inr(item.price ?? 0);
     case 'discount': return inr(item.discount ?? 0);
     case 'taxRate': return `${Number(item.taxRate ?? 0)}%`;
-    case 'taxAmount': return inr(item.taxAmount ?? 0);
+    case 'taxAmount': {
+      const amt = item.taxAmount ?? (Number(item.price ?? 0) * Number(item.quantity ?? 0) * Number(item.taxRate ?? 0)) / 100;
+      return inr(amt);
+    }
     case 'total': return inr(item.total ?? 0);
     default: return '—';
   }
