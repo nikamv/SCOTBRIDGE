@@ -157,6 +157,164 @@ firms.put(
   }),
 );
 
+// Cascade-delete a firm and all business data belonging to it.
+firms.delete(
+  '/:id',
+  requireErpPerm('firms', 'delete'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    const firmId = req.params.id;
+    assertFirmAccess(req, firmId);
+    const existing = await req.db.firm.findUnique({ where: { id: firmId } });
+    if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Firm not found');
+
+    await req.db.$transaction(async (tx) => {
+      const [sales, returns, quotes, pos, purchases, preturns, adjs, xfers, counts, prods, branches, vouchers, prescs, jItems, serials, emps, custs] =
+        await Promise.all([
+          tx.sale.findMany({ where: { firmId }, select: { id: true } }),
+          tx.salesReturn.findMany({ where: { firmId }, select: { id: true } }),
+          tx.quotation.findMany({ where: { firmId }, select: { id: true } }),
+          tx.purchaseOrder.findMany({ where: { firmId }, select: { id: true } }),
+          tx.purchase.findMany({ where: { firmId }, select: { id: true } }),
+          tx.purchaseReturn.findMany({ where: { firmId }, select: { id: true } }),
+          tx.stockAdjustment.findMany({ where: { firmId }, select: { id: true } }),
+          tx.stockTransfer.findMany({ where: { firmId }, select: { id: true } }),
+          tx.stockCountSession.findMany({ where: { firmId }, select: { id: true } }),
+          tx.product.findMany({ where: { firmId }, select: { id: true } }),
+          tx.branch.findMany({ where: { firmId }, select: { id: true } }),
+          tx.voucher.findMany({ where: { firmId }, select: { id: true } }),
+          tx.prescription.findMany({ where: { firmId }, select: { id: true } }),
+          tx.jewelleryItem.findMany({ where: { firmId }, select: { id: true } }),
+          tx.serialNumber.findMany({ where: { firmId }, select: { id: true } }),
+          tx.employee.findMany({ where: { firmId }, select: { id: true } }),
+          tx.customer.findMany({ where: { firmId }, select: { id: true } }),
+        ]);
+
+      const ids = (arr) => arr.map((x) => x.id);
+      const saleIds = ids(sales);
+      const retIds = ids(returns);
+      const quoteIds = ids(quotes);
+      const poIds = ids(pos);
+      const purchIds = ids(purchases);
+      const pretIds = ids(preturns);
+      const adjIds = ids(adjs);
+      const xferIds = ids(xfers);
+      const countIds = ids(counts);
+      const prodIds = ids(prods);
+      const branchIds = ids(branches);
+      const voucherIds = ids(vouchers);
+      const prescIds = ids(prescs);
+      const jItemIds = ids(jItems);
+      const serialIds = ids(serials);
+      const empIds = ids(emps);
+      const custIds = ids(custs);
+
+      // Sales & returns
+      if (saleIds.length) {
+        await tx.saleItem.deleteMany({ where: { saleId: { in: saleIds } } });
+        await tx.saleTax.deleteMany({ where: { saleId: { in: saleIds } } });
+        await tx.salePayment.deleteMany({ where: { saleId: { in: saleIds } } });
+      }
+      if (retIds.length) await tx.salesReturnItem.deleteMany({ where: { salesReturnId: { in: retIds } } });
+      if (quoteIds.length) await tx.quotationItem.deleteMany({ where: { quotationId: { in: quoteIds } } });
+      await tx.creditNote.deleteMany({ where: { firmId } });
+      await tx.salesReturn.deleteMany({ where: { firmId } });
+      await tx.quotation.deleteMany({ where: { firmId } });
+      await tx.sale.deleteMany({ where: { firmId } });
+
+      // Purchases & returns
+      if (poIds.length) await tx.purchaseOrderItem.deleteMany({ where: { purchaseOrderId: { in: poIds } } });
+      if (purchIds.length) {
+        await tx.purchaseItem.deleteMany({ where: { purchaseId: { in: purchIds } } });
+        await tx.purchasePayment.deleteMany({ where: { purchaseId: { in: purchIds } } });
+      }
+      if (pretIds.length) await tx.purchaseReturnItem.deleteMany({ where: { purchaseReturnId: { in: pretIds } } });
+      await tx.debitNote.deleteMany({ where: { firmId } });
+      await tx.purchaseReturn.deleteMany({ where: { firmId } });
+      await tx.purchaseOrder.deleteMany({ where: { firmId } });
+      await tx.purchase.deleteMany({ where: { firmId } });
+
+      // Inventory & tally
+      if (adjIds.length) await tx.stockAdjustmentItem.deleteMany({ where: { adjustmentId: { in: adjIds } } });
+      if (xferIds.length) await tx.stockTransferItem.deleteMany({ where: { transferId: { in: xferIds } } });
+      if (countIds.length) await tx.stockCountItem.deleteMany({ where: { sessionId: { in: countIds } } });
+      await tx.stockAdjustment.deleteMany({ where: { firmId } });
+      await tx.stockTransfer.deleteMany({ where: { firmId } });
+      await tx.stockCountSession.deleteMany({ where: { firmId } });
+      await tx.stockMovement.deleteMany({ where: { firmId } });
+      await tx.stockBalance.deleteMany({ where: { firmId } });
+      await tx.productBatch.deleteMany({ where: { firmId } });
+
+      // Industry-specific
+      if (prescIds.length) await tx.prescriptionItem.deleteMany({ where: { prescriptionId: { in: prescIds } } });
+      await tx.prescription.deleteMany({ where: { firmId } });
+      await tx.medicineBatch.deleteMany({ where: { firmId } });
+      await tx.groceryBatch.deleteMany({ where: { firmId } });
+      if (jItemIds.length) await tx.stoneDetail.deleteMany({ where: { jewelleryItemId: { in: jItemIds } } });
+      await tx.jewelleryItem.deleteMany({ where: { firmId } });
+      await tx.jobWork.deleteMany({ where: { firmId } });
+      await tx.oldGoldExchange.deleteMany({ where: { firmId } });
+      await tx.cuttingTransaction.deleteMany({ where: { firmId } });
+      if (serialIds.length) await tx.warrantyRecord.deleteMany({ where: { serialNumberId: { in: serialIds } } });
+      await tx.serviceRecord.deleteMany({ where: { firmId } });
+      await tx.serialNumber.deleteMany({ where: { firmId } });
+
+      // Products & catalog
+      if (prodIds.length) {
+        await tx.productVariant.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.productPrice.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.productTaxRate.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.productImage.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.apparelVariant.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.footwearVariant.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.dimensionDetail.deleteMany({ where: { productId: { in: prodIds } } });
+        await tx.medicineExpiryAlert.deleteMany({ where: { productId: { in: prodIds } } });
+      }
+      await tx.product.deleteMany({ where: { firmId } });
+      await tx.category.deleteMany({ where: { firmId } });
+      await tx.brand.deleteMany({ where: { firmId } });
+
+      // Customers & suppliers
+      if (custIds.length) await tx.loyaltyTransaction.deleteMany({ where: { customerId: { in: custIds } } });
+      await tx.customer.deleteMany({ where: { firmId } });
+      await tx.supplier.deleteMany({ where: { firmId } });
+      await tx.customerGroup.deleteMany({ where: { firmId } });
+      await tx.priceList.deleteMany({ where: { firmId } });
+      await tx.discountRule.deleteMany({ where: { firmId } });
+
+      // Accounting & HR
+      if (voucherIds.length) await tx.voucherEntry.deleteMany({ where: { voucherId: { in: voucherIds } } });
+      await tx.voucher.deleteMany({ where: { firmId } });
+      await tx.ledger.deleteMany({ where: { firmId } });
+      await tx.expense.deleteMany({ where: { firmId } });
+      await tx.expenseCategory.deleteMany({ where: { firmId } });
+      await tx.cashAccount.deleteMany({ where: { firmId } });
+      await tx.bankAccount.deleteMany({ where: { firmId } });
+      await tx.paymentTransaction.deleteMany({ where: { firmId } });
+      await tx.financialYear.deleteMany({ where: { firmId } });
+      if (empIds.length) await tx.attendance.deleteMany({ where: { employeeId: { in: empIds } } });
+      await tx.employee.deleteMany({ where: { firmId } });
+
+      // Config, sequences, templates, org
+      await tx.invoiceTemplate.deleteMany({ where: { firmId } });
+      await tx.documentTemplate.deleteMany({ where: { firmId } });
+      await tx.numberSequence.deleteMany({ where: { firmId } });
+      await tx.documentSequence.deleteMany({ where: { firmId } });
+      await tx.industrySetting.deleteMany({ where: { firmId } });
+      await tx.activityLog.deleteMany({ where: { firmId } });
+      await tx.userRole.deleteMany({ where: { firmId } });
+      if (branchIds.length) await tx.userBranch.deleteMany({ where: { branchId: { in: branchIds } } });
+      await tx.warehouse.deleteMany({ where: { firmId } });
+      await tx.branch.deleteMany({ where: { firmId } });
+      await tx.userFirm.deleteMany({ where: { firmId } });
+      await tx.firm.delete({ where: { id: firmId } });
+    });
+
+    await logErpActivity(req, 'firm.delete', 'firm', firmId, null);
+    res.json({ ok: true });
+  }),
+);
+
 // ------------------------------------------------------------------- branches
 export const branches = Router();
 
