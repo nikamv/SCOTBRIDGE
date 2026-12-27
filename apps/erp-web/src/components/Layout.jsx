@@ -5,10 +5,10 @@ import { useErpAuth } from '../context/AuthContext.jsx';
 const NAV = [
   { to: '/', label: 'Dashboard', pkg: 'dashboard' },
   { to: '/pos', label: 'POS & Sales', mod: 'sales', pkg: 'sales' },
+  { to: '/products', label: 'Products', mod: 'products', pkg: 'products' },
+  { to: '/inventory', label: 'Stock & Inventory', mod: 'inventory', pkg: 'inventory' },
   { to: '/purchases', label: 'Purchases', mod: 'purchases', pkg: 'purchases' },
-  { to: '/products', label: 'Products & Catalog', mod: 'products', pkg: 'products' },
   { to: '/categories-brands', label: 'Categories & Brands', mod: 'products', pkg: 'products' },
-  { to: '/inventory', label: 'Inventory & Stock Tally', mod: 'inventory', pkg: 'inventory' },
   { to: '/customers', label: 'Customers', mod: 'customers', pkg: 'customers' },
   { to: '/suppliers', label: 'Suppliers', mod: 'suppliers', pkg: 'customers' },
   { to: '/accounting', label: 'Accounting & Expenses', mod: 'accounts', pkg: 'accounts' },
