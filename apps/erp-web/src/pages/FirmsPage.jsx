@@ -389,10 +389,6 @@ export default function FirmsPage() {
                   {MONTHS.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
                 </select>
               </div>
-              <label className="sm:col-span-2 flex items-center gap-2 pt-1 text-xs text-slate-600">
-                <input type="checkbox" checked={form.isNonGst} onChange={(e) => setForm((p) => ({ ...p, isNonGst: e.target.checked }))} />
-                Non-GST Firm (Hide GSTIN &amp; tax columns on invoices)
-              </label>
             </div>
           )}
 
