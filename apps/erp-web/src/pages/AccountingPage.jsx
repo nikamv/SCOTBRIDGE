@@ -143,15 +143,17 @@ export default function AccountingPage() {
             <input
               type="date"
               value={customStart}
+              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* ignore */ } }}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="rounded-lg border px-2.5 py-1.5 text-xs"
+              className="cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs"
             />
             <label className="text-slate-500">To</label>
             <input
               type="date"
               value={customEnd}
+              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* ignore */ } }}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="rounded-lg border px-2.5 py-1.5 text-xs"
+              className="cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs"
             />
           </div>
         )}
