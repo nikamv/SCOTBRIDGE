@@ -195,7 +195,9 @@ export default function InvoiceDesignerPage() {
                 </select>
               </div>
               <div><label className="text-xs text-slate-500">Font Size (px)</label><input type="number" min={8} max={20} value={cfg.fontSize} onChange={(e) => setCfg({ ...cfg, fontSize: Number(e.target.value) })} className="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
-              <div><label className="text-xs text-slate-500">Header Color</label><input type="color" value={cfg.accentColor} onChange={(e) => setCfg({ ...cfg, accentColor: e.target.value })} className="mt-1 h-9 w-full rounded border p-1" /></div>
+              <div><label className="text-xs text-slate-500">Header / Accent Color</label><input type="color" value={cfg.accentColor || '#1e293b'} onChange={(e) => setCfg({ ...cfg, accentColor: e.target.value })} className="mt-1 h-9 w-full rounded border p-1" /></div>
+              <div><label className="text-xs text-slate-500">Background Color</label><input type="color" value={cfg.backgroundColor || '#ffffff'} onChange={(e) => setCfg({ ...cfg, backgroundColor: e.target.value })} className="mt-1 h-9 w-full rounded border p-1" /></div>
+              <div><label className="text-xs text-slate-500">Text Color</label><input type="color" value={cfg.textColor || '#0f172a'} onChange={(e) => setCfg({ ...cfg, textColor: e.target.value })} className="mt-1 h-9 w-full rounded border p-1" /></div>
             </div>
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />

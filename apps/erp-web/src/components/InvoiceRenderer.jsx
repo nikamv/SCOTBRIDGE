@@ -26,6 +26,8 @@ export const DEFAULT_TEMPLATE_CONFIG = {
   orientation: 'portrait',
   fontSize: 12,
   accentColor: '#1e293b',
+  backgroundColor: '#ffffff',
+  textColor: '#0f172a',
   margins: { top: 10, right: 10, bottom: 10, left: 10 },
   logoUrl: '',
   signatureUrl: '',
@@ -104,37 +106,37 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
     }
     if (b.type === 'FIRM_ADDRESS') {
       const parts = [firm?.address, firm?.settings?.city, firm?.settings?.state, firm?.settings?.pincode].filter(Boolean);
-      return <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>{parts.length ? parts.join(', ') : 'Shop Address, City, State'}</div>;
+      return <div key={b.id} className={`opacity-80 ${alignCls(b.align)}`}>{parts.length ? parts.join(', ') : 'Shop Address, City, State'}</div>;
     }
     if (b.type === 'FIRM_GST_PAN') {
       if (isNonGst || !cfg.showGstin) return null;
       return (
-        <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>
+        <div key={b.id} className={`opacity-80 ${alignCls(b.align)}`}>
           {firm?.gstin ? `GSTIN: ${firm.gstin}` : 'GSTIN: 27ABCDE1234F1Z5'} {firm?.pan ? `• PAN: ${firm.pan}` : ''}
         </div>
       );
     }
     if (b.type === 'FIRM_CONTACT') {
       return (
-        <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>
+        <div key={b.id} className={`opacity-80 ${alignCls(b.align)}`}>
           {firm?.phone || '+91 98765 43210'} {firm?.email ? `• ${firm.email}` : ''}
         </div>
       );
     }
     if (b.type === 'INVOICE_META') {
       return (
-        <div key={b.id} className={`border-t border-b border-slate-200 py-1.5 my-1 ${alignCls(b.align)}`}>
+        <div key={b.id} className={`border-t border-b border-slate-300 py-1.5 my-1 ${alignCls(b.align)}`}>
           <span className="font-semibold">No: {doc?.invoiceNo || 'INV-2026-00001'}</span>
-          <span className="mx-2 text-slate-400">|</span>
+          <span className="mx-2 opacity-50">|</span>
           <span>Date: {doc?.createdAt ? new Date(doc.createdAt).toLocaleDateString() : new Date().toLocaleDateString()}</span>
-          <span className="mx-2 text-slate-400">|</span>
+          <span className="mx-2 opacity-50">|</span>
           <span>Type: {doc?.type || 'RETAIL'}</span>
         </div>
       );
     }
     if (b.type === 'PARTY_DETAILS') {
       return (
-        <div key={b.id} className={`rounded bg-slate-50 px-2.5 py-1.5 my-1 ${alignCls(b.align)}`}>
+        <div key={b.id} className={`rounded px-2.5 py-1.5 my-1 ${alignCls(b.align)}`} style={{ backgroundColor: 'rgba(148, 163, 184, 0.14)' }}>
           <span className="font-semibold">{doc?.type === 'PURCHASE' ? 'Supplier:' : 'Bill To:'}</span> {doc?.customer?.name || 'Walk-in Customer'}
           {doc?.customer?.mobile ? ` (${doc.customer.mobile})` : ''}
         </div>
@@ -143,10 +145,15 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
     return null;
   };
 
+  const bgColor = cfg.backgroundColor || '#ffffff';
+  const txtColor = cfg.textColor || '#0f172a';
+
   return (
     <div
-      className={`mx-auto w-full bg-white text-slate-900 shadow-sm border border-slate-200 ${widthClass}`}
+      className={`sb-invoice-sheet mx-auto w-full shadow-sm border border-slate-300 ${widthClass}`}
       style={{
+        backgroundColor: bgColor,
+        color: txtColor,
         fontSize: `${cfg.fontSize}px`,
         padding: `${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm`,
       }}
@@ -195,12 +202,12 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
           Grand Total: {inr(doc?.total ?? 0)}
         </div>
         {cfg.showPaymentDetails && doc?.paid !== undefined && (
-          <div className="text-xs text-slate-600">Paid: {inr(doc.paid)}</div>
+          <div className="text-xs opacity-75">Paid: {inr(doc.paid)}</div>
         )}
       </div>
 
       {cfg.terms && (
-        <div className="mt-4 border-t border-slate-200 pt-2 text-xs text-slate-600">
+        <div className="mt-4 border-t border-slate-300 pt-2 text-xs opacity-75">
           <strong>Terms &amp; Conditions:</strong> {cfg.terms}
         </div>
       )}
@@ -220,7 +227,7 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
       )}
 
       {cfg.footerText && (
-        <div className="mt-4 text-center text-xs text-slate-500">{cfg.footerText}</div>
+        <div className="mt-4 text-center text-xs opacity-70">{cfg.footerText}</div>
       )}
     </div>
   );
