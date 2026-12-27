@@ -172,6 +172,7 @@ const productBody = z.object({
   minStock: z.coerce.number().min(0).default(0),
   trackBatch: z.boolean().default(false),
   industryData: z.any().optional(),
+  customValues: z.record(z.string(), z.any()).optional(),
   openingStock: z.coerce.number().min(0).optional(),
   warehouseId: z.string().uuid().optional(),
 });
@@ -186,12 +187,20 @@ products.post(
     const max = req.tenant.limits?.maxProducts ?? 1000;
     if (count >= max) throw new AppError(403, ERROR_CODES.FORBIDDEN, `Product limit (${max}) reached`);
 
-    const { openingStock, warehouseId, ...data } = req.body;
+    const { openingStock, warehouseId, customValues, ...data } = req.body;
     const prod = await req.db.$transaction(async (tx) => {
       const p = await tx.product.create({ data }).catch((e) => {
         if (e.code === 'P2002') throw new AppError(409, ERROR_CODES.CONFLICT, 'SKU already exists in this firm');
         throw e;
       });
+      if (customValues && typeof customValues === 'object') {
+        const entries = Object.entries(customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+        if (entries.length) {
+          await tx.customFieldValue.createMany({
+            data: entries.map(([customFieldId, value]) => ({ customFieldId, entityId: p.id, value: String(value) })),
+          });
+        }
+      }
       if (openingStock && openingStock > 0) {
         const wh = warehouseId
           ? await tx.warehouse.findUnique({ where: { id: warehouseId } })

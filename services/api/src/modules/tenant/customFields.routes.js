@@ -1,0 +1,54 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { asyncHandler, validate } from '../../lib/http.js';
+import { idParam } from '../../lib/schemas.js';
+import { requireErpPerm } from '../../middleware/tenantAuth.js';
+
+const router = Router();
+
+router.get(
+  '/',
+  validate({ query: z.object({ entity: z.enum(['PRODUCT', 'PURCHASE']).optional() }) }),
+  asyncHandler(async (req, res) => {
+    const rows = await req.db.customField.findMany({
+      where: req.query.entity ? { entity: req.query.entity } : {},
+      orderBy: { name: 'asc' },
+    });
+    res.json(rows);
+  }),
+);
+
+router.post(
+  '/',
+  requireErpPerm('settings', 'edit'),
+  validate({
+    body: z.object({
+      entity: z.enum(['PRODUCT', 'PURCHASE']),
+      name: z.string().trim().min(1).max(80),
+      type: z.enum(['TEXT', 'NUMBER', 'DATE', 'SELECT', 'BOOLEAN']),
+      options: z
+        .object({
+          choices: z.array(z.string().trim().min(1)).optional(),
+          required: z.boolean().optional(),
+          placeholder: z.string().max(120).optional(),
+        })
+        .optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const created = await req.db.customField.create({ data: req.body });
+    res.status(201).json(created);
+  }),
+);
+
+router.delete(
+  '/:id',
+  requireErpPerm('settings', 'edit'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    await req.db.customField.delete({ where: { id: req.params.id } });
+    res.json({ ok: true });
+  }),
+);
+
+export default router;

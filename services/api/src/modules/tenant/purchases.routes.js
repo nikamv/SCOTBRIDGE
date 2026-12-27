@@ -61,6 +61,7 @@ purchases.post(
         )
         .min(1),
       payments: z.array(z.object({ method: z.string().min(1), amount: z.coerce.number().positive() })).default([]),
+      customValues: z.record(z.string(), z.any()).optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
@@ -105,6 +106,14 @@ purchases.post(
         },
         include: { items: true, payments: true, supplier: true },
       });
+      if (req.body.customValues && typeof req.body.customValues === 'object') {
+        const entries = Object.entries(req.body.customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+        if (entries.length) {
+          await tx.customFieldValue.createMany({
+            data: entries.map(([customFieldId, value]) => ({ customFieldId, entityId: created.id, value: String(value) })),
+          });
+        }
+      }
       for (const it of items) {
         await tx.stockBalance.upsert({
           where: { warehouseId_productId: { warehouseId: wh.id, productId: it.productId } },

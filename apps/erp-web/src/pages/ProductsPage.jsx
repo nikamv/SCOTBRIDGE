@@ -4,6 +4,7 @@ import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
+import CustomFieldsSection from '../components/CustomFieldsSection.jsx';
 
 export default function ProductsPage() {
   const { firmId, firmScopeId, activeFirm } = useErpAuth();
@@ -13,12 +14,11 @@ export default function ProductsPage() {
   const [open, setOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState([]);
-  const [quickModal, setQuickModal] = useState(null);
-  const [quickName, setQuickName] = useState('');
   const [form, setForm] = useState({
     name: '', sku: '', barcode: '', categoryId: '', brandId: '', unitId: '',
     hsn: '', purchasePrice: 0, retailPrice: 0, wholesalePrice: 0, mrp: 0, taxRate: 0, minStock: 5, openingStock: 0,
   });
+  const [customValues, setCustomValues] = useState({});
 
   const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
   const products = useQuery({ queryKey: ['erp-products', firmScopeId, search], queryFn: () => erpApi(`/products?${fq}pageSize=50&search=${encodeURIComponent(search)}`), enabled: Boolean(firmId) });
@@ -31,18 +31,8 @@ export default function ProductsPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['erp-products'] });
       setOpen(false);
+      setCustomValues({});
       push('Product created');
-    },
-    onError: (e) => push(e.message, 'error'),
-  });
-
-  const createQuick = useMutation({
-    mutationFn: ({ type, name }) => erpApi(`/${type}`, { method: 'POST', body: { firmId, name } }),
-    onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: [vars.type === 'categories' ? 'erp-cats' : 'erp-brands'] });
-      setQuickModal(null);
-      setQuickName('');
-      push('Added');
     },
     onError: (e) => push(e.message, 'error'),
   });
@@ -146,6 +136,7 @@ export default function ProductsPage() {
               brandId: form.brandId || null,
               unitId: form.unitId || null,
               warehouseId: activeFirm?.warehouses?.[0]?.id,
+              customValues,
             });
           }}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm"
@@ -181,19 +172,10 @@ export default function ProductsPage() {
           <div><label className="font-medium">Wholesale Price</label><input type="number" step="0.01" value={form.wholesalePrice} onChange={(e) => setForm({ ...form, wholesalePrice: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Opening Stock</label><input type="number" step="0.001" value={form.openingStock} onChange={(e) => setForm({ ...form, openingStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Min Stock Alert</label><input type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
+          <CustomFieldsSection entity="PRODUCT" values={customValues} onChange={setCustomValues} />
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button>
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Save Product</button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal open={Boolean(quickModal)} onClose={() => setQuickModal(null)} title={`Add ${quickModal === 'categories' ? 'Category' : 'Brand'}`} maxWidth="max-w-sm">
-        <form onSubmit={(e) => { e.preventDefault(); createQuick.mutate({ type: quickModal, name: quickName }); }} className="space-y-3 text-sm">
-          <input required placeholder="Name" value={quickName} onChange={(e) => setQuickName(e.target.value)} className="w-full rounded border px-3 py-2" />
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setQuickModal(null)} className="rounded border px-4 py-2">Cancel</button>
-            <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Add</button>
           </div>
         </form>
       </Modal>

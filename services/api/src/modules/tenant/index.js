@@ -9,6 +9,7 @@ import { purchases } from './purchases.routes.js';
 import { accounts, expenses, erpReports } from './accounting.routes.js';
 import communicationRoutes from './communication.routes.js';
 import industryRoutes from './industry.routes.js';
+import customFieldsRoutes from './customFields.routes.js';
 
 const router = Router();
 
@@ -40,5 +41,6 @@ router.use('/expenses', expenses);
 router.use('/reports', erpReports);
 router.use('/communication', communicationRoutes);
 router.use('/industry', industryRoutes);
+router.use('/custom-fields', customFieldsRoutes);
 
 export default router;

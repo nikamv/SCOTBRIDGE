@@ -4,6 +4,7 @@ import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
+import CustomFieldsSection from '../components/CustomFieldsSection.jsx';
 
 export default function PurchasesPage() {
   const { firmId, firmScopeId, activeFirm } = useErpAuth();
@@ -11,6 +12,7 @@ export default function PurchasesPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ supplierId: '', billNo: '', productId: '', quantity: 1, price: 0, taxRate: 0, paid: 0 });
+  const [customValues, setCustomValues] = useState({});
 
   const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
   const purchases = useQuery({ queryKey: ['erp-purchases', firmScopeId], queryFn: () => erpApi(`/purchases?${fq}pageSize=50`), enabled: Boolean(firmId) });
@@ -19,7 +21,7 @@ export default function PurchasesPage() {
 
   const createMut = useMutation({
     mutationFn: (body) => erpApi('/purchases', { method: 'POST', body }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['erp-purchases'] }); setOpen(false); push('Purchase recorded & stock updated'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['erp-purchases'] }); setOpen(false); setCustomValues({}); push('Purchase recorded & stock updated'); },
     onError: (e) => push(e.message, 'error'),
   });
 
@@ -62,6 +64,7 @@ export default function PurchasesPage() {
               billNo: form.billNo,
               items: [{ productId: form.productId, quantity: Number(form.quantity), price: Number(form.price), taxRate: Number(form.taxRate) }],
               payments: Number(form.paid) > 0 ? [{ method: 'BANK', amount: Number(form.paid) }] : [],
+              customValues,
             });
           }}
           className="space-y-3 text-sm"
@@ -87,6 +90,7 @@ export default function PurchasesPage() {
             <div><label className="text-xs">Tax %</label><input type="number" step="0.01" value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: e.target.value })} className="mt-1 w-full rounded border px-2 py-1.5" /></div>
           </div>
           <div><label className="font-medium">Paid Amount</label><input type="number" step="0.01" value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
+          <CustomFieldsSection entity="PURCHASE" values={customValues} onChange={setCustomValues} />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button>
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">Save Purchase</button>
