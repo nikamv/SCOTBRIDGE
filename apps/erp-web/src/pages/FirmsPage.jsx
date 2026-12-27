@@ -37,11 +37,9 @@ export default function FirmsPage() {
   const { push } = useToast();
   const qc = useQueryClient();
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: '', gstin: '', phone: '', email: '', address: '', isNonGst: false });
-
+  const [formModalMode, setFormModalMode] = useState(null); // 'create' | 'edit'
   const [editFirm, setEditFirm] = useState(null);
-  const [editTab, setEditTab] = useState('basic');
+  const [formTab, setFormTab] = useState('basic');
   const [form, setForm] = useState(() => emptyForm(null));
 
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -77,8 +75,8 @@ export default function FirmsPage() {
     onSuccess: async (created) => {
       await invalidateAll();
       setFirmId(created.id);
-      setCreateOpen(false);
-      setCreateForm({ name: '', gstin: '', phone: '', email: '', address: '', isNonGst: false });
+      setFormModalMode(null);
+      setForm(emptyForm(null));
       push('Firm created');
     },
     onError: (e) => push(e.message, 'error'),
@@ -88,6 +86,7 @@ export default function FirmsPage() {
     mutationFn: (body) => erpApi(`/firms/${editFirm.id}`, { method: 'PUT', body }),
     onSuccess: async () => {
       await invalidateAll();
+      setFormModalMode(null);
       setEditFirm(null);
       push('Firm details updated');
     },
@@ -115,10 +114,18 @@ export default function FirmsPage() {
     onError: (e) => push(e.message, 'error'),
   });
 
+  const openCreate = () => {
+    setEditFirm(null);
+    setFormTab('basic');
+    setForm(emptyForm(null));
+    setFormModalMode('create');
+  };
+
   const openEdit = (f) => {
     setEditFirm(f);
-    setEditTab('basic');
+    setFormTab('basic');
     setForm(emptyForm(f));
+    setFormModalMode('edit');
   };
 
   const handleLogoUpload = (file) => {
@@ -132,10 +139,9 @@ export default function FirmsPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveFirm = (e) => {
     e.preventDefault();
-    if (!editFirm) return;
-    updateFirmMut.mutate({
+    const payload = {
       name: form.name.trim(),
       gstin: form.gstin.trim() || null,
       pan: form.pan.trim() || null,
@@ -145,7 +151,7 @@ export default function FirmsPage() {
       logoUrl: form.logoUrl || null,
       financialYearStart: Number(form.financialYearStart) || 4,
       settings: {
-        ...(editFirm.settings || {}),
+        ...(editFirm?.settings || {}),
         tagline: form.tagline.trim(),
         city: form.city.trim(),
         state: form.state.trim(),
@@ -158,7 +164,9 @@ export default function FirmsPage() {
         upiId: form.upiId.trim(),
         isNonGst: form.isNonGst,
       },
-    });
+    };
+    if (formModalMode === 'create') createFirmMut.mutate(payload);
+    else if (editFirm) updateFirmMut.mutate(payload);
   };
 
   const setField = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -174,7 +182,7 @@ export default function FirmsPage() {
               Firms: {firmCount} / {maxFirms}
             </span>
             <button
-              onClick={() => setCreateOpen(true)}
+              onClick={openCreate}
               disabled={!canCreateFirm}
               title={canCreateFirm ? 'Create a new firm' : `Firm limit (${maxFirms}) reached`}
               className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
@@ -267,7 +275,7 @@ export default function FirmsPage() {
                   <td colSpan={6} className="py-8 text-center text-slate-400">
                     No firms created yet.{' '}
                     {canCreateFirm && (
-                      <button type="button" onClick={() => setCreateOpen(true)} className="ml-1 font-semibold text-blue-500 underline">
+                      <button type="button" onClick={openCreate} className="ml-1 font-semibold text-blue-500 underline">
                         Click + Create Firm to get started
                       </button>
                     )}
@@ -312,78 +320,32 @@ export default function FirmsPage() {
         </div>
       )}
 
-      {/* Create Firm Modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create New Firm" maxWidth="max-w-md">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            createFirmMut.mutate({
-              name: createForm.name.trim(),
-              gstin: createForm.gstin.trim() || null,
-              phone: createForm.phone.trim() || null,
-              email: createForm.email.trim() || null,
-              address: createForm.address.trim() || null,
-              ...(createForm.isNonGst ? { settings: { isNonGst: true } } : {}),
-            });
-          }}
-          className="space-y-3 text-sm"
-        >
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Shop / Firm Name *</label>
-            <input required placeholder="e.g. ABC Medical Store" value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} className="w-full rounded border px-3 py-2" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">GSTIN</label>
-              <input placeholder="27ABCDE1234F1Z5" value={createForm.gstin} onChange={(e) => setCreateForm({ ...createForm, gstin: e.target.value })} className="w-full rounded border px-3 py-2 uppercase" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">Phone</label>
-              <input placeholder="+91 98765 43210" value={createForm.phone} onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })} className="w-full rounded border px-3 py-2" />
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Business Email</label>
-            <input type="email" placeholder="billing@shop.com" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} className="w-full rounded border px-3 py-2" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500">Shop Address</label>
-            <input placeholder="Shop No., Street, City" value={createForm.address} onChange={(e) => setCreateForm({ ...createForm, address: e.target.value })} className="w-full rounded border px-3 py-2" />
-          </div>
-          <label className="flex items-center gap-2 text-xs text-slate-600">
-            <input type="checkbox" checked={createForm.isNonGst} onChange={(e) => setCreateForm({ ...createForm, isNonGst: e.target.checked })} />
-            Non-GST Firm (No GSTIN / Tax-free invoices only)
-          </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setCreateOpen(false)} className="rounded border px-4 py-2">Cancel</button>
-            <button type="submit" disabled={createFirmMut.isPending} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
-              {createFirmMut.isPending ? 'Creating…' : 'Create Firm'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Edit Firm Modal (3 Simple Tabs) */}
-      <Modal open={Boolean(editFirm)} onClose={() => setEditFirm(null)} title={`Edit Firm — ${editFirm?.name || ''}`} maxWidth="max-w-2xl">
-        <form onSubmit={handleSaveEdit} className="space-y-4 text-sm">
+      {/* Create / Edit Firm Modal (Full Firm Information in 3 Clean Tabs) */}
+      <Modal
+        open={Boolean(formModalMode)}
+        onClose={() => { setFormModalMode(null); setEditFirm(null); }}
+        title={formModalMode === 'create' ? 'Create New Firm' : `Edit Firm — ${editFirm?.name || ''}`}
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSaveFirm} className="space-y-4 text-sm">
           <div className="flex gap-2 border-b text-xs">
             {[['basic', '1. Basic & Tax'], ['address', '2. Address & Logo'], ['bank', '3. Bank & UPI']].map(([k, l]) => (
               <button
                 key={k}
                 type="button"
-                onClick={() => setEditTab(k)}
-                className={`border-b-2 px-3 py-2 font-medium ${editTab === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}
+                onClick={() => setFormTab(k)}
+                className={`border-b-2 px-3 py-2 font-medium ${formTab === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}
               >
                 {l}
               </button>
             ))}
           </div>
 
-          {editTab === 'basic' && (
+          {formTab === 'basic' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Shop / Firm Name *</label>
-                <input required value={form.name} onChange={setField('name')} className="w-full rounded border px-3 py-2" />
+                <input required placeholder="e.g. ABC Medical Store" value={form.name} onChange={setField('name')} className="w-full rounded border px-3 py-2" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Tagline / Subtitle</label>
@@ -399,11 +361,11 @@ export default function FirmsPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Phone / Mobile</label>
-                <input value={form.phone} onChange={setField('phone')} className="w-full rounded border px-3 py-2" />
+                <input placeholder="+91 98765 43210" value={form.phone} onChange={setField('phone')} className="w-full rounded border px-3 py-2" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Business Email</label>
-                <input type="email" value={form.email} onChange={setField('email')} className="w-full rounded border px-3 py-2" />
+                <input type="email" placeholder="billing@shop.com" value={form.email} onChange={setField('email')} className="w-full rounded border px-3 py-2" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">License / Registration No.</label>
@@ -422,7 +384,7 @@ export default function FirmsPage() {
             </div>
           )}
 
-          {editTab === 'address' && (
+          {formTab === 'address' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-4 rounded-lg border p-3">
                 <div className="flex h-20 w-28 items-center justify-center rounded border border-dashed bg-slate-50 p-1">
@@ -444,25 +406,25 @@ export default function FirmsPage() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-3">
                   <label className="mb-1 block text-xs font-medium text-slate-500">Shop Address</label>
-                  <input value={form.address} onChange={setField('address')} className="w-full rounded border px-3 py-2" />
+                  <input placeholder="Shop No., Street, Landmark" value={form.address} onChange={setField('address')} className="w-full rounded border px-3 py-2" />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-500">City</label>
-                  <input value={form.city} onChange={setField('city')} className="w-full rounded border px-3 py-2" />
+                  <input placeholder="Pune" value={form.city} onChange={setField('city')} className="w-full rounded border px-3 py-2" />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-500">State</label>
-                  <input value={form.state} onChange={setField('state')} className="w-full rounded border px-3 py-2" />
+                  <input placeholder="Maharashtra" value={form.state} onChange={setField('state')} className="w-full rounded border px-3 py-2" />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-500">Pincode</label>
-                  <input value={form.pincode} onChange={setField('pincode')} className="w-full rounded border px-3 py-2" />
+                  <input placeholder="411001" value={form.pincode} onChange={setField('pincode')} className="w-full rounded border px-3 py-2" />
                 </div>
               </div>
             </div>
           )}
 
-          {editTab === 'bank' && (
+          {formTab === 'bank' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Bank Name</label>
@@ -470,11 +432,11 @@ export default function FirmsPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Account Number</label>
-                <input value={form.accountNo} onChange={setField('accountNo')} className="w-full rounded border px-3 py-2" />
+                <input placeholder="Account No." value={form.accountNo} onChange={setField('accountNo')} className="w-full rounded border px-3 py-2" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">IFSC Code</label>
-                <input value={form.ifsc} onChange={setField('ifsc')} className="w-full rounded border px-3 py-2 uppercase" />
+                <input placeholder="HDFC0001234" value={form.ifsc} onChange={setField('ifsc')} className="w-full rounded border px-3 py-2 uppercase" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">UPI ID</label>
@@ -488,9 +450,13 @@ export default function FirmsPage() {
           )}
 
           <div className="flex justify-end gap-2 border-t pt-3">
-            <button type="button" onClick={() => setEditFirm(null)} className="rounded border px-4 py-2">Cancel</button>
-            <button type="submit" disabled={updateFirmMut.isPending} className="rounded bg-blue-600 px-5 py-2 font-semibold text-white">
-              {updateFirmMut.isPending ? 'Saving…' : 'Save Changes'}
+            <button type="button" onClick={() => { setFormModalMode(null); setEditFirm(null); }} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" disabled={createFirmMut.isPending || updateFirmMut.isPending} className="rounded bg-blue-600 px-5 py-2 font-semibold text-white">
+              {createFirmMut.isPending || updateFirmMut.isPending
+                ? 'Saving…'
+                : formModalMode === 'create'
+                  ? 'Create Firm'
+                  : 'Save Changes'}
             </button>
           </div>
         </form>
