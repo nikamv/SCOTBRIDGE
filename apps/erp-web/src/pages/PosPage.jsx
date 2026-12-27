@@ -15,6 +15,8 @@ export default function PosPage() {
   const [search, setSearch] = useState('');
   const [scanCode, setScanCode] = useState('');
   const [customerId, setCustomerId] = useState('');
+  const [walkinName, setWalkinName] = useState('');
+  const [walkinMobile, setWalkinMobile] = useState('');
   const [warehouseId, setWarehouseId] = useState('');
   const [cart, setCart] = useState([]);
   const [heldBills, setHeldBills] = useState([]);
@@ -114,8 +116,13 @@ export default function PosPage() {
     onSuccess: (sale) => {
       qc.invalidateQueries({ queryKey: ['erp-sales'] });
       qc.invalidateQueries({ queryKey: ['erp-products-pos'] });
+      qc.invalidateQueries({ queryKey: ['erp-customers-pos'] });
+      qc.invalidateQueries({ queryKey: ['erp-customers'] });
       qc.invalidateQueries({ queryKey: ['erp-dash'] });
       setCart([]);
+      setCustomerId('');
+      setWalkinName('');
+      setWalkinMobile('');
       setDiscount(0);
       setPaidAmount('');
       setPreviewSale(sale);
@@ -134,6 +141,9 @@ export default function PosPage() {
       branchId: branchId || null,
       warehouseId: whId,
       customerId: customerId || null,
+      ...(!customerId && walkinName.trim()
+        ? { walkinCustomer: { name: walkinName.trim(), mobile: walkinMobile.trim() || null } }
+        : {}),
       type: 'POS',
       discount: Number(discount || 0),
       items: cart.map((c) => ({ productId: c.productId, quantity: Number(c.quantity), price: c.price, taxRate: c.taxRate })),
@@ -210,12 +220,28 @@ export default function PosPage() {
           <div className="grid grid-cols-2 gap-2">
             <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="rounded border px-2 py-1.5 text-xs">
               <option value="">Walk-in Customer</option>
-              {customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.name}{c.mobile ? ` (${c.mobile})` : ''}</option>)}
             </select>
             <select value={whId} onChange={(e) => setWarehouseId(e.target.value)} className="rounded border px-2 py-1.5 text-xs">
               {activeFirm?.warehouses?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </div>
+          {!customerId && (
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                placeholder="Walk-in Name (auto-saves)"
+                value={walkinName}
+                onChange={(e) => setWalkinName(e.target.value)}
+                className="rounded border px-2 py-1.5 text-xs"
+              />
+              <input
+                placeholder="Mobile Number"
+                value={walkinMobile}
+                onChange={(e) => setWalkinMobile(e.target.value)}
+                className="rounded border px-2 py-1.5 text-xs"
+              />
+            </div>
+          )}
 
           <div className="divide-y max-h-60 overflow-y-auto">
             {cart.length === 0 && <div className="py-6 text-center text-xs text-slate-500">Click products or scan barcode to add</div>}
