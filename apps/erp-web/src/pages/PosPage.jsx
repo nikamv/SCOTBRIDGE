@@ -47,12 +47,17 @@ export default function PosPage() {
     templates.data?.find((t) => t.docType === docType)?.config;
 
   const addToCart = (p) => {
+    const avail = Number(p.totalStock ?? 0);
+    const inCart = Number(cart.find((x) => x.productId === p.id)?.quantity ?? 0);
+    if (avail <= 0) return push(`"${p.name}" is out of stock (0 available)`, 'error');
+    if (inCart + 1 > avail) return push(`Only ${avail}${p.unit?.symbol ? ` ${p.unit.symbol}` : ''} of "${p.name}" available in stock`, 'error');
+
     const unitPrice = priceMode === 'WHOLESALE' ? Number(p.wholesalePrice || p.retailPrice) : Number(p.retailPrice);
     setCart((prev) => {
       const idx = prev.findIndex((x) => x.productId === p.id);
       if (idx >= 0) {
         const next = [...prev];
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+        next[idx] = { ...next[idx], quantity: Number(next[idx].quantity) + 1 };
         return next;
       }
       return [
@@ -173,13 +178,23 @@ export default function PosPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {products.data?.items.map((p) => (
-              <button key={p.id} onClick={() => addToCart(p)} className="rounded-xl border bg-white p-3 text-left transition hover:border-blue-500">
-                <div className="truncate font-semibold text-sm">{p.name}</div>
-                <div className="text-xs text-slate-500">{p.sku} • Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''}</div>
-                <div className="mt-2 font-bold text-blue-600 text-sm">{inr(priceMode === 'WHOLESALE' ? p.wholesalePrice || p.retailPrice : p.retailPrice)}{p.unit?.symbol ? ` / ${p.unit.symbol}` : ''}</div>
-              </button>
-            ))}
+            {products.data?.items.map((p) => {
+              const outOfStock = Number(p.totalStock ?? 0) <= 0;
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => addToCart(p)}
+                  className={`rounded-xl border bg-white p-3 text-left transition ${outOfStock ? 'opacity-60 border-red-500/40' : 'hover:border-blue-500'}`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="truncate font-semibold text-sm">{p.name}</div>
+                    {outOfStock && <span className="shrink-0 rounded bg-red-600/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">Out of Stock</span>}
+                  </div>
+                  <div className="text-xs text-slate-500">{p.sku} • Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''}</div>
+                  <div className="mt-2 font-bold text-blue-600 text-sm">{inr(priceMode === 'WHOLESALE' ? p.wholesalePrice || p.retailPrice : p.retailPrice)}{p.unit?.symbol ? ` / ${p.unit.symbol}` : ''}</div>
+                </button>
+              );
+            })}
           </div>
         </div>
 

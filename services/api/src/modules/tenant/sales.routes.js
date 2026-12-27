@@ -176,10 +176,28 @@ sales.post(
 
       if (deductsStock) {
         for (const it of computedItems) {
-          await tx.stockBalance.upsert({
+          const bal = await tx.stockBalance.findUnique({
             where: { warehouseId_productId: { warehouseId: wh.id, productId: it.productId } },
-            update: { quantity: { decrement: it.quantity } },
-            create: { firmId: req.body.firmId, branchId: wh.branchId, warehouseId: wh.id, productId: it.productId, quantity: -it.quantity },
+            include: { product: { select: { name: true, unit: { select: { symbol: true } } } } },
+          });
+          const available = Number(bal?.quantity ?? 0);
+          if (available < Number(it.quantity)) {
+            const prod =
+              bal?.product ||
+              (await tx.product.findUnique({
+                where: { id: it.productId },
+                select: { name: true, unit: { select: { symbol: true } } },
+              }));
+            const u = prod?.unit?.symbol ? ` ${prod.unit.symbol}` : '';
+            throw new AppError(
+              400,
+              ERROR_CODES.VALIDATION,
+              `Insufficient stock for "${prod?.name || 'Product'}": available ${available}${u}, requested ${it.quantity}${u}`,
+            );
+          }
+          await tx.stockBalance.update({
+            where: { warehouseId_productId: { warehouseId: wh.id, productId: it.productId } },
+            data: { quantity: { decrement: it.quantity } },
           });
           await tx.stockMovement.create({
             data: {
