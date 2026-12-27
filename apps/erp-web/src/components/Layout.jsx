@@ -4,7 +4,8 @@ import { useErpAuth } from '../context/AuthContext.jsx';
 
 const NAV = [
   { to: '/', label: 'Dashboard', pkg: 'dashboard' },
-  { to: '/pos', label: 'POS & Sales', mod: 'sales', pkg: 'sales' },
+  { to: '/pos', label: 'POS', mod: 'sales', pkg: 'sales' },
+  { to: '/sales', label: 'Sales', mod: 'sales', pkg: 'sales' },
   { to: '/products', label: 'Products', mod: 'products', pkg: 'products' },
   { to: '/inventory', label: 'Stock & Inventory', mod: 'inventory', pkg: 'inventory' },
   { to: '/purchases', label: 'Purchases', mod: 'purchases', pkg: 'purchases' },

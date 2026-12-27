@@ -5,7 +5,8 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
-import PosSalesPage from './pages/PosSalesPage.jsx';
+import PosPage from './pages/PosPage.jsx';
+import SalesPage from './pages/SalesPage.jsx';
 import PurchasesPage from './pages/PurchasesPage.jsx';
 import ProductsPage from './pages/ProductsPage.jsx';
 import CategoriesBrandsPage from './pages/CategoriesBrandsPage.jsx';
@@ -36,7 +37,8 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route element={<Protected><Layout /></Protected>}>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/pos" element={<PosSalesPage />} />
+              <Route path="/pos" element={<PosPage />} />
+              <Route path="/sales" element={<SalesPage />} />
               <Route path="/purchases" element={<PurchasesPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/categories-brands" element={<CategoriesBrandsPage />} />
