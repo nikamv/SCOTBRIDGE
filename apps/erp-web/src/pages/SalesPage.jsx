@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Card, Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
+import { DynamicFieldInput, renderDynamicCell, useDynamicForms } from '../components/DynamicFormEngine.jsx';
 
 const SALE_TYPES = ['ALL', 'RETAIL', 'WHOLESALE', 'POS', 'ESTIMATE', 'QUOTATION'];
+const CORE_SALE_KEYS = new Set(['type', 'customerId', 'items', 'discount', 'paid']);
 
 export default function SalesPage() {
   const { firmId, firmScopeId, activeFirm, branchId, tenant, isNonGst } = useErpAuth();
@@ -18,13 +21,12 @@ export default function SalesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [previewSale, setPreviewSale] = useState(null);
 
-  const [saleType, setSaleType] = useState('RETAIL');
-  const [customerId, setCustomerId] = useState('');
+  const [values, setValues] = useState({ type: 'RETAIL' });
   const [warehouseId, setWarehouseId] = useState('');
-  const [discount, setDiscount] = useState(0);
   const [payMethod, setPayMethod] = useState('CASH');
-  const [paidAmount, setPaidAmount] = useState('');
   const [items, setItems] = useState([{ productId: '', quantity: 1, price: 0, taxRate: 0 }]);
+
+  const { forms, activeForm, setActiveFormId } = useDynamicForms('SALE');
 
   const whId = warehouseId || activeFirm?.warehouses?.[0]?.id || '';
   const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
@@ -63,7 +65,7 @@ export default function SalesPage() {
 
   const subtotal = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
   const tax = isNonGst ? 0 : items.reduce((s, it) => s + (Number(it.price || 0) * Number(it.quantity || 0) * Number(it.taxRate || 0)) / 100, 0);
-  const grandTotal = Math.max(0, Math.round(subtotal + tax - Number(discount || 0)));
+  const grandTotal = Math.max(0, Math.round(subtotal + tax - Number(values.discount || 0)));
 
   const createSaleMut = useMutation({
     mutationFn: (body) => erpApi('/sales', { method: 'POST', body }),
@@ -71,9 +73,8 @@ export default function SalesPage() {
       qc.invalidateQueries({ queryKey: ['erp-sales'] });
       qc.invalidateQueries({ queryKey: ['erp-dash'] });
       setCreateOpen(false);
+      setValues({ type: 'RETAIL' });
       setItems([{ productId: '', quantity: 1, price: 0, taxRate: 0 }]);
-      setDiscount(0);
-      setPaidAmount('');
       setPreviewSale(sale);
       push(`Invoice ${sale.invoiceNo} created`);
     },
@@ -101,7 +102,7 @@ export default function SalesPage() {
   const handleProductPick = (idx, productId) => {
     const p = prodList.find((x) => x.id === productId);
     if (!p) return updateLine(idx, { productId });
-    const rate = saleType === 'WHOLESALE' ? Number(p.wholesalePrice || p.retailPrice) : Number(p.retailPrice);
+    const rate = values.type === 'WHOLESALE' ? Number(p.wholesalePrice || p.retailPrice) : Number(p.retailPrice);
     const taxRate = isNonGst ? 0 : Number(p.taxRate || activeFirm?.settings?.defaultTaxRate || 0);
     updateLine(idx, { productId, price: rate, taxRate });
   };
@@ -111,14 +112,20 @@ export default function SalesPage() {
     const validItems = items.filter((it) => it.productId && Number(it.quantity) > 0);
     if (!validItems.length) return push('Select at least one product', 'error');
     if (!whId) return push('No warehouse configured for this firm', 'error');
-    const paid = paidAmount === '' ? grandTotal : Number(paidAmount);
+    const paid = values.paid === undefined || values.paid === '' ? grandTotal : Number(values.paid);
+
+    const custom = {};
+    for (const [k, v] of Object.entries(values)) {
+      if (!CORE_SALE_KEYS.has(k) && v !== '' && v !== null && v !== undefined) custom[k] = v;
+    }
+
     createSaleMut.mutate({
       firmId,
       branchId: branchId || null,
       warehouseId: whId,
-      customerId: customerId || null,
-      type: saleType,
-      discount: Number(discount || 0),
+      customerId: values.customerId || null,
+      type: values.type || 'RETAIL',
+      discount: Number(values.discount || 0),
       items: validItems.map((it) => ({
         productId: it.productId,
         quantity: Number(it.quantity),
@@ -126,6 +133,7 @@ export default function SalesPage() {
         taxRate: isNonGst ? 0 : Number(it.taxRate || 0),
       })),
       payments: paid > 0 ? [{ method: payMethod, amount: paid }] : [],
+      customData: { formId: activeForm?.id, formName: activeForm?.name, values: custom },
     });
   };
 
@@ -134,15 +142,21 @@ export default function SalesPage() {
   const totalPaid = confirmedSales.reduce((s, x) => s + Number(x.paid || 0), 0);
   const totalDue = Math.max(0, totalAmount - totalPaid);
 
+  const tableFields = (activeForm?.fields || []).filter((f) => f.showInTable !== false && f.type !== 'LINE_ITEMS');
+  const formFields = activeForm?.fields || [];
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Sales & Invoices"
         subtitle="Create Retail & Wholesale invoices, Estimates, Quotations and manage sales history"
         action={
-          <button onClick={() => setCreateOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-            + New Sale / Invoice
-          </button>
+          <div className="flex gap-2">
+            <Link to="/forms" className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Customize Forms</Link>
+            <button onClick={() => { setValues({ type: 'RETAIL' }); setCreateOpen(true); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+              + New Sale / Invoice
+            </button>
+          </div>
         }
       />
 
@@ -165,12 +179,19 @@ export default function SalesPage() {
             </button>
           ))}
         </div>
-        <input
-          placeholder="Search invoice #..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-60 rounded-lg border bg-white px-3 py-1.5 text-xs"
-        />
+        <div className="flex items-center gap-2">
+          {forms.length > 1 && (
+            <select value={activeForm?.id || ''} onChange={(e) => setActiveFormId(e.target.value)} className="rounded border px-2.5 py-1.5 text-xs font-medium">
+              {forms.map((f) => <option key={f.id} value={f.id}>{f.name}{f.isDefault ? ' (Default)' : ''}</option>)}
+            </select>
+          )}
+          <input
+            placeholder="Search invoice #..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-60 rounded-lg border bg-white px-3 py-1.5 text-xs"
+          />
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border bg-white">
@@ -178,11 +199,9 @@ export default function SalesPage() {
           <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">Invoice</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Customer</th>
+              {tableFields.map((f) => <th key={f.key} className="px-4 py-3">{f.label}</th>)}
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Total</th>
-              <th className="px-4 py-3">Paid</th>
               <th className="px-4 py-3">Due</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Actions</th>
@@ -194,11 +213,11 @@ export default function SalesPage() {
               return (
                 <tr key={s.id}>
                   <td className="px-4 py-3 font-mono text-xs font-semibold">{s.invoiceNo}</td>
-                  <td className="px-4 py-3 text-xs">{s.type}</td>
-                  <td className="px-4 py-3">{s.customer?.name || 'Walk-in'}</td>
+                  {tableFields.map((f) => (
+                    <td key={f.key} className="px-4 py-3">{renderDynamicCell(f, s)}</td>
+                  ))}
                   <td className="px-4 py-3 text-xs text-slate-500">{new Date(s.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3 font-medium">{inr(s.total)}</td>
-                  <td className="px-4 py-3">{inr(s.paid)}</td>
                   <td className="px-4 py-3 text-xs">{due > 0 ? <span className="text-amber-500 font-medium">{inr(due)}</span> : '—'}</td>
                   <td className="px-4 py-3"><StatusBadge status={s.status} /></td>
                   <td className="px-4 py-3 text-right space-x-2">
@@ -212,7 +231,7 @@ export default function SalesPage() {
             })}
             {!saleList.length && (
               <tr>
-                <td colSpan={9} className="px-4 py-8 text-center text-xs text-slate-400">
+                <td colSpan={tableFields.length + 6} className="px-4 py-8 text-center text-xs text-slate-400">
                   No sales found. Click <strong>+ New Sale / Invoice</strong> to create one.
                 </td>
               </tr>
@@ -224,97 +243,63 @@ export default function SalesPage() {
       {/* New Sale / Invoice Modal */}
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Sale / Invoice" maxWidth="max-w-3xl">
         <form onSubmit={handleCreateSubmit} className="space-y-4 text-sm">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">Invoice Type</label>
-              <select value={saleType} onChange={(e) => setSaleType(e.target.value)} className="w-full rounded border px-3 py-2">
-                <option value="RETAIL">Retail Invoice</option>
-                <option value="WHOLESALE">Wholesale Invoice</option>
-                <option value="ESTIMATE">Estimate</option>
-                <option value="QUOTATION">Quotation</option>
+          {forms.length > 1 && (
+            <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
+              <span className="font-medium text-slate-500">Sales Form:</span>
+              <select value={activeForm?.id || ''} onChange={(e) => { setActiveFormId(e.target.value); setValues({ type: 'RETAIL' }); }} className="rounded border px-2.5 py-1 font-medium">
+                {forms.map((f) => <option key={f.id} value={f.id}>{f.name}{f.isDefault ? ' (Default)' : ''}</option>)}
               </select>
             </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {formFields.map((f) => {
+              if (f.type === 'LINE_ITEMS') {
+                return (
+                  <div key={f.key} className="sm:col-span-2 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                      <span>{f.label}</span>
+                      <button type="button" onClick={() => setItems((p) => [...p, { productId: '', quantity: 1, price: 0, taxRate: 0 }])} className="rounded border px-2 py-1 text-xs">
+                        + Add Item
+                      </button>
+                    </div>
+                    {items.map((it, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
+                        <select required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)} className="col-span-7 rounded border px-2 py-1.5">
+                          <option value="">Select Product</option>
+                          {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
+                        </select>
+                        <input type="number" min="0.001" step="0.001" placeholder="Qty" value={it.quantity} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-1.5" />
+                        <input type="number" min={0} step="0.01" placeholder="Rate" value={it.price} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-2 rounded border px-2 py-1.5" />
+                        <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-red-500 disabled:opacity-30">✕</button>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }
+              return (
+                <div key={f.key}>
+                  <DynamicFieldInput
+                    field={f}
+                    value={values[f.key]}
+                    onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))}
+                    customers={customers.data?.items || []}
+                  />
+                </div>
+              );
+            })}
+
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">Customer</label>
-              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full rounded border px-3 py-2">
-                <option value="">Walk-in Customer</option>
-                {customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">Warehouse</label>
-              <select value={whId} onChange={(e) => setWarehouseId(e.target.value)} className="w-full rounded border px-3 py-2">
+              <label className="font-medium text-xs block">Warehouse</label>
+              <select value={whId} onChange={(e) => setWarehouseId(e.target.value)} className="mt-1 w-full rounded border px-3 py-2 text-sm">
                 {activeFirm?.warehouses?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
               </select>
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Line Items</span>
-              <button
-                type="button"
-                onClick={() => setItems((p) => [...p, { productId: '', quantity: 1, price: 0, taxRate: 0 }])}
-                className="rounded border px-2 py-1 text-xs"
-              >
-                + Add Item
-              </button>
-            </div>
-            {items.map((it, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
-                <select
-                  required
-                  value={it.productId}
-                  onChange={(e) => handleProductPick(idx, e.target.value)}
-                  className="col-span-7 rounded border px-2 py-1.5"
-                >
-                  <option value="">Select Product</option>
-                  {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
-                </select>
-                <input
-                  type="number"
-                  min="0.001"
-                  step="0.001"
-                  placeholder="Qty"
-                  value={it.quantity}
-                  onChange={(e) => updateLine(idx, { quantity: e.target.value })}
-                  className="col-span-2 rounded border px-2 py-1.5"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  placeholder="Rate"
-                  value={it.price}
-                  onChange={(e) => updateLine(idx, { price: e.target.value })}
-                  className="col-span-2 rounded border px-2 py-1.5"
-                />
-                <button
-                  type="button"
-                  disabled={items.length === 1}
-                  onClick={() => setItems((p) => p.filter((_, i) => i !== idx))}
-                  className="col-span-1 text-red-500 disabled:opacity-30"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 border-t pt-3 sm:grid-cols-3 text-xs">
             <div>
-              <label className="mb-1 block text-slate-500">Discount</label>
-              <input type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-full rounded border px-3 py-1.5" />
-            </div>
-            <div>
-              <label className="mb-1 block text-slate-500">Payment Method</label>
-              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="w-full rounded border px-3 py-1.5">
+              <label className="font-medium text-xs block">Payment Method (Grand Total: {inr(grandTotal)})</label>
+              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="mt-1 w-full rounded border px-3 py-2 text-sm">
                 <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option><option value="BANK">Bank</option>
               </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-slate-500">Paid Amount (Grand Total: {inr(grandTotal)})</label>
-              <input type="number" min={0} placeholder={String(grandTotal)} value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="w-full rounded border px-3 py-1.5" />
             </div>
           </div>
 

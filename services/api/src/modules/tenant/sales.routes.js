@@ -61,6 +61,10 @@ sales.get(
       }),
       req.db.sale.count({ where }),
     ]);
+    const metaRows = items.length
+      ? await req.db.industrySetting.findMany({ where: { key: { in: items.map((s) => `meta_SALE_${s.id}`) } } })
+      : [];
+    const metaMap = new Map(metaRows.map((m) => [m.key, m.value]));
     res.json(
       paged(
         items.map((s) => ({
@@ -71,6 +75,7 @@ sales.get(
           roundOff: Number(s.roundOff),
           total: Number(s.total),
           paid: Number(s.paid),
+          customData: metaMap.get(`meta_SALE_${s.id}`) || null,
         })),
         total,
         p,
@@ -101,6 +106,7 @@ const saleBody = z.object({
   payments: z
     .array(z.object({ method: z.string().min(1), amount: z.coerce.number().positive(), reference: z.string().optional() }))
     .default([]),
+  customData: z.any().optional(),
 });
 
 sales.post(
@@ -189,6 +195,11 @@ sales.post(
             },
           });
         }
+      }
+      if (req.body.customData) {
+        await tx.industrySetting.create({
+          data: { firmId: req.body.firmId, key: `meta_SALE_${created.id}`, value: req.body.customData },
+        });
       }
       return created;
     });

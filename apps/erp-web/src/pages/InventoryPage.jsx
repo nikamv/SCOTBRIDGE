@@ -4,6 +4,7 @@ import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
+import { renderDynamicCell, useDynamicForms } from '../components/DynamicFormEngine.jsx';
 
 export default function InventoryPage() {
   const { firmId, firmScopeId, activeFirm } = useErpAuth();
@@ -22,7 +23,10 @@ export default function InventoryPage() {
   const tallies = useQuery({ queryKey: ['erp-tallies', firmScopeId], queryFn: () => erpApi(`/stock-tally${fq}`), enabled: Boolean(firmId) && tab === 'tally' });
   const products = useQuery({ queryKey: ['erp-products-inv', firmScopeId], queryFn: () => erpApi(`/products?${firmScopeId ? `firmId=${firmScopeId}&` : ''}pageSize=100`), enabled: Boolean(firmId) });
 
+  const prodMap = new Map((products.data?.items || []).map((p) => [p.id, p]));
   const prodName = new Map((products.data?.items || []).map((p) => [p.id, `${p.name} (${p.sku})`]));
+  const { activeForm: productForm } = useDynamicForms('PRODUCT');
+  const stockCols = (productForm?.fields || []).filter((f) => f.showInTable !== false && !['name', 'openingStock', 'imageUrl'].includes(f.key) && f.type !== 'IMAGE');
 
   const adjustMut = useMutation({
     mutationFn: () => erpApi('/inventory/adjust', {
@@ -90,18 +94,29 @@ export default function InventoryPage() {
         <div className="overflow-x-auto rounded-xl border bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-              <tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">SKU</th><th className="px-4 py-3">Warehouse</th><th className="px-4 py-3">Quantity</th><th className="px-4 py-3">Value</th></tr>
+              <tr>
+                <th className="px-4 py-3">Product</th>
+                {stockCols.map((f) => <th key={f.key} className="px-4 py-3">{f.label}</th>)}
+                <th className="px-4 py-3">Warehouse</th>
+                <th className="px-4 py-3">Quantity</th>
+                <th className="px-4 py-3">Value</th>
+              </tr>
             </thead>
             <tbody className="divide-y">
-              {balances.data?.map((b) => (
-                <tr key={b.id}>
-                  <td className="px-4 py-3 font-medium">{b.productName}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{b.sku}</td>
-                  <td className="px-4 py-3">{b.warehouse}</td>
-                  <td className="px-4 py-3 font-semibold">{b.quantity}</td>
-                  <td className="px-4 py-3">{inr(b.value)}</td>
-                </tr>
-              ))}
+              {balances.data?.map((b) => {
+                const fullProd = prodMap.get(b.productId);
+                return (
+                  <tr key={b.id}>
+                    <td className="px-4 py-3 font-medium">{b.productName}</td>
+                    {stockCols.map((f) => (
+                      <td key={f.key} className="px-4 py-3">{fullProd ? renderDynamicCell(f, fullProd) : '—'}</td>
+                    ))}
+                    <td className="px-4 py-3">{b.warehouse}</td>
+                    <td className="px-4 py-3 font-semibold">{b.quantity} {fullProd?.unit?.symbol || ''}</td>
+                    <td className="px-4 py-3">{inr(b.value)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

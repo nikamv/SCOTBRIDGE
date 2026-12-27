@@ -42,9 +42,20 @@ purchases.get(
       }),
       req.db.purchase.count({ where }),
     ]);
+    const metaRows = items.length
+      ? await req.db.industrySetting.findMany({ where: { key: { in: items.map((x) => `meta_PURCHASE_${x.id}`) } } })
+      : [];
+    const metaMap = new Map(metaRows.map((m) => [m.key, m.value]));
     res.json(
       paged(
-        items.map((x) => ({ ...x, subtotal: Number(x.subtotal), tax: Number(x.tax), total: Number(x.total), paid: Number(x.paid) })),
+        items.map((x) => ({
+          ...x,
+          subtotal: Number(x.subtotal),
+          tax: Number(x.tax),
+          total: Number(x.total),
+          paid: Number(x.paid),
+          customData: metaMap.get(`meta_PURCHASE_${x.id}`) || null,
+        })),
         total,
         p,
       ),
@@ -83,6 +94,7 @@ purchases.post(
         .min(1),
       payments: z.array(z.object({ method: z.string().min(1), amount: z.coerce.number().positive() })).default([]),
       customValues: z.record(z.string(), z.any()).optional(),
+      customData: z.any().optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
@@ -201,6 +213,11 @@ purchases.post(
         },
         include: { items: { include: { product: { select: { name: true, sku: true, hsn: true } } } }, payments: true, supplier: true },
       });
+      if (req.body.customData) {
+        await tx.industrySetting.create({
+          data: { firmId: req.body.firmId, key: `meta_PURCHASE_${created.id}`, value: req.body.customData },
+        });
+      }
       if (req.body.customValues && typeof req.body.customValues === 'object') {
         const entries = Object.entries(req.body.customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);
         if (entries.length) {

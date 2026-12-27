@@ -19,6 +19,7 @@ import CommunicationPage from './pages/CommunicationPage.jsx';
 import FirmsPage from './pages/FirmsPage.jsx';
 import StaffPage from './pages/StaffPage.jsx';
 import InvoiceDesignerPage from './pages/InvoiceDesignerPage.jsx';
+import FormBuilderPage from './pages/FormBuilderPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 
 function Protected({ children }) {
@@ -52,6 +53,7 @@ export default function App() {
               <Route path="/firms" element={<FirmsPage />} />
               <Route path="/staff" element={<StaffPage />} />
               <Route path="/invoice-designer" element={<InvoiceDesignerPage />} />
+              <Route path="/forms" element={<FormBuilderPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Routes>

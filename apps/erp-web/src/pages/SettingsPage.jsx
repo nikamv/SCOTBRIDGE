@@ -109,7 +109,12 @@ export default function SettingsPage() {
       <PageHeader
         title="ERP Settings"
         subtitle="Customize Product & Purchase forms, appearance theme and account security"
-        action={<Link to="/invoice-designer" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Open Invoice Designer →</Link>}
+        action={
+          <div className="flex gap-2">
+            <Link to="/forms" className="rounded-lg border px-4 py-2 text-xs font-semibold">Open Form Builder →</Link>
+            <Link to="/invoice-designer" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Open Invoice Designer →</Link>
+          </div>
+        }
       />
 
       {/* Form Customization */}

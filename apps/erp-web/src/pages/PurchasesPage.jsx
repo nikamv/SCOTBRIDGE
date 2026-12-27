@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
-import CustomFieldsSection from '../components/CustomFieldsSection.jsx';
 import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
+import { DynamicFieldInput, renderDynamicCell, useDynamicForms } from '../components/DynamicFormEngine.jsx';
 
 const emptyLine = () => ({ productId: '', quantity: 1, price: 0 });
 const emptyQuickProd = () => ({ name: '', categoryName: '', brandName: '', unitId: '', retailPrice: 0, minStock: 5 });
+const CORE_PURCHASE_KEYS = new Set(['supplierId', 'billNo', 'items', 'paid']);
 
 export default function PurchasesPage() {
   const { firmId, firmScopeId, activeFirm, tenant, isNonGst } = useErpAuth();
@@ -20,13 +22,11 @@ export default function PurchasesPage() {
   const [quickProd, setQuickProd] = useState(emptyQuickProd);
   const [previewPurchase, setPreviewPurchase] = useState(null);
 
-  const [supplierId, setSupplierId] = useState('');
-  const [billNo, setBillNo] = useState('');
+  const [values, setValues] = useState({});
   const [items, setItems] = useState([emptyLine]);
   const [payMethod, setPayMethod] = useState('BANK');
-  const [paid, setPaid] = useState(0);
-  const [customValues, setCustomValues] = useState({});
 
+  const { forms, activeForm, setActiveFormId } = useDynamicForms('PURCHASE');
   const firmTaxRate = isNonGst ? 0 : Number(activeFirm?.settings?.defaultTaxRate || 0);
   const fq = firmScopeId ? `firmId=${firmScopeId}&` : '';
 
@@ -35,9 +35,7 @@ export default function PurchasesPage() {
   const products = useQuery({ queryKey: ['erp-products-min', firmScopeId], queryFn: () => erpApi(`/products?${fq}pageSize=100`), enabled: Boolean(firmId) });
   const cats = useQuery({ queryKey: ['erp-cats', firmScopeId], queryFn: () => erpApi(`/categories${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
   const brands = useQuery({ queryKey: ['erp-brands', firmScopeId], queryFn: () => erpApi(`/brands${firmScopeId ? `?firmId=${firmScopeId}` : ''}`), enabled: Boolean(firmId) });
-  const formSettings = useQuery({ queryKey: ['erp-form-settings'], queryFn: () => erpApi('/custom-fields/settings') });
-  const enableUnits = Boolean(formSettings.data?.enableUnits);
-  const units = useQuery({ queryKey: ['erp-units'], queryFn: () => erpApi('/units'), enabled: enableUnits });
+  const units = useQuery({ queryKey: ['erp-units'], queryFn: () => erpApi('/units') });
 
   const hasCustomDesigner = !tenant?.enabledModules?.length || tenant.enabledModules.includes('invoice_templates');
   const templates = useQuery({
@@ -51,7 +49,6 @@ export default function PurchasesPage() {
     templates.data?.find((t) => t.docType === 'PURCHASE')?.config;
 
   const prodList = products.data?.items || [];
-
   const subtotal = items.reduce((s, it) => s + Number(it.quantity || 0) * Number(it.price || 0), 0);
   const taxAmt = (subtotal * firmTaxRate) / 100;
   const billTotal = Number((subtotal + taxAmt).toFixed(2));
@@ -89,11 +86,8 @@ export default function PurchasesPage() {
       qc.invalidateQueries({ queryKey: ['erp-mov'] });
       qc.invalidateQueries({ queryKey: ['erp-dash'] });
       setOpen(false);
-      setSupplierId('');
-      setBillNo('');
+      setValues({});
       setItems([emptyLine()]);
-      setPaid(0);
-      setCustomValues({});
       setPreviewPurchase(created);
       push(`Purchase ${created.billNo} recorded & stock updated`);
     },
@@ -119,44 +113,73 @@ export default function PurchasesPage() {
     if (!whId) return push('No warehouse configured for this firm', 'error');
     const validItems = items.filter((it) => it.productId && Number(it.quantity) > 0);
     if (!validItems.length) return push('Select at least one product', 'error');
-    if (Number(paid) > billTotal) return push('Paid amount cannot exceed bill total', 'error');
+    const paid = Number(values.paid || 0);
+    if (paid > billTotal) return push('Paid amount cannot exceed bill total', 'error');
+
+    const custom = {};
+    for (const [k, v] of Object.entries(values)) {
+      if (!CORE_PURCHASE_KEYS.has(k) && v !== '' && v !== null && v !== undefined) custom[k] = v;
+    }
 
     createMut.mutate({
       firmId,
       warehouseId: whId,
-      supplierId,
-      billNo: billNo.trim() || undefined,
+      supplierId: values.supplierId,
+      billNo: values.billNo ? String(values.billNo).trim() : undefined,
       items: validItems.map((it) => ({
         productId: it.productId,
         quantity: Number(it.quantity),
         price: Number(it.price),
         taxRate: firmTaxRate,
       })),
-      payments: Number(paid) > 0 ? [{ method: payMethod, amount: Number(paid) }] : [],
-      customValues,
+      payments: paid > 0 ? [{ method: payMethod, amount: paid }] : [],
+      customData: { formId: activeForm?.id, formName: activeForm?.name, values: custom },
     });
   };
+
+  const tableFields = (activeForm?.fields || []).filter((f) => f.showInTable !== false && f.type !== 'LINE_ITEMS');
+  const formFields = activeForm?.fields || [];
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Purchases"
         subtitle="Record supplier purchase bills and update warehouse stock"
-        action={<button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Record Purchase</button>}
+        action={
+          <div className="flex gap-2">
+            <Link to="/forms" className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Customize Forms</Link>
+            <button onClick={() => { setValues({}); setOpen(true); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Record Purchase</button>
+          </div>
+        }
       />
+
+      {forms.length > 1 && (
+        <div className="flex items-center justify-end gap-2 text-xs">
+          <span className="text-slate-500">Form View:</span>
+          <select value={activeForm?.id || ''} onChange={(e) => setActiveFormId(e.target.value)} className="rounded border px-2.5 py-1.5 font-medium">
+            {forms.map((f) => <option key={f.id} value={f.id}>{f.name}{f.isDefault ? ' (Default)' : ''}</option>)}
+          </select>
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-            <tr><th className="px-4 py-3">Bill No</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Paid</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Actions</th></tr>
+            <tr>
+              {tableFields.map((f) => <th key={f.key} className="px-4 py-3">{f.label}</th>)}
+              <th className="px-4 py-3">Total</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Date</th>
+              <th className="px-4 py-3 text-right">Actions</th>
+            </tr>
           </thead>
           <tbody className="divide-y">
             {purchases.data?.items.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-3 font-mono text-xs font-semibold">{p.billNo}</td>
-                <td className="px-4 py-3">{p.supplier?.name}</td>
+                {tableFields.map((f) => (
+                  <td key={f.key} className="px-4 py-3">{renderDynamicCell(f, p)}</td>
+                ))}
                 <td className="px-4 py-3 font-medium">{inr(p.total)}</td>
-                <td className="px-4 py-3">{inr(p.paid)}</td>
                 <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
                 <td className="px-4 py-3 text-xs text-slate-500">{new Date(p.createdAt).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
@@ -167,7 +190,7 @@ export default function PurchasesPage() {
               </tr>
             ))}
             {!purchases.data?.items.length && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-xs text-slate-400">No purchase bills yet.</td></tr>
+              <tr><td colSpan={tableFields.length + 4} className="px-4 py-6 text-center text-xs text-slate-400">No purchase bills yet.</td></tr>
             )}
           </tbody>
         </table>
@@ -176,104 +199,67 @@ export default function PurchasesPage() {
       {/* Record Purchase Bill Modal */}
       <Modal open={open} onClose={() => setOpen(false)} title="Record Purchase Bill" maxWidth="max-w-2xl">
         <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="font-medium">Supplier *</label>
-              <select required value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="mt-1 w-full rounded border px-3 py-2">
-                <option value="">Select supplier</option>
-                {suppliers.data?.items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="font-medium">Bill / Invoice No <span className="text-xs text-slate-400">(auto if blank)</span></label>
-              <input placeholder="Auto (PUR-2026-27-00001)" value={billNo} onChange={(e) => setBillNo(e.target.value)} className="mt-1 w-full rounded border px-3 py-2 font-mono" />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500">
-              <span>Purchase Items</span>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setQuickProdOpen(true)} className="rounded border px-2.5 py-1 text-xs font-medium">
-                  + Quick Add Product
-                </button>
-                <button type="button" onClick={() => setItems((p) => [...p, emptyLine()])} className="rounded border px-2.5 py-1 text-xs font-medium">
-                  + Add Row
-                </button>
-              </div>
-            </div>
-
-            {items.map((it, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
-                <select
-                  required
-                  value={it.productId}
-                  onChange={(e) => handleProductPick(idx, e.target.value)}
-                  className="col-span-6 rounded border px-2.5 py-2"
-                >
-                  <option value="">Select product</option>
-                  {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
-                </select>
-                <input
-                  type="number"
-                  min="0.001"
-                  step="0.001"
-                  required
-                  placeholder="Qty"
-                  value={it.quantity}
-                  onChange={(e) => updateLine(idx, { quantity: e.target.value })}
-                  className="col-span-2 rounded border px-2 py-2"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  required
-                  placeholder="Rate"
-                  value={it.price}
-                  onChange={(e) => updateLine(idx, { price: e.target.value })}
-                  className="col-span-3 rounded border px-2 py-2"
-                />
-                <button
-                  type="button"
-                  disabled={items.length === 1}
-                  onClick={() => setItems((p) => p.filter((_, i) => i !== idx))}
-                  className="col-span-1 text-red-500 disabled:opacity-30"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
-            <span>Bill Total {firmTaxRate > 0 ? `(incl. ${firmTaxRate}% GST)` : ''}</span>
-            <span className="font-bold text-sm">{inr(billTotal)}</span>
-          </div>
-
-          {enableUnits && (
-            <div>
-              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
-              <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
-                <option value="">Select unit</option>
-                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+          {forms.length > 1 && (
+            <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
+              <span className="font-medium text-slate-500">Purchase Form:</span>
+              <select value={activeForm?.id || ''} onChange={(e) => { setActiveFormId(e.target.value); setValues({}); }} className="rounded border px-2.5 py-1 font-medium">
+                {forms.map((f) => <option key={f.id} value={f.id}>{f.name}{f.isDefault ? ' (Default)' : ''}</option>)}
               </select>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {formFields.map((f) => {
+              if (f.type === 'LINE_ITEMS') {
+                return (
+                  <div key={f.key} className="sm:col-span-2 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500">
+                      <span>{f.label}</span>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setQuickProdOpen(true)} className="rounded border px-2.5 py-1 text-xs font-medium">+ Quick Add Product</button>
+                        <button type="button" onClick={() => setItems((p) => [...p, emptyLine()])} className="rounded border px-2.5 py-1 text-xs font-medium">+ Add Row</button>
+                      </div>
+                    </div>
+                    {items.map((it, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
+                        <select required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)} className="col-span-6 rounded border px-2.5 py-2">
+                          <option value="">Select product</option>
+                          {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
+                        </select>
+                        <input type="number" min="0.001" step="0.001" required placeholder="Qty" value={it.quantity} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-2" />
+                        <input type="number" min={0} step="0.01" required placeholder="Rate" value={it.price} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-3 rounded border px-2 py-2" />
+                        <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-red-500 disabled:opacity-30">✕</button>
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
+                      <span>Bill Total {firmTaxRate > 0 ? `(incl. ${firmTaxRate}% GST)` : ''}</span>
+                      <span className="font-bold text-sm">{inr(billTotal)}</span>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div key={f.key}>
+                  <DynamicFieldInput
+                    field={f}
+                    value={values[f.key]}
+                    onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))}
+                    categories={cats.data || []}
+                    brands={brands.data || []}
+                    units={units.data || []}
+                    suppliers={suppliers.data?.items || []}
+                  />
+                </div>
+              );
+            })}
+
             <div>
-              <label className="font-medium">Payment Method</label>
-              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="mt-1 w-full rounded border px-3 py-2">
+              <label className="font-medium text-xs block">Payment Method</label>
+              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="mt-1 w-full rounded border px-3 py-2 text-sm">
                 <option value="BANK">Bank</option><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option>
               </select>
             </div>
-            <div>
-              <label className="font-medium">Paid Amount</label>
-              <input type="number" min={0} max={billTotal} step="0.01" value={paid} onChange={(e) => setPaid(e.target.value)} className="mt-1 w-full rounded border px-3 py-2" />
-            </div>
           </div>
-
-          <CustomFieldsSection entity="PURCHASE" values={customValues} onChange={setCustomValues} />
 
           <div className="flex justify-end gap-2 border-t pt-3">
             <button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button>
@@ -284,7 +270,7 @@ export default function PurchasesPage() {
         </form>
       </Modal>
 
-      {/* Quick Add Product Modal (separate from Purchase Bill) */}
+      {/* Quick Add Product Modal */}
       <Modal open={quickProdOpen} onClose={() => setQuickProdOpen(false)} title="Quick Add Product" maxWidth="max-w-md">
         <form
           onSubmit={(e) => {
@@ -305,15 +291,6 @@ export default function PurchasesPage() {
             <label className="font-medium">Product Name *</label>
             <input required placeholder="e.g. Sunflower Oil 1L" value={quickProd.name} onChange={(e) => setQuickProd({ ...quickProd, name: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
           </div>
-          {enableUnits && (
-            <div>
-              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
-              <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
-                <option value="">Select unit</option>
-                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
-              </select>
-            </div>
-          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-medium">Category *</label>
@@ -326,15 +303,13 @@ export default function PurchasesPage() {
               <datalist id="qp-brand-list">{brands.data?.map((b) => <option key={b.id} value={b.name} />)}</datalist>
             </div>
           </div>
-          {enableUnits && (
-            <div>
-              <label className="font-medium">Unit (KG, PCS, LTR...)</label>
-              <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
-                <option value="">Select unit</option>
-                {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
-              </select>
-            </div>
-          )}
+          <div>
+            <label className="font-medium">Unit (KG, PCS, LTR...)</label>
+            <select value={quickProd.unitId} onChange={(e) => setQuickProd({ ...quickProd, unitId: e.target.value })} className="mt-1 w-full rounded border px-3 py-2">
+              <option value="">Select unit</option>
+              {units.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.symbol})</option>)}
+            </select>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-medium">Selling Price</label>

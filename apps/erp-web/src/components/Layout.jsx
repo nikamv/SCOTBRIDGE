@@ -18,6 +18,7 @@ const NAV = [
   { to: '/communication', label: 'Communication', mod: 'communication', pkg: 'communication' },
   { to: '/staff', label: 'Staff & Roles', mod: 'users', pkg: 'users' },
   { to: '/invoice-designer', label: 'Invoice Designer', mod: 'invoice_templates' },
+  { to: '/forms', label: 'Form Builder' },
   { to: '/firms', label: 'Firm Details', mod: 'firms' },
   { to: '/settings', label: 'Settings' },
 ];
