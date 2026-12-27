@@ -84,22 +84,27 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
   const renderBlock = (b) => {
     if (!b.visible) return null;
     if (b.type === 'LOGO') {
-      if (!cfg.showLogo || !cfg.logoUrl) return null;
+      const logoSrc = cfg.logoUrl || firm?.logoUrl;
+      if (!cfg.showLogo || !logoSrc) return null;
       return (
         <div key={b.id} className={alignCls(b.align)}>
-          <img src={cfg.logoUrl} alt="Logo" className="inline-block max-h-14 object-contain" />
+          <img src={logoSrc} alt="Logo" className="inline-block max-h-14 object-contain" />
         </div>
       );
     }
     if (b.type === 'FIRM_NAME') {
       return (
-        <div key={b.id} className={`font-bold text-lg ${alignCls(b.align)}`} style={{ color: cfg.accentColor }}>
-          {firm?.name || 'Your Firm Name'}
+        <div key={b.id} className={alignCls(b.align)}>
+          <div className="font-bold text-lg" style={{ color: cfg.accentColor }}>
+            {firm?.name || 'Your Firm Name'}
+          </div>
+          {firm?.settings?.tagline && <div className="text-[11px] text-slate-500">{firm.settings.tagline}</div>}
         </div>
       );
     }
     if (b.type === 'FIRM_ADDRESS') {
-      return <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>{firm?.address || 'Shop Address, City, State'}</div>;
+      const parts = [firm?.address, firm?.settings?.city, firm?.settings?.state, firm?.settings?.pincode].filter(Boolean);
+      return <div key={b.id} className={`text-slate-600 ${alignCls(b.align)}`}>{parts.length ? parts.join(', ') : 'Shop Address, City, State'}</div>;
     }
     if (b.type === 'FIRM_GST_PAN') {
       if (isNonGst || !cfg.showGstin) return null;
