@@ -52,12 +52,21 @@ purchases.post(
       billNo: z.string().trim().min(1).max(60),
       items: z
         .array(
-          z.object({
-            productId: z.string().uuid(),
-            quantity: z.coerce.number().positive(),
-            price: z.coerce.number().min(0),
-            taxRate: z.coerce.number().min(0).max(100).default(0),
-          }),
+          z
+            .object({
+              productId: z.string().uuid().optional(),
+              productName: z.string().trim().min(1).max(160).optional(),
+              categoryName: z.string().trim().max(80).nullable().optional(),
+              brandName: z.string().trim().max(80).nullable().optional(),
+              retailPrice: z.coerce.number().min(0).optional(),
+              minStock: z.coerce.number().min(0).default(5),
+              quantity: z.coerce.number().positive(),
+              price: z.coerce.number().min(0),
+              taxRate: z.coerce.number().min(0).max(100).default(0),
+            })
+            .refine((it) => Boolean(it.productId || it.productName), {
+              message: 'Select a product or enter a new product name',
+            }),
         )
         .min(1),
       payments: z.array(z.object({ method: z.string().min(1), amount: z.coerce.number().positive() })).default([]),
@@ -66,28 +75,100 @@ purchases.post(
   }),
   asyncHandler(async (req, res) => {
     assertFirmAccess(req, req.body.firmId);
-    const wh = await req.db.warehouse.findUnique({ where: { id: req.body.warehouseId } });
-    if (!wh || wh.firmId !== req.body.firmId) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Warehouse not found');
+    const [wh, supplier] = await Promise.all([
+      req.db.warehouse.findUnique({ where: { id: req.body.warehouseId } }),
+      req.db.supplier.findUnique({ where: { id: req.body.supplierId } }),
+    ]);
+    if (!wh || wh.firmId !== req.body.firmId) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Warehouse not found for this firm');
+    if (!supplier || supplier.firmId !== req.body.firmId) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Supplier not found for this firm');
 
     let subtotalP = 0;
     let taxP = 0;
-    const items = req.body.items.map((it) => {
+    const rawItems = req.body.items.map((it) => {
       const baseP = Math.round(Number(it.quantity) * toPaise(it.price));
       const tP = Math.round((baseP * Number(it.taxRate)) / 100);
       subtotalP += baseP;
       taxP += tP;
-      return {
-        productId: it.productId,
-        quantity: it.quantity,
-        price: it.price,
-        taxRate: it.taxRate,
-        total: fromPaise(baseP + tP),
-      };
+      return { ...it, total: fromPaise(baseP + tP) };
     });
     const totalP = subtotalP + taxP;
     const paidP = req.body.payments.reduce((s, p) => s + toPaise(p.amount), 0);
+    if (paidP > totalP) {
+      throw new AppError(400, ERROR_CODES.VALIDATION, 'Paid amount cannot exceed total bill amount');
+    }
 
     const purchase = await req.db.$transaction(async (tx) => {
+      const resolvedItems = [];
+      let prodCount = await tx.product.count();
+      const maxProducts = req.tenant.limits?.maxProducts ?? 1000;
+
+      for (const it of rawItems) {
+        let productId = it.productId;
+        if (productId) {
+          const existing = await tx.product.findUnique({ where: { id: productId } });
+          if (!existing || existing.firmId !== req.body.firmId) {
+            throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Selected product does not belong to this firm');
+          }
+          if (Number(it.price) > 0) {
+            await tx.product.update({ where: { id: productId }, data: { purchasePrice: it.price } });
+          }
+        } else {
+          const name = it.productName.trim();
+          const byName = await tx.product.findFirst({
+            where: { firmId: req.body.firmId, name: { equals: name, mode: 'insensitive' } },
+          });
+          if (byName) {
+            productId = byName.id;
+            if (Number(it.price) > 0) {
+              await tx.product.update({ where: { id: productId }, data: { purchasePrice: it.price } });
+            }
+          } else {
+            if (prodCount >= maxProducts) {
+              throw new AppError(403, ERROR_CODES.FORBIDDEN, `Product limit (${maxProducts}) reached`);
+            }
+            let categoryId = null;
+            if (it.categoryName?.trim()) {
+              const exCat = await tx.category.findFirst({
+                where: { firmId: req.body.firmId, name: { equals: it.categoryName.trim(), mode: 'insensitive' } },
+              });
+              const cat = exCat || (await tx.category.create({ data: { firmId: req.body.firmId, name: it.categoryName.trim() } }));
+              categoryId = cat.id;
+            }
+            let brandId = null;
+            if (it.brandName?.trim()) {
+              const exBrand = await tx.brand.findFirst({
+                where: { firmId: req.body.firmId, name: { equals: it.brandName.trim(), mode: 'insensitive' } },
+              });
+              const br = exBrand || (await tx.brand.create({ data: { firmId: req.body.firmId, name: it.brandName.trim() } }));
+              brandId = br.id;
+            }
+            const sku = `SKU-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+            const createdProd = await tx.product.create({
+              data: {
+                firmId: req.body.firmId,
+                name,
+                sku,
+                categoryId,
+                brandId,
+                purchasePrice: it.price,
+                retailPrice: it.retailPrice ?? it.price,
+                taxRate: it.taxRate,
+                minStock: it.minStock ?? 5,
+              },
+            });
+            productId = createdProd.id;
+            prodCount += 1;
+          }
+        }
+        resolvedItems.push({
+          productId,
+          quantity: it.quantity,
+          price: it.price,
+          taxRate: it.taxRate,
+          total: it.total,
+        });
+      }
+
       const created = await tx.purchase.create({
         data: {
           firmId: req.body.firmId,
@@ -101,7 +182,7 @@ purchases.post(
           total: fromPaise(totalP),
           paid: fromPaise(paidP),
           createdBy: req.erpUser.id,
-          items: { create: items },
+          items: { create: resolvedItems },
           payments: { create: req.body.payments },
         },
         include: { items: true, payments: true, supplier: true },
@@ -114,7 +195,7 @@ purchases.post(
           });
         }
       }
-      for (const it of items) {
+      for (const it of resolvedItems) {
         await tx.stockBalance.upsert({
           where: { warehouseId_productId: { warehouseId: wh.id, productId: it.productId } },
           update: { quantity: { increment: it.quantity } },
