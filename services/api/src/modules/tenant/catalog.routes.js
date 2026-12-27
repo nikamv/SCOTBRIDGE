@@ -37,6 +37,16 @@ categories.put(
   }),
 );
 
+categories.delete(
+  '/:id',
+  requireErpPerm('categories', 'delete'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    await req.db.category.delete({ where: { id: req.params.id } });
+    res.json({ ok: true });
+  }),
+);
+
 // --------------------------------------------------------------------- brands
 export const brands = Router();
 
@@ -57,6 +67,25 @@ brands.post(
   asyncHandler(async (req, res) => {
     assertFirmAccess(req, req.body.firmId);
     res.status(201).json(await req.db.brand.create({ data: req.body }));
+  }),
+);
+
+brands.put(
+  '/:id',
+  requireErpPerm('brands', 'edit'),
+  validate({ params: idParam, body: z.object({ name: z.string().trim().min(1).max(80).optional(), isActive: z.boolean().optional() }) }),
+  asyncHandler(async (req, res) => {
+    res.json(await req.db.brand.update({ where: { id: req.params.id }, data: req.body }));
+  }),
+);
+
+brands.delete(
+  '/:id',
+  requireErpPerm('brands', 'delete'),
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    await req.db.brand.delete({ where: { id: req.params.id } });
+    res.json({ ok: true });
   }),
 );
 

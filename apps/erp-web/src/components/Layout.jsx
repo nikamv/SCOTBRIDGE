@@ -7,6 +7,7 @@ const NAV = [
   { to: '/pos', label: 'POS & Sales', mod: 'sales', pkg: 'sales' },
   { to: '/purchases', label: 'Purchases', mod: 'purchases', pkg: 'purchases' },
   { to: '/products', label: 'Products & Catalog', mod: 'products', pkg: 'products' },
+  { to: '/categories-brands', label: 'Categories & Brands', mod: 'products', pkg: 'products' },
   { to: '/inventory', label: 'Inventory & Stock Tally', mod: 'inventory', pkg: 'inventory' },
   { to: '/customers', label: 'Customers', mod: 'customers', pkg: 'customers' },
   { to: '/suppliers', label: 'Suppliers', mod: 'suppliers', pkg: 'customers' },

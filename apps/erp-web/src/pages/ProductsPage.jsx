@@ -105,8 +105,6 @@ export default function ProductsPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setImportOpen(true)} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Import Stock (CSV)</button>
-            <button onClick={() => setQuickModal('categories')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Category</button>
-            <button onClick={() => setQuickModal('brands')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ Brand</button>
             <button onClick={() => setOpen(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Product</button>
           </div>
         }

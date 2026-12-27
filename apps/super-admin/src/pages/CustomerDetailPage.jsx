@@ -16,6 +16,8 @@ export default function CustomerDetailPage() {
   const [pwOpen, setPwOpen] = useState(false);
   const [pwInput, setPwInput] = useState('');
   const [sendPwEmail, setSendPwEmail] = useState(true);
+  const [ngPwOpen, setNgPwOpen] = useState(false);
+  const [ngPwInput, setNgPwInput] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const tenant = useQuery({ queryKey: ['sa-tenant', id], queryFn: () => api(`/tenants/${id}`) });
@@ -83,6 +85,12 @@ export default function CustomerDetailPage() {
     onError: (e) => push(e.message, 'error'),
   });
 
+  const ngPwMut = useMutation({
+    mutationFn: () => api(`/tenants/${id}/non-gst-password`, { method: 'POST', body: { password: ngPwInput } }),
+    onSuccess: () => { setNgPwOpen(false); setNgPwInput(''); push('Non-GST login password set'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
   const deleteMut = useMutation({
     mutationFn: () => api(`/tenants/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
@@ -109,6 +117,7 @@ export default function CustomerDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Link to="/customers" className="rounded border bg-white px-3 py-1.5 text-sm">← Back</Link>
             <button onClick={() => setPwOpen(true)} className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white">Set Password</button>
+            <button onClick={() => setNgPwOpen(true)} className="rounded border px-3 py-1.5 text-sm font-medium">Set Non-GST Pass</button>
             <button onClick={() => setDeleteOpen(true)} className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700">Delete Customer</button>
           </div>
         }
@@ -336,6 +345,29 @@ export default function CustomerDetailPage() {
           </div>
         </form>
       </Modal>
+      <Modal open={ngPwOpen} onClose={() => setNgPwOpen(false)} title="Set Non-GST Login Password" maxWidth="max-w-md">
+        <form onSubmit={(e) => { e.preventDefault(); ngPwMut.mutate(); }} className="space-y-3 text-sm">
+          <p className="text-xs text-slate-500">
+            Separate passcode required when logging into hidden Non-GST Mode on Customer ERP (min 4 characters).
+          </p>
+          <input
+            type="password"
+            required
+            minLength={4}
+            placeholder="Non-GST passcode"
+            value={ngPwInput}
+            onChange={(e) => setNgPwInput(e.target.value)}
+            className="w-full rounded border px-3 py-2"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setNgPwOpen(false)} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" disabled={ngPwMut.isPending} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
+              {ngPwMut.isPending ? 'Saving...' : 'Save Non-GST Pass'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete Customer Permanently" maxWidth="max-w-md">
         <div className="space-y-4 text-sm">
           <p className="text-red-600 font-medium">

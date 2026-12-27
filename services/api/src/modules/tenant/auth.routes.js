@@ -62,6 +62,7 @@ router.post(
       domain: z.string().trim().min(2).optional(),
       email: z.string().email(),
       password: z.string().min(1),
+      nonGstPassword: z.string().optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
@@ -112,6 +113,14 @@ router.post(
     const ok = user ? await verifyPassword(user.passwordHash, req.body.password) : false;
     if (!user || !ok || !user.isActive) {
       throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Invalid email or password');
+    }
+
+    if (req.body.nonGstPassword !== undefined) {
+      const ngSetting = await platform.systemSetting.findUnique({ where: { key: `non_gst_pw_${tenant.id}` } });
+      if (ngSetting?.value?.hash) {
+        const ngOk = await verifyPassword(ngSetting.value.hash, req.body.nonGstPassword);
+        if (!ngOk) throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Invalid Non-GST passcode');
+      }
     }
 
     const primaryDomain = await platform.tenantDomain.findFirst({ where: { tenantId: tenant.id, isPrimary: true } });

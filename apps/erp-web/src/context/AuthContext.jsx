@@ -36,8 +36,11 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (email, password, asNonGst = false) => {
-    const res = await erpApi('/auth/login', { method: 'POST', body: { email, password } });
+  const login = async (email, password, asNonGst = false, nonGstPassword = undefined) => {
+    const res = await erpApi('/auth/login', {
+      method: 'POST',
+      body: { email, password, ...(asNonGst ? { nonGstPassword: nonGstPassword || '' } : {}) },
+    });
     erpTokens.set(res.accessToken, res.refreshToken, res.domain);
     setNonGstMode(asNonGst);
     if (asNonGst) sessionStorage.setItem('sb_nongst', '1');

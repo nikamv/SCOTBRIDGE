@@ -331,6 +331,24 @@ router.post(
 );
 
 router.post(
+  '/:id/non-gst-password',
+  edit,
+  validate({ params: idParam, body: z.object({ password: z.string().min(4).max(60) }) }),
+  asyncHandler(async (req, res) => {
+    assertTenantAccess(req, req.params.id);
+    const hash = await hashPassword(req.body.password);
+    const key = `non_gst_pw_${req.params.id}`;
+    await platform.systemSetting.upsert({
+      where: { key },
+      update: { value: { hash } },
+      create: { key, value: { hash } },
+    });
+    await audit(req, 'tenant.non_gst_password_set', { entity: 'tenant', entityId: req.params.id, tenantId: req.params.id });
+    res.json({ ok: true });
+  }),
+);
+
+router.post(
   '/:id/send-invitation',
   edit,
   validate({ params: idParam }),

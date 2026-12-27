@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showHidden, setShowHidden] = useState(false);
   const [asNonGst, setAsNonGst] = useState(false);
+  const [nonGstPassword, setNonGstPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [ws, setWs] = useState({ loading: true, ok: true, businessName: '', message: '' });
@@ -32,7 +33,7 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await login(email, password, asNonGst);
+      await login(email, password, asNonGst, nonGstPassword);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err.message);
@@ -82,10 +83,21 @@ export default function LoginPage() {
             <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" />
           </div>
           {showHidden && (
-            <label className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-slate-500">
-              <input type="checkbox" checked={asNonGst} onChange={(e) => setAsNonGst(e.target.checked)} />
-              Non-GST Mode (No GST / Cash Memo only)
-            </label>
+            <div className="space-y-2 rounded-lg border border-dashed p-3">
+              <label className="flex items-center gap-2 text-xs text-slate-500">
+                <input type="checkbox" checked={asNonGst} onChange={(e) => setAsNonGst(e.target.checked)} />
+                Non-GST Mode (No GST / Cash Memo only)
+              </label>
+              {asNonGst && (
+                <input
+                  type="password"
+                  placeholder="Non-GST Passcode"
+                  value={nonGstPassword}
+                  onChange={(e) => setNonGstPassword(e.target.value)}
+                  className="w-full rounded border px-3 py-1.5 text-xs"
+                />
+              )}
+            </div>
           )}
           <button type="submit" disabled={submitting} className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
             {submitting ? 'Signing in...' : 'Sign in'}

@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import PosSalesPage from './pages/PosSalesPage.jsx';
 import PurchasesPage from './pages/PurchasesPage.jsx';
 import ProductsPage from './pages/ProductsPage.jsx';
+import CategoriesBrandsPage from './pages/CategoriesBrandsPage.jsx';
 import InventoryPage from './pages/InventoryPage.jsx';
 import PartiesPage from './pages/PartiesPage.jsx';
 import AccountingPage from './pages/AccountingPage.jsx';
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/pos" element={<PosSalesPage />} />
               <Route path="/purchases" element={<PurchasesPage />} />
               <Route path="/products" element={<ProductsPage />} />
+              <Route path="/categories-brands" element={<CategoriesBrandsPage />} />
               <Route path="/inventory" element={<InventoryPage />} />
               <Route path="/customers" element={<PartiesPage mode="customers" />} />
               <Route path="/suppliers" element={<PartiesPage mode="suppliers" />} />
