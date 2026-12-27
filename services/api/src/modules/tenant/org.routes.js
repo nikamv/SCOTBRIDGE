@@ -173,7 +173,7 @@ firms.delete(
     if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Firm not found');
 
     await req.db.$transaction(async (tx) => {
-      const [sales, returns, quotes, pos, purchases, preturns, adjs, xfers, counts, prods, branches, vouchers, prescs, jItems, serials, emps, custs] =
+      const [sales, returns, quotes, pos, purchases, preturns, adjs, xfers, counts, prods, branches, vouchers, prescs, medBatches, jItems, serials, emps, custs] =
         await Promise.all([
           tx.sale.findMany({ where: { firmId }, select: { id: true } }),
           tx.salesReturn.findMany({ where: { firmId }, select: { id: true } }),
@@ -188,6 +188,7 @@ firms.delete(
           tx.branch.findMany({ where: { firmId }, select: { id: true } }),
           tx.voucher.findMany({ where: { firmId }, select: { id: true } }),
           tx.prescription.findMany({ where: { firmId }, select: { id: true } }),
+          tx.medicineBatch.findMany({ where: { firmId }, select: { id: true } }),
           tx.jewelleryItem.findMany({ where: { firmId }, select: { id: true } }),
           tx.serialNumber.findMany({ where: { firmId }, select: { id: true } }),
           tx.employee.findMany({ where: { firmId }, select: { id: true } }),
@@ -208,6 +209,7 @@ firms.delete(
       const branchIds = ids(branches);
       const voucherIds = ids(vouchers);
       const prescIds = ids(prescs);
+      const medBatchIds = ids(medBatches);
       const jItemIds = ids(jItems);
       const serialIds = ids(serials);
       const empIds = ids(emps);
@@ -252,6 +254,7 @@ firms.delete(
       // Industry-specific
       if (prescIds.length) await tx.prescriptionItem.deleteMany({ where: { prescriptionId: { in: prescIds } } });
       await tx.prescription.deleteMany({ where: { firmId } });
+      if (medBatchIds.length) await tx.medicineExpiryAlert.deleteMany({ where: { batchId: { in: medBatchIds } } });
       await tx.medicineBatch.deleteMany({ where: { firmId } });
       await tx.groceryBatch.deleteMany({ where: { firmId } });
       if (jItemIds.length) await tx.stoneDetail.deleteMany({ where: { jewelleryItemId: { in: jItemIds } } });
@@ -272,7 +275,6 @@ firms.delete(
         await tx.apparelVariant.deleteMany({ where: { productId: { in: prodIds } } });
         await tx.footwearVariant.deleteMany({ where: { productId: { in: prodIds } } });
         await tx.dimensionDetail.deleteMany({ where: { productId: { in: prodIds } } });
-        await tx.medicineExpiryAlert.deleteMany({ where: { productId: { in: prodIds } } });
       }
       await tx.product.deleteMany({ where: { firmId } });
       await tx.category.deleteMany({ where: { firmId } });
@@ -312,7 +314,7 @@ firms.delete(
       await tx.branch.deleteMany({ where: { firmId } });
       await tx.userFirm.deleteMany({ where: { firmId } });
       await tx.firm.delete({ where: { id: firmId } });
-    });
+    }, { timeout: 30000 });
 
     await logErpActivity(req, 'firm.delete', 'firm', firmId, null);
     res.json({ ok: true });
