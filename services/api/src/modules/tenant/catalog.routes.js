@@ -108,6 +108,7 @@ products.get(
     const p = paging(req.query);
     const where = {
       ...firmScope(req, req.query.firmId),
+      isActive: true,
       ...(req.query.categoryId ? { categoryId: req.query.categoryId } : {}),
       ...(req.query.barcode ? { barcode: req.query.barcode } : {}),
       ...(req.query.search
@@ -339,8 +340,36 @@ products.put(
     const existing = await req.db.product.findUnique({ where: { id: req.params.id } });
     if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Product not found');
     assertFirmAccess(req, existing.firmId);
-    const p = await req.db.product.update({ where: { id: existing.id }, data: req.body });
-    res.json(p);
+
+    const { categoryName, brandName, imageUrl, customValues: _cv, ...data } = req.body;
+    const updated = await req.db.$transaction(async (tx) => {
+      if (categoryName?.trim()) {
+        const exCat = await tx.category.findFirst({
+          where: { firmId: existing.firmId, name: { equals: categoryName.trim(), mode: 'insensitive' } },
+        });
+        const cat = exCat || (await tx.category.create({ data: { firmId: existing.firmId, name: categoryName.trim() } }));
+        data.categoryId = cat.id;
+      }
+      if (brandName !== undefined) {
+        if (brandName?.trim()) {
+          const exBrand = await tx.brand.findFirst({
+            where: { firmId: existing.firmId, name: { equals: brandName.trim(), mode: 'insensitive' } },
+          });
+          const br = exBrand || (await tx.brand.create({ data: { firmId: existing.firmId, name: brandName.trim() } }));
+          data.brandId = br.id;
+        } else {
+          data.brandId = null;
+        }
+      }
+      const p = await tx.product.update({ where: { id: existing.id }, data });
+      if (imageUrl !== undefined) {
+        await tx.productImage.deleteMany({ where: { productId: p.id } });
+        if (imageUrl) await tx.productImage.create({ data: { productId: p.id, url: imageUrl } });
+      }
+      return p;
+    });
+    await logErpActivity(req, 'product.update', 'product', updated.id, existing.firmId);
+    res.json(updated);
   }),
 );
 
@@ -368,6 +397,7 @@ customers.get(
     const p = paging(req.query);
     const where = {
       ...firmScope(req, req.query.firmId),
+      isActive: true,
       ...(req.query.search
         ? { OR: [{ name: { contains: req.query.search, mode: 'insensitive' } }, { mobile: { contains: req.query.search } }] }
         : {}),
@@ -424,6 +454,7 @@ suppliers.get(
     const p = paging(req.query);
     const where = {
       ...firmScope(req, req.query.firmId),
+      isActive: true,
       ...(req.query.search ? { name: { contains: req.query.search, mode: 'insensitive' } } : {}),
     };
     const [items, total] = await Promise.all([

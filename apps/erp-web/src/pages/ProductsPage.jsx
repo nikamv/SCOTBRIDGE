@@ -19,6 +19,7 @@ export default function ProductsPage() {
 
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
+  const [editingProd, setEditingProd] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState([]);
   const [values, setValues] = useState({});
@@ -39,11 +40,62 @@ export default function ProductsPage() {
       qc.invalidateQueries({ queryKey: ['erp-brands'] });
       qc.invalidateQueries({ queryKey: ['erp-inv'] });
       setOpen(false);
+      setEditingProd(null);
       setValues({});
       push('Product created');
     },
     onError: (e) => push(e.message, 'error'),
   });
+
+  const updateProd = useMutation({
+    mutationFn: ({ id, body }) => erpApi(`/products/${id}`, { method: 'PUT', body }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['erp-products'] });
+      qc.invalidateQueries({ queryKey: ['erp-cats'] });
+      qc.invalidateQueries({ queryKey: ['erp-brands'] });
+      setOpen(false);
+      setEditingProd(null);
+      setValues({});
+      push('Product updated');
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const deleteProd = useMutation({
+    mutationFn: (id) => erpApi(`/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['erp-products'] });
+      push('Product removed');
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const openEdit = (p) => {
+    setEditingProd(p);
+    if (p.industryData?.formId && forms.some((f) => f.id === p.industryData.formId)) {
+      setActiveFormId(p.industryData.formId);
+    }
+    setValues({
+      ...(p.industryData?.values || {}),
+      name: p.name || '',
+      sku: p.sku || '',
+      barcode: p.barcode || '',
+      hsn: p.hsn || '',
+      description: p.description || '',
+      categoryName: p.category?.name || '',
+      brandName: p.brand?.name || '',
+      unitId: p.unitId || p.unit?.id || '',
+      purchasePrice: p.purchasePrice ?? 0,
+      retailPrice: p.retailPrice ?? 0,
+      wholesalePrice: p.wholesalePrice ?? 0,
+      mrp: p.mrp ?? 0,
+      taxRate: p.taxRate ?? 0,
+      openingStock: p.totalStock ?? 0,
+      minStock: p.minStock ?? 5,
+      imageUrl: p.imageUrl || '',
+    });
+    setOpen(true);
+  };
 
   const importMut = useMutation({
     mutationFn: () =>
@@ -87,14 +139,13 @@ export default function ProductsPage() {
     a.click();
   };
 
-  const handleCreate = (e) => {
+  const handleSave = (e) => {
     e.preventDefault();
     const custom = {};
     for (const [k, v] of Object.entries(values)) {
       if (!CORE_PRODUCT_KEYS.has(k) && v !== '' && v !== null && v !== undefined) custom[k] = v;
     }
-    createProd.mutate({
-      firmId,
+    const base = {
       name: String(values.name || '').trim(),
       ...(values.sku ? { sku: String(values.sku).trim() } : {}),
       ...(values.barcode ? { barcode: String(values.barcode).trim() } : {}),
@@ -108,12 +159,20 @@ export default function ProductsPage() {
       wholesalePrice: Number(values.wholesalePrice || 0),
       mrp: Number(values.mrp || 0),
       taxRate: Number(values.taxRate || 0),
-      openingStock: Number(values.openingStock || 0),
       minStock: Number(values.minStock ?? 5),
       imageUrl: values.imageUrl || null,
-      warehouseId: activeFirm?.warehouses?.[0]?.id,
       industryData: { formId: activeForm?.id, formName: activeForm?.name, values: custom },
-    });
+    };
+    if (editingProd) {
+      updateProd.mutate({ id: editingProd.id, body: base });
+    } else {
+      createProd.mutate({
+        ...base,
+        firmId,
+        openingStock: Number(values.openingStock || 0),
+        warehouseId: activeFirm?.warehouses?.[0]?.id,
+      });
+    }
   };
 
   const tableFields = (activeForm?.fields || []).filter((f) => f.showInTable !== false && f.type !== 'IMAGE');
@@ -128,7 +187,7 @@ export default function ProductsPage() {
           <div className="flex flex-wrap gap-2">
             <Link to="/forms" className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Customize Forms</Link>
             <button onClick={() => setImportOpen(true)} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Import Stock (CSV)</button>
-            <button onClick={() => { setValues({}); setOpen(true); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Product</button>
+            <button onClick={() => { setEditingProd(null); setValues({}); setOpen(true); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Product</button>
           </div>
         }
       />
@@ -155,6 +214,7 @@ export default function ProductsPage() {
           <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
               {tableFields.map((f) => <th key={f.key} className="px-4 py-3">{f.label}</th>)}
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -163,17 +223,28 @@ export default function ProductsPage() {
                 {tableFields.map((f) => (
                   <td key={f.key} className="px-4 py-3">{renderDynamicCell(f, p)}</td>
                 ))}
+                <td className="px-4 py-3 text-right space-x-2">
+                  <button onClick={() => openEdit(p)} className="rounded border px-2.5 py-1 text-xs font-medium">Edit</button>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Delete product "${p.name}"?`)) deleteProd.mutate(p.id);
+                    }}
+                    className="rounded bg-red-600 px-2.5 py-1 text-xs font-medium text-white"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
             {products.data?.items.length === 0 && (
-              <tr><td colSpan={Math.max(1, tableFields.length)} className="px-4 py-6 text-center text-slate-500">No products yet.</td></tr>
+              <tr><td colSpan={Math.max(1, tableFields.length + 1)} className="px-4 py-6 text-center text-slate-500">No products yet.</td></tr>
             )}
           </tbody>
         </table>
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Add Product">
-        <form onSubmit={handleCreate} className="space-y-4 text-sm">
+      <Modal open={open} onClose={() => { setOpen(false); setEditingProd(null); }} title={editingProd ? `Edit Product — ${editingProd.name}` : 'Add Product'}>
+        <form onSubmit={handleSave} className="space-y-4 text-sm">
           {forms.length > 1 && (
             <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs">
               <span className="font-medium text-slate-500">Product Form:</span>
@@ -188,7 +259,9 @@ export default function ProductsPage() {
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {formFields.map((f) => (
+            {formFields
+              .filter((f) => !(editingProd && f.key === 'openingStock'))
+              .map((f) => (
               <div key={f.key} className={f.key === 'name' ? 'sm:col-span-2' : ''}>
                 <DynamicFieldInput
                   field={f}
@@ -204,9 +277,9 @@ export default function ProductsPage() {
           </div>
 
           <div className="flex justify-end gap-2 border-t pt-3">
-            <button type="button" onClick={() => setOpen(false)} className="rounded border px-4 py-2">Cancel</button>
-            <button type="submit" disabled={createProd.isPending} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
-              {createProd.isPending ? 'Saving…' : 'Save Product'}
+            <button type="button" onClick={() => { setOpen(false); setEditingProd(null); }} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" disabled={createProd.isPending || updateProd.isPending} className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
+              {createProd.isPending || updateProd.isPending ? 'Saving…' : editingProd ? 'Update Product' : 'Save Product'}
             </button>
           </div>
         </form>
