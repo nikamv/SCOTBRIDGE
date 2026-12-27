@@ -33,7 +33,7 @@ const emptyForm = (f) => ({
 });
 
 export default function FirmsPage() {
-  const { firmId, activeFirm, tenant, reload } = useErpAuth();
+  const { firmId, setFirmId, activeFirm, tenant, reload } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
   const [modal, setModal] = useState(null);
@@ -45,11 +45,18 @@ export default function FirmsPage() {
     if (activeFirm) setForm(emptyForm(activeFirm));
   }, [activeFirm]);
 
-  const canMultiFirm = !tenant?.enabledModules?.length || tenant.enabledModules.includes('firms');
+  const maxFirms = tenant?.limits?.maxFirms ?? 1;
+  const canMultiFirm =
+    maxFirms > 1 ||
+    tenant?.features?.includes('MULTI_FIRM') ||
+    !tenant?.enabledModules?.length ||
+    tenant.enabledModules.includes('firms');
 
   const firms = useQuery({ queryKey: ['erp-firms'], queryFn: () => erpApi('/firms') });
   const branches = useQuery({ queryKey: ['erp-branches', firmId], queryFn: () => erpApi(`/branches?firmId=${firmId}`), enabled: Boolean(firmId) });
   const warehouses = useQuery({ queryKey: ['erp-whs', firmId], queryFn: () => erpApi(`/warehouses?firmId=${firmId}`), enabled: Boolean(firmId) });
+  const firmCount = firms.data?.length ?? 0;
+  const canCreateFirm = canMultiFirm && firmCount < maxFirms;
 
   const updateFirmMut = useMutation({
     mutationFn: (body) => erpApi(`/firms/${activeFirm.id}`, { method: 'PUT', body }),
@@ -122,17 +129,95 @@ export default function FirmsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Firm Details"
-        subtitle="Manage your shop profile, GSTIN, address, bank details and logo shown on invoices"
+        subtitle="Manage your firms, shop profile, GSTIN, address, bank details and logo shown on invoices"
         action={
-          canMultiFirm && (
-            <div className="flex gap-2">
-              <button onClick={() => setModal('firms')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">+ New Firm</button>
-              <button onClick={() => setModal('branches')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ New Branch</button>
-              <button onClick={() => setModal('warehouses')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ New Warehouse</button>
-            </div>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded border px-2.5 py-1.5 text-xs text-slate-500">
+              Firms: {firmCount} / {maxFirms}
+            </span>
+            {canCreateFirm && (
+              <button onClick={() => setModal('firms')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">
+                + New Firm
+              </button>
+            )}
+            {canMultiFirm && (
+              <>
+                <button onClick={() => setModal('branches')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ New Branch</button>
+                <button onClick={() => setModal('warehouses')} className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">+ New Warehouse</button>
+              </>
+            )}
+          </div>
         }
       />
+
+      {/* Firms List */}
+      <div className="rounded-xl border bg-white p-5 text-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold">Your Firms ({firmCount})</h3>
+            <p className="text-xs text-slate-500">Select a firm to edit its shop profile, GSTIN, bank details &amp; invoice logo.</p>
+          </div>
+          {canCreateFirm && (
+            <button onClick={() => setModal('firms')} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">
+              + Create Firm
+            </button>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b text-slate-500">
+                <th className="py-2 pr-3">Firm / Shop Name</th>
+                <th className="py-2 pr-3">GSTIN</th>
+                <th className="py-2 pr-3">Phone</th>
+                <th className="py-2 pr-3">Branches</th>
+                <th className="py-2 pr-3">Warehouses</th>
+                <th className="py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {firms.data?.map((f) => {
+                const isSelected = f.id === firmId;
+                return (
+                  <tr key={f.id} className={`border-b last:border-0 ${isSelected ? 'bg-blue-50/10' : ''}`}>
+                    <td className="py-2.5 pr-3 font-medium">
+                      <div className="flex items-center gap-2">
+                        {f.logoUrl && <img src={f.logoUrl} alt="" className="h-6 w-6 rounded object-contain bg-white p-0.5" />}
+                        <span>{f.name}</span>
+                        {f.settings?.isNonGst && (
+                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-white">NON-GST</span>
+                        )}
+                        {isSelected && (
+                          <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[10px] text-white">ACTIVE</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono">{f.gstin || '—'}</td>
+                    <td className="py-2.5 pr-3">{f.phone || '—'}</td>
+                    <td className="py-2.5 pr-3">{f._count?.branches ?? 0}</td>
+                    <td className="py-2.5 pr-3">{f._count?.warehouses ?? 0}</td>
+                    <td className="py-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setFirmId(f.id)}
+                        disabled={isSelected}
+                        className="rounded border px-2.5 py-1 text-xs font-medium disabled:opacity-40"
+                      >
+                        {isSelected ? 'Editing' : 'Select & Edit'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!firms.data?.length && (
+                <tr>
+                  <td colSpan={6} className="py-4 text-center text-slate-400">No firms found.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {activeFirm && (
         <form onSubmit={handleSaveFirm} className="rounded-xl border bg-white p-6 space-y-6 text-sm">
@@ -275,20 +360,7 @@ export default function FirmsPage() {
         </form>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 text-sm">
-        <div className="rounded-xl border bg-white p-5">
-          <h3 className="mb-3 font-semibold">Firms</h3>
-          {firms.data?.map((f) => (
-            <div key={f.id} className="border-b py-2">
-              <div className="font-medium">
-                {f.name} {f.settings?.isNonGst && <span className="ml-1 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-white">NON-GST</span>}
-              </div>
-              <div className="text-xs text-slate-500">
-                {f.gstin ? `GSTIN: ${f.gstin} • ` : ''}Branches: {f._count?.branches} • Warehouses: {f._count?.warehouses}
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
         <div className="rounded-xl border bg-white p-5">
           <h3 className="mb-3 font-semibold">Branches (Active Firm)</h3>
           {branches.data?.map((b) => <div key={b.id} className="border-b py-2 font-medium">{b.name}</div>)}
