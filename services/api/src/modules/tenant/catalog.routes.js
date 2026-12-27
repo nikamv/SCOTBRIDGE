@@ -131,7 +131,7 @@ products.get(
           brand: { select: { id: true, name: true } },
           unit: { select: { id: true, name: true, symbol: true } },
           stock: { select: { warehouseId: true, quantity: true } },
-          images: { where: { isPrimary: true }, take: 1 },
+          images: { take: 1 },
         },
       }),
       req.db.product.count({ where }),
@@ -217,7 +217,7 @@ products.post(
         throw e;
       });
       if (imageUrl) {
-        await tx.productImage.create({ data: { productId: p.id, url: imageUrl, isPrimary: true } });
+        await tx.productImage.create({ data: { productId: p.id, url: imageUrl } });
       }
       if (customValues && typeof customValues === 'object') {
         const entries = Object.entries(customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);
