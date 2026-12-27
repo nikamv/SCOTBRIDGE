@@ -89,6 +89,12 @@ const saleBody = z.object({
   branchId: z.string().uuid().nullable().optional(),
   warehouseId: z.string().uuid(),
   customerId: z.string().uuid().nullable().optional(),
+  walkinCustomer: z
+    .object({
+      name: z.string().trim().min(1).max(120),
+      mobile: z.string().trim().max(20).nullable().optional(),
+    })
+    .optional(),
   type: z.enum(['RETAIL', 'WHOLESALE', 'POS', 'ESTIMATE', 'QUOTATION', 'SALES_ORDER', 'DELIVERY_CHALLAN', 'PROFORMA']).default('RETAIL'),
   discount: z.coerce.number().min(0).default(0),
   idempotencyKey: z.string().max(120).optional(),
@@ -150,13 +156,28 @@ sales.post(
     const deductsStock = ['RETAIL', 'WHOLESALE', 'POS', 'DELIVERY_CHALLAN'].includes(req.body.type);
 
     const sale = await req.db.$transaction(async (tx) => {
+      let resolvedCustomerId = req.body.customerId ?? null;
+      if (!resolvedCustomerId && req.body.walkinCustomer?.name) {
+        const wName = req.body.walkinCustomer.name.trim();
+        const wMobile = req.body.walkinCustomer.mobile?.trim() || null;
+        const existingCust = wMobile
+          ? await tx.customer.findFirst({ where: { firmId: req.body.firmId, mobile: wMobile } })
+          : await tx.customer.findFirst({ where: { firmId: req.body.firmId, name: { equals: wName, mode: 'insensitive' } } });
+        const cust =
+          existingCust ||
+          (await tx.customer.create({
+            data: { firmId: req.body.firmId, name: wName, mobile: wMobile },
+          }));
+        resolvedCustomerId = cust.id;
+      }
+
       const invoiceNo = await nextInvoiceNumber(tx, req.body.firmId, req.body.branchId || wh.branchId, req.body.type);
       const created = await tx.sale.create({
         data: {
           firmId: req.body.firmId,
           branchId: req.body.branchId ?? wh.branchId,
           warehouseId: wh.id,
-          customerId: req.body.customerId ?? null,
+          customerId: resolvedCustomerId,
           type: req.body.type,
           invoiceNo,
           status: 'CONFIRMED',
