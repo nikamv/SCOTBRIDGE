@@ -235,8 +235,8 @@ export default function PurchasesPage() {
                             <option value="">Select product</option>
                             {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} (Stock: {p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
                           </select>
-                          <input type="number" min="0.001" step="0.001" required placeholder={u ? `Qty (${u})` : 'Qty'} title={u ? `Quantity in ${u}` : 'Quantity'} value={it.quantity} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-2" />
-                          <input type="number" min={0} step="0.01" required placeholder={u ? `Rate/${u}` : 'Rate'} title={u ? `Purchase rate per ${u}` : 'Purchase rate'} value={it.price} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-3 rounded border px-2 py-2" />
+                          <input type="number" min="0.001" step="0.001" required placeholder={u ? `Qty (${u})` : 'Qty'} title={u ? `Quantity in ${u}` : 'Quantity'} value={it.quantity} onFocus={(e) => e.target.select()} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-2" />
+                          <input type="number" min={0} step="0.01" required placeholder={u ? `Rate/${u}` : 'Rate'} title={u ? `Purchase rate per ${u}` : 'Purchase rate'} value={it.price} onFocus={(e) => e.target.select()} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-3 rounded border px-2 py-2" />
                           <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-red-500 disabled:opacity-30">✕</button>
                         </div>
                       );

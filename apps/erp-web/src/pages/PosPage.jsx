@@ -100,8 +100,8 @@ export default function PosPage() {
     setHeldBills((prev) => prev.filter((b) => b.id !== held.id));
   };
 
-  const subtotal = cart.reduce((s, c) => s + c.price * c.quantity, 0);
-  const tax = isNonGst ? 0 : cart.reduce((s, c) => s + (c.price * c.quantity * c.taxRate) / 100, 0);
+  const subtotal = cart.reduce((s, c) => s + c.price * (Number(c.quantity) || 0), 0);
+  const tax = isNonGst ? 0 : cart.reduce((s, c) => s + (c.price * (Number(c.quantity) || 0) * c.taxRate) / 100, 0);
   const grandTotal = Math.max(0, Math.round(subtotal + tax - Number(discount || 0)));
 
   const createSale = useMutation({
@@ -122,6 +122,7 @@ export default function PosPage() {
   const checkout = () => {
     if (!cart.length) return push('Add items to cart first', 'error');
     if (!whId) return push('No warehouse configured for this firm', 'error');
+    if (cart.some((c) => !c.quantity || Number(c.quantity) <= 0)) return push('Enter valid quantity (> 0) for all items', 'error');
     const paid = paidAmount === '' ? grandTotal : Number(paidAmount);
     createSale.mutate({
       firmId,
@@ -130,7 +131,7 @@ export default function PosPage() {
       customerId: customerId || null,
       type: 'POS',
       discount: Number(discount || 0),
-      items: cart.map((c) => ({ productId: c.productId, quantity: c.quantity, price: c.price, taxRate: c.taxRate })),
+      items: cart.map((c) => ({ productId: c.productId, quantity: Number(c.quantity), price: c.price, taxRate: c.taxRate })),
       payments: paid > 0 ? [{ method: payMethod, amount: paid }] : [],
     });
   };
@@ -215,12 +216,13 @@ export default function PosPage() {
                     min="0.001"
                     step="0.001"
                     value={c.quantity}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => {
                       const next = [...cart];
-                      next[i] = { ...c, quantity: Math.max(0.001, Number(e.target.value)) };
+                      next[i] = { ...c, quantity: e.target.value };
                       setCart(next);
                     }}
-                    className="w-14 rounded border px-1.5 py-1 text-center"
+                    className="w-16 rounded border px-1.5 py-1 text-center"
                   />
                   <button onClick={() => setCart(cart.filter((_, idx) => idx !== i))} className="text-red-500 px-1">✕</button>
                 </div>
@@ -233,7 +235,7 @@ export default function PosPage() {
             {!isNonGst && <div className="flex justify-between"><span>Tax</span><span>{inr(tax)}</span></div>}
             <div className="flex items-center justify-between">
               <span>Discount</span>
-              <input type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-24 rounded border px-2 py-1 text-right" />
+              <input type="number" min={0} value={discount} onFocus={(e) => e.target.select()} onChange={(e) => setDiscount(e.target.value)} className="w-24 rounded border px-2 py-1 text-right" />
             </div>
             <div className="flex justify-between text-base font-bold pt-1"><span>Grand Total</span><span>{inr(grandTotal)}</span></div>
           </div>

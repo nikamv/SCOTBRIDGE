@@ -209,6 +209,7 @@ export function DynamicFieldInput({
         required={req}
         placeholder={field.placeholder || ''}
         value={value ?? ''}
+        onFocus={field.type === 'NUMBER' ? (e) => e.target.select() : undefined}
         onChange={(e) => onChange(e.target.value)}
         className={commonCls}
       />

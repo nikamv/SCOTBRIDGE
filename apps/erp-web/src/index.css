@@ -38,6 +38,16 @@ body { background-color: var(--sb-bg); color: var(--sb-text); }
 [data-theme="black"] .sb-app .bg-amber-50 { background-color: rgba(245,158,11,0.14) !important; color: #fde68a !important; }
 [data-theme="black"] .sb-app .bg-red-50 { background-color: rgba(239,68,68,0.14) !important; color: #fecaca !important; }
 
+/* Hide native number input up/down spinner arrows */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
 /* Keep invoice sheets immune to dark-mode table/text overrides */
 [data-theme="black"] .sb-app .sb-invoice-sheet table,
 [data-theme="black"] .sb-app .sb-invoice-sheet tbody,
