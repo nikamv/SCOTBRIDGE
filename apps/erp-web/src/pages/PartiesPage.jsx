@@ -92,7 +92,7 @@ export default function PartiesPage({ mode = 'customers' }) {
           </div>
           <div><label className="font-medium">Mobile</label><input value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           <div><label className="font-medium">Email</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="font-medium">GSTIN</label><input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 font-mono uppercase" /></div>
+          <div><label className="font-medium">GSTIN <span className="text-xs text-slate-400">(optional)</span></label><input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 font-mono uppercase" /></div>
           {!isCustomers && (
             <div><label className="font-medium">Address</label><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           )}

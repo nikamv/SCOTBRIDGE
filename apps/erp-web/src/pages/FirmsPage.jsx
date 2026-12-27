@@ -366,7 +366,7 @@ export default function FirmsPage() {
                 <input placeholder="e.g. Wholesale & Retail Store" value={form.tagline} onChange={setField('tagline')} className="w-full rounded border px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">GSTIN Number</label>
+                <label className="mb-1 block text-xs font-medium text-slate-500">GSTIN Number (optional)</label>
                 <input placeholder="27ABCDE1234F1Z5" value={form.gstin} onChange={setField('gstin')} className="w-full rounded border px-3 py-2 uppercase" />
               </div>
               <div>
