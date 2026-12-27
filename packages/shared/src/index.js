@@ -133,3 +133,5 @@ export const ERP_MODULE_CATALOG = [
   { key: 'firms', label: 'Firms, Branches & Warehouses', desc: 'Multi-firm, multi-branch & warehouse management', core: false },
   { key: 'users', label: 'Staff & Roles', desc: 'Employee accounts, roles & permissions', core: false },
 ];
+
+export { INDUSTRY_FORM_TEMPLATES, getIndustryFormTemplates } from './industryFormTemplates.js';

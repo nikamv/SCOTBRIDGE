@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
+import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { PageHeader } from '../components/UI.jsx';
 
@@ -19,43 +20,6 @@ const FIELD_TYPES = [
   ['LINE_ITEMS', 'Product Line Items'],
 ];
 
-const PRODUCT_PRESETS = [
-  {
-    name: 'Loose / Weight Product (KG)',
-    fields: [
-      { key: 'name', label: 'Product Name', type: 'TEXT', required: true, showInTable: true, placeholder: 'e.g. Sugar, Rice, Dal' },
-      { key: 'categoryName', label: 'Category', type: 'CATEGORY', required: true, showInTable: true },
-      { key: 'unitId', label: 'Weight Unit', type: 'UNIT', required: true, showInTable: true },
-      { key: 'retailPrice', label: 'Price per KG/Unit', type: 'NUMBER', required: true, showInTable: true },
-      { key: 'openingStock', label: 'Stock Qty (KG)', type: 'NUMBER', required: false, showInTable: true },
-      { key: 'minStock', label: 'Min Stock Alert', type: 'NUMBER', required: false, showInTable: false },
-    ],
-  },
-  {
-    name: 'Liquid / Volume Product (LTR)',
-    fields: [
-      { key: 'name', label: 'Product Name', type: 'TEXT', required: true, showInTable: true, placeholder: 'e.g. Cooking Oil, Milk' },
-      { key: 'categoryName', label: 'Category', type: 'CATEGORY', required: true, showInTable: true },
-      { key: 'brandName', label: 'Brand', type: 'BRAND', required: false, showInTable: true },
-      { key: 'unitId', label: 'Volume Unit', type: 'UNIT', required: true, showInTable: true },
-      { key: 'volume_ml', label: 'Pack Size (ml / L)', type: 'TEXT', required: false, showInTable: true, placeholder: 'e.g. 1 Ltr / 500 ml' },
-      { key: 'retailPrice', label: 'Selling Price', type: 'NUMBER', required: true, showInTable: true },
-      { key: 'openingStock', label: 'Opening Qty', type: 'NUMBER', required: false, showInTable: true },
-    ],
-  },
-  {
-    name: 'Fixed Price Pack (MRP)',
-    fields: [
-      { key: 'name', label: 'Product Name', type: 'TEXT', required: true, showInTable: true, placeholder: 'e.g. Biscuit Pack, Soap' },
-      { key: 'categoryName', label: 'Category', type: 'CATEGORY', required: true, showInTable: true },
-      { key: 'brandName', label: 'Brand', type: 'BRAND', required: false, showInTable: true },
-      { key: 'retailPrice', label: 'Fixed MRP Price', type: 'NUMBER', required: true, showInTable: true },
-      { key: 'openingStock', label: 'Pack Qty', type: 'NUMBER', required: false, showInTable: true },
-      { key: 'minStock', label: 'Min Stock Alert', type: 'NUMBER', required: false, showInTable: false },
-    ],
-  },
-];
-
 const slugKey = (label) =>
   label
     .toLowerCase()
@@ -63,6 +27,7 @@ const slugKey = (label) =>
     .replace(/^_|_$/g, '') || `field_${Date.now()}`;
 
 export default function FormBuilderPage() {
+  const { tenant } = useErpAuth();
   const { push } = useToast();
   const qc = useQueryClient();
 
@@ -76,6 +41,22 @@ export default function FormBuilderPage() {
     queryKey: ['erp-forms', entity],
     queryFn: () => erpApi(`/forms?entity=${entity}`),
   });
+  const presetsQuery = useQuery({
+    queryKey: ['erp-form-presets'],
+    queryFn: () => erpApi('/forms/presets'),
+  });
+
+  const resetIndustryMut = useMutation({
+    mutationFn: () => erpApi('/forms/reset-industry', { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['erp-forms'] });
+      setSelectedId('');
+      push(`Loaded ${tenant?.industry || 'Industry'} master templates for Products, Purchases & Sales`);
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const presetsForEntity = (presetsQuery.data || []).filter((p) => p.entity === entity);
 
   const forms = formsQuery.data || [];
   const activeForm = forms.find((f) => f.id === selectedId) || forms.find((f) => f.isDefault) || forms[0] || null;
@@ -170,7 +151,17 @@ export default function FormBuilderPage() {
     <div className="space-y-6">
       <PageHeader
         title="Form Builder & Dynamic Columns"
-        subtitle="Create multiple custom forms & table columns for Products, Purchases & Sales — applies across all firms"
+        subtitle={`Create multiple custom forms & table columns for Products, Purchases & Sales (${tenant?.industry || 'All Industries'})`}
+        action={
+          <button
+            type="button"
+            disabled={resetIndustryMut.isPending}
+            onClick={() => resetIndustryMut.mutate()}
+            className="rounded-lg border px-3 py-2 text-xs font-semibold"
+          >
+            {resetIndustryMut.isPending ? 'Loading…' : `Load ${tenant?.industry || 'Industry'} Master Forms`}
+          </button>
+        }
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 text-sm">
@@ -186,20 +177,18 @@ export default function FormBuilderPage() {
           ))}
         </div>
 
-        {entity === 'PRODUCT' && (
-          <div className="flex flex-wrap gap-1.5">
-            {PRODUCT_PRESETS.map((p) => (
-              <button
-                key={p.name}
-                type="button"
-                onClick={() => createMut.mutate({ entity: 'PRODUCT', name: p.name, isDefault: false, fields: p.fields })}
-                className="rounded border px-2.5 py-1.5 text-xs font-medium"
-              >
-                + {p.name}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-1.5">
+          {presetsForEntity.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => createMut.mutate({ entity, name: p.name, isDefault: false, fields: p.fields })}
+              className="rounded border px-2.5 py-1.5 text-xs font-medium"
+            >
+              + {p.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

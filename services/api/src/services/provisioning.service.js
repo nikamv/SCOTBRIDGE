@@ -1,7 +1,9 @@
+import crypto from 'node:crypto';
 import {
   TENANT_MODULES,
   TENANT_ROLE_PRESETS,
   PERMISSION_ACTIONS,
+  getIndustryFormTemplates,
 } from '@scotbridge/shared';
 import {
   createDatabase,
@@ -63,7 +65,7 @@ export async function recoverInterruptedProvisioning() {
   }
 }
 
-export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, ownerMobile, ownerPassword, firmName }) {
+export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, ownerMobile, ownerPassword, firmName, industryCode }) {
   // Seed permissions
   const permRows = [];
   for (const mod of TENANT_MODULES) {
@@ -126,6 +128,18 @@ export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, 
     skipDuplicates: true,
   });
 
+  // Seed industry-specific master form templates (PRODUCT, PURCHASE, SALE)
+  const existingForms = await tenantPrisma.industrySetting.findFirst({ where: { firmId: null, key: 'dynamic_forms_v1' } });
+  if (!existingForms) {
+    await tenantPrisma.industrySetting.create({
+      data: {
+        firmId: null,
+        key: 'dynamic_forms_v1',
+        value: getIndustryFormTemplates(industryCode, () => crypto.randomUUID()),
+      },
+    });
+  }
+
   // Create owner user
   const pw = ownerPassword || generatePassword();
   const owner = await tenantPrisma.user.upsert({
@@ -178,7 +192,7 @@ export async function seedTenantDefaults(tenantPrisma, { ownerEmail, ownerName, 
 export async function provisionTenant(tenantId, { subdomain, ownerPassword, createInitialFirm = true } = {}) {
   const tenant = await platform.tenant.findUnique({
     where: { id: tenantId },
-    include: { domains: true, database: true },
+    include: { domains: true, database: true, industry: true },
   });
   if (!tenant) throw new Error('Tenant not found');
 
@@ -241,6 +255,7 @@ export async function provisionTenant(tenantId, { subdomain, ownerPassword, crea
       ownerMobile: tenant.mobile,
       ownerPassword,
       firmName: createInitialFirm ? tenant.businessName : null,
+      industryCode: tenant.industry?.code,
     });
 
     await logStep('store-database-reference', dbName);
