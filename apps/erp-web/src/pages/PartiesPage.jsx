@@ -81,8 +81,6 @@ export default function PartiesPage({ mode = 'customers' }) {
     const locParts = [form.address.trim(), form.city.trim(), form.state.trim(), form.pincode.trim()].filter(Boolean);
     const metaParts = [];
     if (!isCustomers && form.contactPerson.trim()) metaParts.push(`Contact: ${form.contactPerson.trim()}`);
-    if (!isCustomers && form.paymentTerms && form.paymentTerms !== 'Immediate / Cash') metaParts.push(`Terms: ${form.paymentTerms}`);
-    if (!isCustomers && form.notes.trim()) metaParts.push(form.notes.trim());
     const fullAddress = [locParts.join(', '), metaParts.join(' | ')].filter(Boolean).join(' — ');
 
     saveMut.mutate({
@@ -230,8 +228,8 @@ export default function PartiesPage({ mode = 'customers' }) {
             </div>
           </div>
 
-          {/* Payment Terms / Credit */}
-          {isCustomers ? (
+          {/* Credit (Customers only) */}
+          {isCustomers && (
             <div className="grid grid-cols-2 gap-3 border-t pt-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Opening Balance</label>
@@ -240,23 +238,6 @@ export default function PartiesPage({ mode = 'customers' }) {
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-500">Credit Limit</label>
                 <input type="number" step="0.01" value={form.creditLimit} onChange={setF('creditLimit')} className="w-full rounded border px-3 py-2" />
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 border-t pt-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Payment Terms</label>
-                <select value={form.paymentTerms} onChange={setF('paymentTerms')} className="w-full rounded border px-3 py-2">
-                  <option value="Immediate / Cash">Immediate / Cash</option>
-                  <option value="Net 7 Days">Net 7 Days</option>
-                  <option value="Net 15 Days">Net 15 Days</option>
-                  <option value="Net 30 Days">Net 30 Days</option>
-                  <option value="Credit">Credit</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Bank / UPI / Notes</label>
-                <input placeholder="e.g. UPI: mahavir@upi or delivery notes" value={form.notes} onChange={setF('notes')} className="w-full rounded border px-3 py-2" />
               </div>
             </div>
           )}
