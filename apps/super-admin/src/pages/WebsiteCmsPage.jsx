@@ -242,7 +242,7 @@ export default function WebsiteCmsPage() {
 
         {/* Dynamic Footer */}
         <div className="rounded-xl border bg-white p-5 space-y-3">
-          <h3 className="font-semibold border-b pb-2">Footer Content &amp; Links</h3>
+          <h3 className="font-semibold border-b pb-2">Footer Content</h3>
           <div>
             <label className="text-xs text-slate-500">Footer Description / Tagline</label>
             <input value={form.footerTagline || ''} onChange={(e) => setForm({ ...form, footerTagline: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 text-xs" />
@@ -250,49 +250,6 @@ export default function WebsiteCmsPage() {
           <div>
             <label className="text-xs text-slate-500">Copyright Text</label>
             <input value={form.footerCopyright || ''} onChange={(e) => setForm({ ...form, footerCopyright: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 text-xs" />
-          </div>
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-500">Footer Links</label>
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, footerLinks: [...(form.footerLinks || []), { label: '', path: '/' }] })}
-                className="rounded border px-2.5 py-1 text-xs"
-              >
-                + Add Link
-              </button>
-            </div>
-            {(form.footerLinks || []).map((lnk, i) => (
-              <div key={i} className="flex gap-2">
-                <input
-                  value={lnk.label}
-                  placeholder="Label"
-                  onChange={(e) => {
-                    const next = [...form.footerLinks];
-                    next[i] = { ...next[i], label: e.target.value };
-                    setForm({ ...form, footerLinks: next });
-                  }}
-                  className="flex-1 rounded border px-3 py-1.5 text-xs"
-                />
-                <input
-                  value={lnk.path}
-                  placeholder="/contact"
-                  onChange={(e) => {
-                    const next = [...form.footerLinks];
-                    next[i] = { ...next[i], path: e.target.value };
-                    setForm({ ...form, footerLinks: next });
-                  }}
-                  className="flex-1 rounded border px-3 py-1.5 text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, footerLinks: form.footerLinks.filter((_, idx) => idx !== i) })}
-                  className="rounded border px-2.5 py-1 text-xs text-red-500"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
           </div>
         </div>
       </div>
