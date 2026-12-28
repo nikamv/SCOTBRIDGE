@@ -328,16 +328,20 @@ function resolveFieldValue(el, product, firm) {
       return product.sku ? `${el.prefix || ''}${product.sku}` : '';
     case 'product.barcode':
       return `${el.prefix || ''}${code}`;
-    case 'product.salePrice':
-      return `${el.prefix || ''}${inr(product.salePrice ?? 0)}`;
+    case 'product.salePrice': {
+      const price = product.retailPrice ?? product.mrp ?? product.salePrice ?? 0;
+      return `${el.prefix || ''}${inr(price)}`;
+    }
     case 'product.purchasePrice':
       return `${el.prefix || ''}${inr(product.purchasePrice ?? 0)}`;
     case 'product.hsn':
       return product.hsn ? `${el.prefix || ''}${product.hsn}` : '';
     case 'product.taxRate':
       return product.taxRate != null ? `${el.prefix || ''}${product.taxRate}%` : '';
-    case 'product.unit':
-      return product.unit ? `${el.prefix || ''}${product.unit}` : '';
+    case 'product.unit': {
+      const unitText = typeof product.unit === 'string' ? product.unit : (product.unit?.symbol || product.unit?.name || '');
+      return unitText ? `${el.prefix || ''}${unitText}` : '';
+    }
     case 'product.description':
       return product.description ? `${el.prefix || ''}${product.description}` : '';
     case 'custom.text':
@@ -529,7 +533,7 @@ export default function BarcodeLabelsPage() {
       const p = new URLSearchParams();
       if (firmScopeId) p.set('firmId', firmScopeId);
       if (search.trim()) p.set('search', search.trim());
-      p.set('pageSize', '200');
+      p.set('pageSize', '100');
       return erpApi(`/products?${p.toString()}`);
     },
     enabled: Boolean(firmId),
@@ -853,7 +857,7 @@ export default function BarcodeLabelsPage() {
                         className="mt-1 w-full rounded-lg border px-2.5 py-1.5"
                       >
                         {list.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name} ({inr(p.salePrice)})</option>
+                          <option key={p.id} value={p.id}>{p.name} ({inr(p.retailPrice ?? p.mrp ?? p.salePrice ?? 0)})</option>
                         ))}
                       </select>
                     </div>
@@ -935,7 +939,7 @@ export default function BarcodeLabelsPage() {
                     <tr key={p.id}>
                       <td className="px-4 py-2.5 font-medium">{p.name}</td>
                       <td className="px-4 py-2.5 text-xs text-slate-500">{p.barcode || p.sku}</td>
-                      <td className="px-4 py-2.5">{inr(p.salePrice)}</td>
+                      <td className="px-4 py-2.5">{inr(p.retailPrice ?? p.mrp ?? p.salePrice ?? 0)}</td>
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <input
