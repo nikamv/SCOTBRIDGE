@@ -9,6 +9,7 @@ export const WEBSITE_SETTING_KEY = 'public_website_v1';
 
 export const DEFAULT_WEBSITE_CONTENT = {
   brandName: 'SCOTBRIDGE',
+  logoUrl: '',
   tagline: 'Universal Multi-Industry Cloud ERP & POS Platform',
   heroTitle: 'Run Your Entire Business on One Smart Cloud ERP',
   heroSubtitle:
@@ -24,6 +25,8 @@ export const DEFAULT_WEBSITE_CONTENT = {
   ],
   contactTitle: 'Get in Touch',
   contactSubtitle: 'Have questions about pricing, custom modules, or onboarding? Send us a message and our team will reach out.',
+  emails: ['support@scotbridge.com'],
+  phones: ['+91 98765 43210'],
   contactEmail: 'support@scotbridge.com',
   contactPhone: '+91 98765 43210',
   contactAddress: 'Pune, Maharashtra, India',
@@ -35,11 +38,10 @@ export const DEFAULT_WEBSITE_CONTENT = {
     { label: 'Contact Us', path: '/contact' },
     { label: 'Raise Support Ticket', path: '/support' },
   ],
-  socialLinks: {
-    website: 'https://scotbridge.com',
-    linkedin: '',
-    instagram: '',
-  },
+  socialLinks: [
+    { platform: 'Instagram', url: '' },
+    { platform: 'LinkedIn', url: '' },
+  ],
 };
 
 export async function getWebsiteContent() {

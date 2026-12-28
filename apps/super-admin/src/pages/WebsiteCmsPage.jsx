@@ -12,11 +12,28 @@ export default function WebsiteCmsPage() {
   const web = useQuery({ queryKey: ['sa-website'], queryFn: () => api('/website') });
 
   useEffect(() => {
-    if (web.data && !form) setForm(web.data);
+    if (web.data && !form) {
+      const phones = Array.isArray(web.data.phones) && web.data.phones.length
+        ? web.data.phones
+        : [web.data.contactPhone || ''].filter(Boolean);
+      const emails = Array.isArray(web.data.emails) && web.data.emails.length
+        ? web.data.emails
+        : [web.data.contactEmail || ''].filter(Boolean);
+      const socialLinks = Array.isArray(web.data.socialLinks) ? web.data.socialLinks : [];
+      setForm({ ...web.data, phones, emails, socialLinks });
+    }
   }, [web.data, form]);
 
   const saveMut = useMutation({
-    mutationFn: (body) => api('/website', { method: 'PUT', body }),
+    mutationFn: (body) =>
+      api('/website', {
+        method: 'PUT',
+        body: {
+          ...body,
+          contactPhone: body.phones?.[0] || '',
+          contactEmail: body.emails?.[0] || '',
+        },
+      }),
     onSuccess: (updated) => {
       qc.setQueryData(['sa-website'], updated);
       setForm(updated);
@@ -24,6 +41,14 @@ export default function WebsiteCmsPage() {
     },
     onError: (e) => push(e.message, 'error'),
   });
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setForm((prev) => ({ ...prev, logoUrl: String(reader.result || '') }));
+    reader.readAsDataURL(file);
+  };
 
   if (!form) return <div className="text-sm text-slate-500">Loading website settings...</div>;
 
@@ -36,45 +61,199 @@ export default function WebsiteCmsPage() {
       className="space-y-6"
     >
       <PageHeader
-        title="Website & Dynamic Footer CMS"
-        subtitle="Manage your public business website (Home, About Us, Contact Us, Support Ticket) and dynamic footer"
+        title="Website Branding, Contact & Footer"
+        subtitle="Manage your website logo, multiple phone numbers, emails, address, social media links, and footer content"
         action={
           <button type="submit" disabled={saveMut.isPending} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-            {saveMut.isPending ? 'Saving...' : 'Save Website Settings'}
+            {saveMut.isPending ? 'Saving...' : 'Save Settings'}
           </button>
         }
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
-        <div className="rounded-xl border bg-white p-5 space-y-3">
-          <h3 className="font-semibold border-b pb-2">Home Page &amp; Hero</h3>
-          <div><label className="text-xs text-slate-500">Brand Name</label><input value={form.brandName || ''} onChange={(e) => setForm({ ...form, brandName: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="text-xs text-slate-500">Tagline</label><input value={form.tagline || ''} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="text-xs text-slate-500">Hero Title</label><input value={form.heroTitle || ''} onChange={(e) => setForm({ ...form, heroTitle: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="text-xs text-slate-500">Hero Subtitle</label><textarea rows={3} value={form.heroSubtitle || ''} onChange={(e) => setForm({ ...form, heroSubtitle: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="text-xs text-slate-500">Primary CTA Button Text</label><input value={form.heroCtaText || ''} onChange={(e) => setForm({ ...form, heroCtaText: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
+        {/* Logo & Brand */}
+        <div className="rounded-xl border bg-white p-5 space-y-4">
+          <h3 className="font-semibold border-b pb-2">Logo &amp; Brand</h3>
+          <div>
+            <label className="text-xs text-slate-500">Brand Name</label>
+            <input value={form.brandName || ''} onChange={(e) => setForm({ ...form, brandName: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" />
+          </div>
+          <div>
+            <label className="text-xs text-slate-500">Logo Image URL or Upload</label>
+            <div className="mt-1 flex gap-2">
+              <input
+                value={form.logoUrl || ''}
+                onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+                placeholder="https://... or upload below"
+                className="flex-1 rounded border px-3 py-2 text-xs"
+              />
+              {form.logoUrl && (
+                <button type="button" onClick={() => setForm({ ...form, logoUrl: '' })} className="rounded border px-3 py-1 text-xs text-red-500">
+                  Remove
+                </button>
+              )}
+            </div>
+            <input type="file" accept="image/*" onChange={handleLogoUpload} className="mt-2 block text-xs text-slate-400" />
+          </div>
+          {form.logoUrl && (
+            <div className="rounded-lg border p-3 bg-slate-950/40 inline-block">
+              <img src={form.logoUrl} alt="Logo Preview" className="h-12 max-w-[200px] object-contain" />
+            </div>
+          )}
         </div>
 
-        <div className="rounded-xl border bg-white p-5 space-y-3">
-          <h3 className="font-semibold border-b pb-2">About Us &amp; Contact Details</h3>
-          <div><label className="text-xs text-slate-500">About Us Title</label><input value={form.aboutTitle || ''} onChange={(e) => setForm({ ...form, aboutTitle: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div><label className="text-xs text-slate-500">About Us Description</label><textarea rows={3} value={form.aboutBody || ''} onChange={(e) => setForm({ ...form, aboutBody: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="text-xs text-slate-500">Contact Email</label><input value={form.contactEmail || ''} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-            <div><label className="text-xs text-slate-500">Contact Phone</label><input value={form.contactPhone || ''} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          </div>
-          <div><label className="text-xs text-slate-500">Office Address</label><input value={form.contactAddress || ''} onChange={(e) => setForm({ ...form, contactAddress: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-        </div>
+        {/* Contact Details: Multiple Mobiles, Emails & Address */}
+        <div className="rounded-xl border bg-white p-5 space-y-4">
+          <h3 className="font-semibold border-b pb-2">Contact Details</h3>
 
-        <div className="rounded-xl border bg-white p-5 space-y-3 lg:col-span-2">
-          <h3 className="font-semibold border-b pb-2">Dynamic Footer</h3>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div><label className="text-xs text-slate-500">Footer Tagline</label><input value={form.footerTagline || ''} onChange={(e) => setForm({ ...form, footerTagline: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-            <div><label className="text-xs text-slate-500">Copyright Text</label><input value={form.footerCopyright || ''} onChange={(e) => setForm({ ...form, footerCopyright: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-500">Footer Navigation Links</label>
+              <label className="text-xs font-medium text-slate-500">Mobile / Phone Numbers</label>
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, phones: [...(form.phones || []), ''] })}
+                className="rounded border px-2.5 py-1 text-xs"
+              >
+                + Add Mobile
+              </button>
+            </div>
+            {(form.phones || []).map((ph, i) => (
+              <div key={i} className="flex gap-2">
+                <input
+                  value={ph}
+                  placeholder="+91 98765 43210"
+                  onChange={(e) => {
+                    const next = [...form.phones];
+                    next[i] = e.target.value;
+                    setForm({ ...form, phones: next });
+                  }}
+                  className="flex-1 rounded border px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, phones: form.phones.filter((_, idx) => idx !== i) })}
+                  className="rounded border px-2.5 py-1 text-xs text-red-500"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-slate-500">Email Addresses</label>
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, emails: [...(form.emails || []), ''] })}
+                className="rounded border px-2.5 py-1 text-xs"
+              >
+                + Add Email
+              </button>
+            </div>
+            {(form.emails || []).map((em, i) => (
+              <div key={i} className="flex gap-2">
+                <input
+                  type="email"
+                  value={em}
+                  placeholder="support@scotbridge.com"
+                  onChange={(e) => {
+                    const next = [...form.emails];
+                    next[i] = e.target.value;
+                    setForm({ ...form, emails: next });
+                  }}
+                  className="flex-1 rounded border px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, emails: form.emails.filter((_, idx) => idx !== i) })}
+                  className="rounded border px-2.5 py-1 text-xs text-red-500"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-500">Office Address</label>
+            <textarea
+              rows={2}
+              value={form.contactAddress || ''}
+              onChange={(e) => setForm({ ...form, contactAddress: e.target.value })}
+              className="mt-1 w-full rounded border px-3 py-2 text-xs"
+            />
+          </div>
+        </div>
+
+        {/* Social Media Links */}
+        <div className="rounded-xl border bg-white p-5 space-y-3">
+          <div className="flex items-center justify-between border-b pb-2">
+            <h3 className="font-semibold">Social Media Links</h3>
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, socialLinks: [...(form.socialLinks || []), { platform: 'Instagram', url: '' }] })}
+              className="rounded border px-2.5 py-1 text-xs"
+            >
+              + Add Social Link
+            </button>
+          </div>
+          {(form.socialLinks || []).map((s, i) => (
+            <div key={i} className="flex gap-2">
+              <select
+                value={s.platform}
+                onChange={(e) => {
+                  const next = [...form.socialLinks];
+                  next[i] = { ...next[i], platform: e.target.value };
+                  setForm({ ...form, socialLinks: next });
+                }}
+                className="w-36 rounded border px-2.5 py-1.5 text-xs"
+              >
+                <option>Instagram</option>
+                <option>Facebook</option>
+                <option>LinkedIn</option>
+                <option>YouTube</option>
+                <option>WhatsApp</option>
+                <option>X / Twitter</option>
+              </select>
+              <input
+                value={s.url}
+                placeholder="https://..."
+                onChange={(e) => {
+                  const next = [...form.socialLinks];
+                  next[i] = { ...next[i], url: e.target.value };
+                  setForm({ ...form, socialLinks: next });
+                }}
+                className="flex-1 rounded border px-3 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, socialLinks: form.socialLinks.filter((_, idx) => idx !== i) })}
+                className="rounded border px-2.5 py-1 text-xs text-red-500"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {(form.socialLinks || []).length === 0 && (
+            <div className="text-xs text-slate-500">No social media links added yet.</div>
+          )}
+        </div>
+
+        {/* Dynamic Footer */}
+        <div className="rounded-xl border bg-white p-5 space-y-3">
+          <h3 className="font-semibold border-b pb-2">Footer Content &amp; Links</h3>
+          <div>
+            <label className="text-xs text-slate-500">Footer Description / Tagline</label>
+            <input value={form.footerTagline || ''} onChange={(e) => setForm({ ...form, footerTagline: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="text-xs text-slate-500">Copyright Text</label>
+            <input value={form.footerCopyright || ''} onChange={(e) => setForm({ ...form, footerCopyright: e.target.value })} className="mt-1 w-full rounded border px-3 py-2 text-xs" />
+          </div>
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-slate-500">Footer Links</label>
               <button
                 type="button"
                 onClick={() => setForm({ ...form, footerLinks: [...(form.footerLinks || []), { label: '', path: '/' }] })}

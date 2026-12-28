@@ -150,9 +150,19 @@ function ContactPage({ content, industries }) {
       <div className="space-y-4 lg:col-span-2">
         <h1 className="text-3xl font-extrabold text-white">{content.contactTitle}</h1>
         <p className="text-sm text-slate-400">{content.contactSubtitle}</p>
-        <div className="space-y-2 rounded-2xl border border-white/10 bg-slate-900/70 p-5 text-sm">
-          <div><span className="text-xs text-slate-400">Email:</span> <div className="font-medium text-white">{content.contactEmail}</div></div>
-          <div><span className="text-xs text-slate-400">Phone:</span> <div className="font-medium text-white">{content.contactPhone}</div></div>
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/70 p-5 text-sm">
+          <div>
+            <span className="text-xs text-slate-400">Email(s):</span>
+            {(content.emails?.length ? content.emails : [content.contactEmail]).filter(Boolean).map((em, i) => (
+              <div key={i} className="font-medium text-white">{em}</div>
+            ))}
+          </div>
+          <div>
+            <span className="text-xs text-slate-400">Phone(s):</span>
+            {(content.phones?.length ? content.phones : [content.contactPhone]).filter(Boolean).map((ph, i) => (
+              <div key={i} className="font-medium text-white">{ph}</div>
+            ))}
+          </div>
           <div><span className="text-xs text-slate-400">Address:</span> <div className="font-medium text-white">{content.contactAddress}</div></div>
         </div>
       </div>
@@ -273,7 +283,10 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="text-lg font-extrabold tracking-wide text-white">{content.brandName}</Link>
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-wide text-white">
+            {content.logoUrl && <img src={content.logoUrl} alt={content.brandName} className="h-8 w-auto object-contain" />}
+            <span>{content.brandName}</span>
+          </Link>
           <nav className="flex items-center gap-5 text-sm">
             {[['/', 'Home'], ['/about', 'About Us'], ['/contact', 'Contact Us'], ['/support', 'Support Ticket']].map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'font-semibold text-blue-400' : 'text-slate-300 hover:text-white')}>
@@ -296,8 +309,20 @@ export default function App() {
       <footer className="border-t border-white/10 bg-slate-900/60">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 text-sm md:grid-cols-3">
           <div>
-            <div className="text-base font-bold text-white">{content.brandName}</div>
+            <div className="flex items-center gap-2.5 text-base font-bold text-white">
+              {content.logoUrl && <img src={content.logoUrl} alt={content.brandName} className="h-7 w-auto object-contain" />}
+              <span>{content.brandName}</span>
+            </div>
             <p className="mt-2 text-xs text-slate-400">{content.footerTagline}</p>
+            {Array.isArray(content.socialLinks) && content.socialLinks.some((s) => s.url) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {content.socialLinks.filter((s) => s.url).map((s, i) => (
+                  <a key={i} href={s.url} target="_blank" rel="noreferrer" className="rounded border border-white/15 px-2.5 py-1 text-xs text-slate-300 hover:border-blue-400 hover:text-white">
+                    {s.platform}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             <div className="font-semibold text-white">Quick Links</div>
@@ -310,8 +335,12 @@ export default function App() {
           <div>
             <div className="font-semibold text-white">Contact</div>
             <div className="mt-2 space-y-1 text-xs text-slate-400">
-              <div>{content.contactEmail}</div>
-              <div>{content.contactPhone}</div>
+              {(content.emails?.length ? content.emails : [content.contactEmail]).filter(Boolean).map((em, i) => (
+                <div key={i}>{em}</div>
+              ))}
+              {(content.phones?.length ? content.phones : [content.contactPhone]).filter(Boolean).map((ph, i) => (
+                <div key={i}>{ph}</div>
+              ))}
               <div>{content.contactAddress}</div>
             </div>
           </div>
