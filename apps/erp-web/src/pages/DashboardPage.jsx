@@ -23,13 +23,45 @@ export default function DashboardPage() {
       <PageHeader title={t('dash.title')} subtitle={isAllFirms ? t('common.allFirms') : `${t('common.firm')}: ${activeFirm?.name}`} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title={t('dash.totalSales')} value={inr(d.sales)} sub={`${d.salesCount} invoices`} />
-        <Card title={t('dash.totalPurchases')} value={inr(d.purchases)} sub={`${d.purchasesCount} bills`} />
-        <Card title={t('dash.expensesNet')} value={inr(d.profit)} sub={`${t('acc.expenses')}: ${inr(d.expenses)}`} />
-        <Card title={t('dash.stockValue')} value={inr(d.stockValue)} sub={`Low stock: ${d.lowStockCount}`} />
-        <Card title={t('dash.custOut')} value={inr(d.customerOutstanding)} />
-        <Card title={t('dash.suppOut')} value={inr(d.supplierOutstanding)} />
-        <Card title={t('dash.cashBank')} value={inr(d.cashAndBank)} />
+        <Card
+          title={t('dash.totalSales')}
+          value={inr(d.sales)}
+          sub={`${d.salesCount} invoices`}
+          tooltip={`Sum of all confirmed POS & Sales invoices.\nTotal: ${inr(d.sales)} across ${d.salesCount} invoice(s).`}
+        />
+        <Card
+          title={t('dash.totalPurchases')}
+          value={inr(d.purchases)}
+          sub={`${d.purchasesCount} bills`}
+          tooltip={`Sum of all confirmed Purchase bills from suppliers.\nTotal: ${inr(d.purchases)} across ${d.purchasesCount} bill(s).`}
+        />
+        <Card
+          title={t('dash.expensesNet')}
+          value={inr(d.profit)}
+          sub={`${t('acc.expenses')}: ${inr(d.expenses)}`}
+          tooltip={`Net Profit = Sales (${inr(d.sales)}) − Cost of Sold Items − Expenses (${inr(d.expenses)}) = ${inr(d.profit)}.`}
+        />
+        <Card
+          title={t('dash.stockValue')}
+          value={inr(d.stockValue)}
+          sub={`Low stock: ${d.lowStockCount}`}
+          tooltip={`Value of unsold inventory on hand (Available Qty × Purchase Price).\nCurrent Stock Value: ${inr(d.stockValue)}.`}
+        />
+        <Card
+          title={t('dash.custOut')}
+          value={inr(d.customerOutstanding)}
+          tooltip={`Money customers still owe you on credit/unpaid sales (Opening Balance + Sales − Collected).`}
+        />
+        <Card
+          title={t('dash.suppOut')}
+          value={inr(d.supplierOutstanding)}
+          tooltip={`Money you still owe suppliers on credit/unpaid purchase bills (Opening Balance + Purchases − Paid).`}
+        />
+        <Card
+          title={t('dash.cashBank')}
+          value={inr(d.cashAndBank)}
+          tooltip={`Net money in your cash drawer & bank (Opening Balance + Sales Collected − Purchases Paid − Expenses Paid).`}
+        />
       </div>
 
       {d.paymentBreakdown?.length > 0 && (
