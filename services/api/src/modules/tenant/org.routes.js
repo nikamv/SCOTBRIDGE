@@ -22,7 +22,7 @@ dashboard.get(
     const firmFilter = firmId ? { firmId } : req.erpUser.isOwner ? {} : { firmId: { in: req.erpUser.firmIds } };
     const branchFilter = req.query.branchId ? { branchId: req.query.branchId } : {};
 
-    const [salesAgg, purchAgg, expAgg, cashAgg, bankAgg, custs, supps, stockRows, recentSales, salePayByMethod, purchPayByMethod, expByMethod] = await Promise.all([
+    const [salesAgg, purchAgg, expAgg, cashAgg, bankAgg, custs, supps, stockRows, recentSales, salePayByMethod, purchPayByMethod, expByMethod, soldItems] = await Promise.all([
       req.db.sale.aggregate({
         where: { ...firmFilter, ...branchFilter, status: 'CONFIRMED' },
         _sum: { total: true, paid: true },
@@ -66,6 +66,10 @@ dashboard.get(
         where: { ...firmFilter, ...branchFilter },
         _sum: { amount: true },
       }),
+      req.db.saleItem.findMany({
+        where: { sale: { ...firmFilter, ...branchFilter, status: 'CONFIRMED' } },
+        select: { quantity: true, product: { select: { purchasePrice: true } } },
+      }),
     ]);
 
     const totalSales = Number(salesAgg._sum.total ?? 0);
@@ -88,7 +92,9 @@ dashboard.get(
     }
 
     const roundedStockValue = Number(stockValue.toFixed(2));
-    const cogs = totalPurchases - roundedStockValue;
+    const cogs = Number(
+      soldItems.reduce((s, it) => s + Number(it.quantity) * Number(it.product?.purchasePrice ?? 0), 0).toFixed(2),
+    );
     const netProfit = Number((totalSales - cogs - totalExpenses).toFixed(2));
     const netCashAndBank = Number(
       (Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0) + (salesPaid - purchPaid - totalExpenses)).toFixed(2),

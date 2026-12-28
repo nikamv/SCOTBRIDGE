@@ -140,6 +140,7 @@ accounts.get(
       stockRows,
       movementsAfterStart,
       movementsAfterEnd,
+      soldItems,
     ] = await Promise.all([
       req.db.ledger.findMany({
         where: scope,
@@ -184,6 +185,16 @@ accounts.get(
             select: { productId: true, quantity: true },
           })
         : Promise.resolve([]),
+      req.db.saleItem.findMany({
+        where: {
+          sale: {
+            ...scope,
+            status: 'CONFIRMED',
+            ...(periodDateFilter ? { createdAt: periodDateFilter } : {}),
+          },
+        },
+        select: { quantity: true, product: { select: { purchasePrice: true } } },
+      }),
     ]);
 
     // Map product purchasePrice for historical stock valuation
@@ -257,7 +268,9 @@ accounts.get(
       (Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0) + (salesAsOfPaid - purchAsOfPaid - expAsOfTotal)).toFixed(2),
     );
 
-    const cogs = Number((openingStock + purchasesTotal - closingStock).toFixed(2));
+    const cogs = Number(
+      soldItems.reduce((s, it) => s + Number(it.quantity) * Number(it.product?.purchasePrice ?? 0), 0).toFixed(2),
+    );
     const income = Number((salesTotal + ledgerIncome).toFixed(2));
     const expense = Number((cogs + expensesTotal + ledgerExpense).toFixed(2));
     const grossProfit = Number((salesTotal - cogs).toFixed(2));
