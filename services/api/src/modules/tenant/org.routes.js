@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError, ERROR_CODES, PERMISSION_ACTIONS, TENANT_MODULES } from '@scotbridge/shared';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
+import { storeImage } from '../../lib/s3.js';
 import { hashPassword } from '../../lib/password.js';
 import { idParam, listQuery, mobileSchema, passwordSchema } from '../../lib/schemas.js';
 import {
@@ -186,8 +187,11 @@ firms.post(
     const max = req.tenant.limits?.maxFirms ?? 1;
     if (count >= max) throw new AppError(403, ERROR_CODES.FORBIDDEN, `Firm limit (${max}) reached for your account`);
 
+    const data = { ...req.body };
+    if (data.logoUrl) data.logoUrl = await storeImage(data.logoUrl, `tenants/${req.tenant.id}/firms`);
+
     const firm = await req.db.$transaction(async (tx) => {
-      const f = await tx.firm.create({ data: req.body });
+      const f = await tx.firm.create({ data });
       const branch = await tx.branch.create({ data: { firmId: f.id, name: 'Main Branch', code: 'MAIN' } });
       await tx.warehouse.create({ data: { firmId: f.id, branchId: branch.id, name: 'Main Warehouse' } });
       await tx.userFirm.create({ data: { userId: req.erpUser.id, firmId: f.id } });
@@ -205,7 +209,9 @@ firms.put(
   validate({ params: idParam, body: firmBody.partial() }),
   asyncHandler(async (req, res) => {
     assertFirmAccess(req, req.params.id);
-    const f = await req.db.firm.update({ where: { id: req.params.id }, data: req.body });
+    const data = { ...req.body };
+    if (data.logoUrl) data.logoUrl = await storeImage(data.logoUrl, `tenants/${req.tenant.id}/firms`);
+    const f = await req.db.firm.update({ where: { id: req.params.id }, data });
     await logErpActivity(req, 'firm.update', 'firm', f.id, f.id);
     res.json(f);
   }),

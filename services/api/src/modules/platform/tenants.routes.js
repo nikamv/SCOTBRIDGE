@@ -13,6 +13,7 @@ import { signAccess } from '../../lib/tokens.js';
 import { provisionTenant } from '../../services/provisioning.service.js';
 import { sendCustomerCredentialsEmail } from '../../lib/mailer.js';
 import { config } from '../../config/index.js';
+import { deleteS3Prefix } from '../../lib/s3.js';
 
 const router = Router();
 
@@ -539,6 +540,7 @@ router.delete(
     if (t.database?.databaseName) {
       await dropDatabase(config, t.database.databaseName);
     }
+    await deleteS3Prefix(`tenants/${t.id}/`).catch(() => {});
     for (const b of t.backups) {
       if (b.filePath && fs.existsSync(b.filePath)) {
         fs.unlinkSync(b.filePath);

@@ -2,9 +2,28 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { platform } from '../../lib/db.js';
 import { asyncHandler, validate } from '../../lib/http.js';
+import { getMediaObject } from '../../lib/s3.js';
 import { getWebsiteContent } from './website.routes.js';
 
 const router = Router();
+
+router.get(
+  '/media/*',
+  asyncHandler(async (req, res) => {
+    const key = req.params[0];
+    if (!key || key.includes('..')) return res.status(404).end();
+    try {
+      const obj = await getMediaObject(key);
+      if (!obj?.Body) return res.status(404).end();
+      if (obj.ContentType) res.setHeader('Content-Type', obj.ContentType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      return obj.Body.pipe(res);
+    } catch {
+      return res.status(404).end();
+    }
+  }),
+);
 
 router.get(
   '/website',

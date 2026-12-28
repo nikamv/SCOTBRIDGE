@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
+import { storeImage } from '../../lib/s3.js';
 import { idParam, listQuery } from '../../lib/schemas.js';
 import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../../middleware/tenantAuth.js';
 
@@ -441,7 +442,10 @@ invoiceTemplates.post(
     if (makeDefault) {
       await req.db.invoiceTemplate.updateMany({ where: { firmId: req.body.firmId, docType: req.body.docType }, data: { isDefault: false } });
     }
-    res.status(201).json(await req.db.invoiceTemplate.create({ data: { ...req.body, isDefault: makeDefault } }));
+    const cfg = { ...req.body.config };
+    if (cfg.logoUrl) cfg.logoUrl = await storeImage(cfg.logoUrl, `tenants/${req.tenant.id}/invoices`);
+    if (cfg.signatureUrl) cfg.signatureUrl = await storeImage(cfg.signatureUrl, `tenants/${req.tenant.id}/invoices`);
+    res.status(201).json(await req.db.invoiceTemplate.create({ data: { ...req.body, config: cfg, isDefault: makeDefault } }));
   }),
 );
 
@@ -463,7 +467,14 @@ invoiceTemplates.put(
     if (req.body.isDefault) {
       await req.db.invoiceTemplate.updateMany({ where: { firmId: existing.firmId, docType: existing.docType }, data: { isDefault: false } });
     }
-    res.json(await req.db.invoiceTemplate.update({ where: { id: existing.id }, data: req.body }));
+    const data = { ...req.body };
+    if (data.config) {
+      const cfg = { ...data.config };
+      if (cfg.logoUrl) cfg.logoUrl = await storeImage(cfg.logoUrl, `tenants/${req.tenant.id}/invoices`);
+      if (cfg.signatureUrl) cfg.signatureUrl = await storeImage(cfg.signatureUrl, `tenants/${req.tenant.id}/invoices`);
+      data.config = cfg;
+    }
+    res.json(await req.db.invoiceTemplate.update({ where: { id: existing.id }, data }));
   }),
 );
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { platform } from '../../lib/db.js';
 import { asyncHandler, validate } from '../../lib/http.js';
+import { storeImage } from '../../lib/s3.js';
 import { requirePermission } from '../../middleware/platformAuth.js';
 import { audit } from '../../lib/audit.js';
 
@@ -69,6 +70,7 @@ router.put(
   validate({ body: z.record(z.string(), z.any()) }),
   asyncHandler(async (req, res) => {
     const merged = { ...DEFAULT_WEBSITE_CONTENT, ...req.body };
+    if (merged.logoUrl) merged.logoUrl = await storeImage(merged.logoUrl, 'platform/website');
     await platform.systemSetting.upsert({
       where: { key: WEBSITE_SETTING_KEY },
       update: { value: merged },

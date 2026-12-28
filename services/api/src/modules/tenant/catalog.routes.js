@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { asyncHandler, validate, paging, paged } from '../../lib/http.js';
+import { storeImage } from '../../lib/s3.js';
 import { idParam, listQuery } from '../../lib/schemas.js';
 import { requireErpPerm, assertFirmAccess, firmScope, logErpActivity } from '../../middleware/tenantAuth.js';
 
@@ -194,6 +195,7 @@ products.post(
     if (count >= max) throw new AppError(403, ERROR_CODES.FORBIDDEN, `Product limit (${max}) reached`);
 
     const { openingStock, warehouseId, customValues, categoryName, brandName, imageUrl, ...rest } = req.body;
+    const savedImageUrl = imageUrl ? await storeImage(imageUrl, `tenants/${req.tenant.id}/products`) : null;
     const sku = rest.sku?.trim() || `SKU-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
     const data = { ...rest, sku };
 
@@ -217,8 +219,8 @@ products.post(
         if (e.code === 'P2002') throw new AppError(409, ERROR_CODES.CONFLICT, 'SKU already exists in this firm');
         throw e;
       });
-      if (imageUrl) {
-        await tx.productImage.create({ data: { productId: p.id, url: imageUrl } });
+      if (savedImageUrl) {
+        await tx.productImage.create({ data: { productId: p.id, url: savedImageUrl } });
       }
       if (customValues && typeof customValues === 'object') {
         const entries = Object.entries(customValues).filter(([, v]) => v !== '' && v !== null && v !== undefined);
@@ -342,6 +344,7 @@ products.put(
     assertFirmAccess(req, existing.firmId);
 
     const { categoryName, brandName, imageUrl, customValues: _cv, ...data } = req.body;
+    const savedImageUrl = imageUrl ? await storeImage(imageUrl, `tenants/${req.tenant.id}/products`) : imageUrl;
     const updated = await req.db.$transaction(async (tx) => {
       if (categoryName?.trim()) {
         const exCat = await tx.category.findFirst({
@@ -362,9 +365,9 @@ products.put(
         }
       }
       const p = await tx.product.update({ where: { id: existing.id }, data });
-      if (imageUrl !== undefined) {
+      if (savedImageUrl !== undefined) {
         await tx.productImage.deleteMany({ where: { productId: p.id } });
-        if (imageUrl) await tx.productImage.create({ data: { productId: p.id, url: imageUrl } });
+        if (savedImageUrl) await tx.productImage.create({ data: { productId: p.id, url: savedImageUrl } });
       }
       return p;
     });
