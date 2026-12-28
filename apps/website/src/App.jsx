@@ -487,9 +487,13 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-wide text-white">
-            {content.logoUrl && <img src={content.logoUrl} alt={content.brandName} className="h-8 w-auto object-contain" />}
+        <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4">
+          <Link to="/" className="flex items-center gap-3 text-xl font-extrabold tracking-wide text-white">
+            {content.logoUrl && (
+              <span className="inline-flex items-center justify-center rounded-lg bg-white px-2 py-1 shadow-sm">
+                <img src={content.logoUrl} alt={content.brandName} className="h-10 w-auto max-w-[160px] object-contain" />
+              </span>
+            )}
             <span>{content.brandName}</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-5 text-sm">
@@ -515,8 +519,12 @@ export default function App() {
       <footer className="border-t border-white/10 bg-slate-900/60">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 text-sm md:grid-cols-3">
           <div>
-            <div className="flex items-center gap-2.5 text-base font-bold text-white">
-              {content.logoUrl && <img src={content.logoUrl} alt={content.brandName} className="h-7 w-auto object-contain" />}
+            <div className="flex items-center gap-3 text-base font-bold text-white">
+              {content.logoUrl && (
+                <span className="inline-flex items-center justify-center rounded-lg bg-white px-2 py-1 shadow-sm">
+                  <img src={content.logoUrl} alt={content.brandName} className="h-9 w-auto max-w-[140px] object-contain" />
+                </span>
+              )}
               <span>{content.brandName}</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-400">{content.footerTagline}</p>
