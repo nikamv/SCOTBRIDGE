@@ -30,7 +30,7 @@ export function Card({ title, value, sub, tooltip }) {
             className="group/tip relative inline-flex h-4 w-4 shrink-0 cursor-help items-center justify-center rounded-full border border-slate-400/50 text-[10px] font-semibold text-slate-400 hover:border-blue-500 hover:text-blue-500"
           >
             ?
-            <span className="pointer-events-none absolute bottom-full right-0 z-40 mb-2 hidden w-64 rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-left text-xs font-normal normal-case leading-relaxed text-slate-100 shadow-xl group-hover/tip:block">
+            <span className="pointer-events-none absolute bottom-full right-0 z-40 mb-2 hidden w-72 rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-xs font-normal normal-case leading-relaxed text-slate-100 shadow-xl group-hover/tip:block">
               <span className="block font-semibold text-white mb-0.5">{title}</span>
               <span className="block text-slate-300 whitespace-pre-line">{tooltip}</span>
             </span>
