@@ -72,17 +72,24 @@ dashboard.get(
       }
     }
 
+    const roundedStockValue = Number(stockValue.toFixed(2));
+    const cogs = totalPurchases - roundedStockValue;
+    const netProfit = Number((totalSales - cogs - totalExpenses).toFixed(2));
+    const netCashAndBank = Number(
+      (Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0) + (salesPaid - purchPaid - totalExpenses)).toFixed(2),
+    );
+
     res.json({
       sales: totalSales,
       salesCount: salesAgg._count,
       purchases: totalPurchases,
       purchasesCount: purchAgg._count,
       expenses: totalExpenses,
-      profit: Number((totalSales - totalPurchases - totalExpenses).toFixed(2)),
-      cashAndBank: Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0),
+      profit: netProfit,
+      cashAndBank: netCashAndBank,
       customerOutstanding: Number((custOpening + totalSales - salesPaid).toFixed(2)),
       supplierOutstanding: Number((suppOpening + totalPurchases - purchPaid).toFixed(2)),
-      stockValue: Number(stockValue.toFixed(2)),
+      stockValue: roundedStockValue,
       lowStockCount: lowStock.length,
       lowStock: lowStock.slice(0, 10),
       recentTransactions: recentSales.map((s) => ({
