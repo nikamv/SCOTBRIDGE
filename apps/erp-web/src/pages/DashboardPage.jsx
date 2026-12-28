@@ -27,46 +27,46 @@ export default function DashboardPage() {
           title={t('dash.totalSales')}
           value={inr(d.sales)}
           sub={`${d.salesCount} invoices`}
-          tooltip={`Sum of all confirmed POS & Sales invoices.\nTotal: ${inr(d.sales)} across ${d.salesCount} invoice(s).`}
+          tooltip={`${t('dash.tipSales')}\n${inr(d.sales)} (${d.salesCount})`}
         />
         <Card
           title={t('dash.totalPurchases')}
           value={inr(d.purchases)}
           sub={`${d.purchasesCount} bills`}
-          tooltip={`Sum of all confirmed Purchase bills from suppliers.\nTotal: ${inr(d.purchases)} across ${d.purchasesCount} bill(s).`}
+          tooltip={`${t('dash.tipPurchases')}\n${inr(d.purchases)} (${d.purchasesCount})`}
         />
         <Card
           title={t('dash.expensesNet')}
           value={inr(d.profit)}
           sub={`${t('acc.expenses')}: ${inr(d.expenses)}`}
-          tooltip={`Net Profit = Sales (${inr(d.sales)}) − Cost of Sold Items − Expenses (${inr(d.expenses)}) = ${inr(d.profit)}.`}
+          tooltip={t('dash.tipProfit')}
         />
         <Card
           title={t('dash.stockValue')}
           value={inr(d.stockValue)}
           sub={`Low stock: ${d.lowStockCount}`}
-          tooltip={`Value of unsold inventory on hand (Available Qty × Purchase Price).\nCurrent Stock Value: ${inr(d.stockValue)}.`}
+          tooltip={`${t('dash.tipStock')}\n${inr(d.stockValue)}`}
         />
         <Card
           title={t('dash.custOut')}
           value={inr(d.customerOutstanding)}
-          tooltip={`Money customers still owe you on credit/unpaid sales (Opening Balance + Sales − Collected).`}
+          tooltip={t('dash.tipCustOut')}
         />
         <Card
           title={t('dash.suppOut')}
           value={inr(d.supplierOutstanding)}
-          tooltip={`Money you still owe suppliers on credit/unpaid purchase bills (Opening Balance + Purchases − Paid).`}
+          tooltip={t('dash.tipSuppOut')}
         />
         <Card
           title={t('dash.cashBank')}
           value={inr(d.cashAndBank)}
-          tooltip={`Net money in your cash drawer & bank (Opening Balance + Sales Collected − Purchases Paid − Expenses Paid).`}
+          tooltip={t('dash.tipCashBank')}
         />
       </div>
 
       {d.paymentBreakdown?.length > 0 && (
         <div className="rounded-xl border bg-white p-5">
-          <h2 className="mb-3 text-base font-semibold">Payment Methods (Cash, UPI, Card &amp; Bank)</h2>
+          <h2 className="mb-3 text-base font-semibold">{t('dash.payMethods')}</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
             {d.paymentBreakdown.map((pm) => (
               <div key={pm.method} className="rounded-lg border p-3 space-y-1">
@@ -75,11 +75,11 @@ export default function DashboardPage() {
                   <span className={`font-bold ${pm.net >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{inr(pm.net)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-slate-500">
-                  <span>Received (Sales)</span>
+                  <span>{t('dash.received')}</span>
                   <span className="text-emerald-600">+{inr(pm.received)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-slate-500">
-                  <span>Paid Out</span>
+                  <span>{t('dash.paidOut')}</span>
                   <span className="text-red-500">-{inr(pm.paid)}</span>
                 </div>
               </div>

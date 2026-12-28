@@ -21,23 +21,24 @@ export function StatusBadge({ status }) {
 
 export function Card({ title, value, sub, tooltip }) {
   return (
-    <div className="group relative rounded-xl border bg-white p-4 shadow-xs" title={tooltip}>
+    <div className="rounded-xl border bg-white p-4 shadow-xs">
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{title}</div>
         {tooltip && (
-          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-400/50 text-[10px] font-semibold text-slate-400 group-hover:border-blue-500 group-hover:text-blue-500">
+          <span
+            title={tooltip}
+            className="group/tip relative inline-flex h-4 w-4 shrink-0 cursor-help items-center justify-center rounded-full border border-slate-400/50 text-[10px] font-semibold text-slate-400 hover:border-blue-500 hover:text-blue-500"
+          >
             ?
+            <span className="pointer-events-none absolute bottom-full right-0 z-40 mb-2 hidden w-64 rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-left text-xs font-normal normal-case leading-relaxed text-slate-100 shadow-xl group-hover/tip:block">
+              <span className="block font-semibold text-white mb-0.5">{title}</span>
+              <span className="block text-slate-300 whitespace-pre-line">{tooltip}</span>
+            </span>
           </span>
         )}
       </div>
       <div className="mt-1 text-2xl font-bold">{value}</div>
       {sub && <div className="mt-1 text-xs text-slate-500">{sub}</div>}
-      {tooltip && (
-        <div className="pointer-events-none absolute left-1/2 top-full z-30 mt-2 hidden w-64 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-xs font-normal leading-relaxed text-slate-100 shadow-xl group-hover:block">
-          <div className="font-semibold text-white mb-0.5">{title}</div>
-          <div className="text-slate-300 whitespace-pre-line">{tooltip}</div>
-        </div>
-      )}
     </div>
   );
 }
