@@ -83,6 +83,7 @@ staff.put(
     params: idParam,
     body: z.object({
       name: z.string().trim().min(2).max(80).optional(),
+      email: z.string().email().optional(),
       mobile: mobileSchema.nullable().optional(),
       isActive: z.boolean().optional(),
       roleIds: z.array(z.string().uuid()).optional(),
@@ -91,11 +92,11 @@ staff.put(
     }),
   }),
   asyncHandler(async (req, res) => {
-    const { roleIds, password, ...rest } = req.body;
+    const { roleIds, password, email, ...rest } = req.body;
     if (req.params.id === req.user.id && rest.isActive === false) {
       throw new AppError(400, ERROR_CODES.VALIDATION, 'You cannot deactivate your own account');
     }
-    const data = { ...rest };
+    const data = { ...rest, ...(email ? { email: email.toLowerCase() } : {}) };
     if (password) data.passwordHash = await hashPassword(password);
     const ops = [];
     if (roleIds) {
@@ -113,6 +114,25 @@ staff.put(
     await audit(req, 'staff.update', { entity: 'sa_user', entityId: req.params.id, meta: { ...req.body, password: undefined } });
     const fresh = await platform.saUser.findUnique({ where: { id: req.params.id }, include: { roles: { include: { role: true } } } });
     res.json(shape(fresh ?? results.at(-1)));
+  }),
+);
+
+staff.delete(
+  '/:id',
+  manage,
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    if (req.params.id === req.user.id) {
+      throw new AppError(400, ERROR_CODES.VALIDATION, 'You cannot delete your own account');
+    }
+    await platform.saSession.deleteMany({ where: { userId: req.params.id } });
+    await platform.saUserRole.deleteMany({ where: { userId: req.params.id } });
+    await platform.saUser.delete({ where: { id: req.params.id } }).catch((e) => {
+      if (e.code === 'P2025') throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Staff not found');
+      throw e;
+    });
+    await audit(req, 'staff.delete', { entity: 'sa_user', entityId: req.params.id });
+    res.json({ ok: true });
   }),
 );
 

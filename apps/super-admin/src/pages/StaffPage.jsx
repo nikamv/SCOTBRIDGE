@@ -58,6 +58,18 @@ export default function StaffPage() {
     onError: (e) => push(e.message, 'error'),
   });
 
+  const deleteStaff = useMutation({
+    mutationFn: (id) => api(`/staff/${id}`, { method: 'DELETE' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-staff'] }); push('Admin / Staff deleted'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const deleteRole = useMutation({
+    mutationFn: (id) => api(`/roles/${id}`, { method: 'DELETE' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sa-roles'] }); push('Role deleted'); },
+    onError: (e) => push(e.message, 'error'),
+  });
+
   const openNewStaff = () => {
     setEditingStaff(null);
     setStaffForm({ name: '', email: '', password: '', roleIds: [] });
@@ -118,9 +130,17 @@ export default function StaffPage() {
                   <td className="px-4 py-3 text-xs">{u.roles.map((r) => r.name).join(', ') || 'No Role'}</td>
                   <td className="px-4 py-3"><StatusBadge status={u.isActive ? 'ACTIVE' : 'INACTIVE'} /></td>
                   <td className="px-4 py-3 text-right space-x-2">
-                    <button onClick={() => openEditStaff(u)} className="rounded border px-2.5 py-1 text-xs">Edit Access</button>
+                    <button onClick={() => openEditStaff(u)} className="rounded border px-2.5 py-1 text-xs">Edit</button>
                     <button onClick={() => updateStaff.mutate({ id: u.id, body: { isActive: !u.isActive } })} className="rounded border px-2.5 py-1 text-xs">
                       {u.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Delete ${u.name} (${u.email})?`)) deleteStaff.mutate(u.id);
+                      }}
+                      className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-500"
+                    >
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -143,9 +163,19 @@ export default function StaffPage() {
                 <div className="mt-3 text-xs text-slate-600">{r.permissions.length} module permissions</div>
               </div>
               {r.name !== 'Super Admin' && (
-                <button onClick={() => openEditRole(r)} className="mt-3 w-full rounded border px-3 py-1.5 text-xs font-medium">
-                  Customize Module Access
-                </button>
+                <div className="mt-3 flex gap-2">
+                  <button onClick={() => openEditRole(r)} className="flex-1 rounded border px-3 py-1.5 text-xs font-medium">
+                    Customize Module Access
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Delete role "${r.name}"?`)) deleteRole.mutate(r.id);
+                    }}
+                    className="rounded border border-red-500/40 px-3 py-1.5 text-xs text-red-500"
+                  >
+                    Delete
+                  </button>
+                </div>
               )}
             </div>
           ))}
@@ -157,7 +187,9 @@ export default function StaffPage() {
           onSubmit={(e) => {
             e.preventDefault();
             if (editingStaff) {
-              updateStaff.mutate({ id: editingStaff.id, body: { name: staffForm.name, roleIds: staffForm.roleIds } });
+              const body = { name: staffForm.name, email: staffForm.email, roleIds: staffForm.roleIds };
+              if (staffForm.password.trim()) body.password = staffForm.password.trim();
+              updateStaff.mutate({ id: editingStaff.id, body });
             } else {
               createStaff.mutate(staffForm);
             }
@@ -165,12 +197,11 @@ export default function StaffPage() {
           className="space-y-3 text-sm"
         >
           <div><label className="font-medium">Name</label><input required value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-          {!editingStaff && (
-            <>
-              <div><label className="font-medium">Email</label><input type="email" required value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-              <div><label className="font-medium">Password</label><input type="password" required value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
-            </>
-          )}
+          <div><label className="font-medium">Email</label><input type="email" required value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
+          <div>
+            <label className="font-medium">{editingStaff ? 'New Password (optional)' : 'Password'}</label>
+            <input type="password" required={!editingStaff} value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} placeholder={editingStaff ? 'Leave blank to keep existing' : ''} className="mt-1 w-full rounded border px-3 py-2" />
+          </div>
           <div>
             <label className="font-medium">Assign Roles (Module Access)</label>
             <div className="mt-1.5 space-y-1.5 rounded border p-2.5 max-h-48 overflow-y-auto">

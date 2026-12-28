@@ -27,6 +27,27 @@ function Protected({ children }) {
   return children;
 }
 
+const FALLBACK_ROUTES = [
+  ['tenants.view', '/customers'],
+  ['directory.view', '/customer-directory'],
+  ['leads.view', '/leads'],
+  ['support.view', '/support'],
+  ['website.view', '/website'],
+  ['industries.view', '/industries'],
+  ['features.manage', '/packages'],
+  ['staff.view', '/staff'],
+  ['reports.view', '/reports'],
+  ['settings.view', '/settings'],
+];
+
+function HomeEntry() {
+  const { hasPerm } = useAuth();
+  if (hasPerm('dashboard.view')) return <DashboardPage />;
+  const first = FALLBACK_ROUTES.find(([perm]) => hasPerm(perm));
+  if (first) return <Navigate to={first[1]} replace />;
+  return <div className="rounded-xl border bg-white p-6 text-sm text-slate-500">No modules assigned to your account yet.</div>;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -41,7 +62,7 @@ export default function App() {
               </Protected>
             }
           >
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="/" element={<HomeEntry />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/customer-directory" element={<CustomerDirectoryPage />} />
             <Route path="/customers/:id" element={<CustomerDetailPage />} />
