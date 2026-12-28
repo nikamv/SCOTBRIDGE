@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useSearchParams } from 'react-router-dom';
 
 const FALLBACK_CONTENT = {
   brandName: 'SCOTBRIDGE',
@@ -72,6 +72,13 @@ const SERVICES = [
     desc: 'Dedicated tenant database per business with custom subdomain URL, automated backups, and high availability.',
   },
   {
+    tag: 'HR & Careers',
+    title: 'HR Consultancy & Job Referrals',
+    desc: 'Connecting job seekers and candidates with verified employers through direct job referrals, screening, and placement support.',
+    ctaPath: '/contact?type=hr',
+    ctaLabel: 'Apply for Job Referral →',
+  },
+  {
     tag: 'Customer Care',
     title: 'Dedicated Onboarding & Support',
     desc: 'Guided business setup, CSV stock migration, and direct support ticket tracking from your website or console.',
@@ -85,13 +92,20 @@ function ServicesGrid({ compact = false }) {
       {list.map((s) => (
         <div
           key={s.title}
-          className="group rounded-2xl border border-white/10 bg-slate-900/60 p-6 transition hover:border-blue-500/40 hover:bg-slate-900"
+          className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-900/60 p-6 transition hover:border-blue-500/40 hover:bg-slate-900"
         >
-          <span className="inline-block rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-300">
-            {s.tag}
-          </span>
-          <h3 className="mt-3 text-base font-bold text-white group-hover:text-blue-300 transition">{s.title}</h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-400">{s.desc}</p>
+          <div>
+            <span className="inline-block rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-300">
+              {s.tag}
+            </span>
+            <h3 className="mt-3 text-base font-bold text-white group-hover:text-blue-300 transition">{s.title}</h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{s.desc}</p>
+          </div>
+          {s.ctaPath && (
+            <Link to={s.ctaPath} className="mt-4 inline-block text-xs font-semibold text-blue-400 hover:text-blue-300">
+              {s.ctaLabel}
+            </Link>
+          )}
         </div>
       ))}
     </div>
@@ -246,22 +260,56 @@ function AboutPage({ content }) {
 }
 
 function ContactPage({ content, industries }) {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', businessName: '', industry: '', message: '' });
+  const [searchParams] = useSearchParams();
+  const [inquiryType, setInquiryType] = useState(() => (searchParams.get('type') === 'hr' ? 'hr' : 'erp'));
+  const [form, setForm] = useState({ name: '', email: '', phone: '', businessName: '', industry: '', role: '', experience: '', city: '', message: '' });
   const [status, setStatus] = useState({ loading: false, ok: false, error: '' });
+
+  useEffect(() => {
+    if (searchParams.get('type') === 'hr') setInquiryType('hr');
+  }, [searchParams]);
 
   const submit = async (e) => {
     e.preventDefault();
     setStatus({ loading: true, ok: false, error: '' });
     try {
+      const payload =
+        inquiryType === 'hr'
+          ? {
+              name: form.name,
+              email: form.email,
+              phone: form.phone,
+              businessName: form.role ? `Candidate: ${form.role}` : 'Job Candidate',
+              industry: 'HR Consultancy & Job Referral',
+              source: 'HR_CONSULTANCY',
+              message: [
+                form.role && `Target Role / Skills: ${form.role}`,
+                form.experience && `Experience: ${form.experience}`,
+                form.city && `Preferred City: ${form.city}`,
+                form.message,
+              ]
+                .filter(Boolean)
+                .join('\n'),
+            }
+          : {
+              name: form.name,
+              email: form.email,
+              phone: form.phone,
+              businessName: form.businessName,
+              industry: form.industry,
+              source: 'WEBSITE_CONTACT',
+              message: form.message,
+            };
+
       const res = await fetch('/api/v1/public/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error?.message || 'Failed to submit');
       setStatus({ loading: false, ok: true, error: '' });
-      setForm({ name: '', email: '', phone: '', businessName: '', industry: '', message: '' });
+      setForm({ name: '', email: '', phone: '', businessName: '', industry: '', role: '', experience: '', city: '', message: '' });
     } catch (err) {
       setStatus({ loading: false, ok: false, error: err.message });
     }
@@ -291,10 +339,32 @@ function ContactPage({ content, industries }) {
       </div>
 
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/10 bg-slate-900/70 p-6 lg:col-span-3">
-        <h2 className="text-lg font-bold text-white">Send an Inquiry / Request Demo</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-white">
+            {inquiryType === 'hr' ? 'HR Consultancy & Job Referral Form' : 'Send an Inquiry / Request Demo'}
+          </h2>
+          <div className="flex gap-1.5 rounded-lg border border-white/10 bg-slate-950 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setInquiryType('erp')}
+              className={`rounded-md px-3 py-1 font-medium ${inquiryType === 'erp' ? 'bg-blue-600 text-white' : 'text-slate-400'}`}
+            >
+              ERP Inquiry
+            </button>
+            <button
+              type="button"
+              onClick={() => setInquiryType('hr')}
+              className={`rounded-md px-3 py-1 font-medium ${inquiryType === 'hr' ? 'bg-blue-600 text-white' : 'text-slate-400'}`}
+            >
+              Job / HR Referral
+            </button>
+          </div>
+        </div>
         {status.ok && (
           <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-            Thank you! Your inquiry has been received. Our team will contact you shortly.
+            {inquiryType === 'hr'
+              ? 'Thank you! Your candidate profile has been submitted. Our HR team will reach out with matching job referrals.'
+              : 'Thank you! Your inquiry has been received. Our team will contact you shortly.'}
           </div>
         )}
         {status.error && (
@@ -304,22 +374,33 @@ function ContactPage({ content, industries }) {
           <div><label className="text-xs text-slate-400">Your Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
           <div><label className="text-xs text-slate-400">Phone / WhatsApp *</label><input required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
           <div><label className="text-xs text-slate-400">Email</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
-          <div><label className="text-xs text-slate-400">Business Name</label><input value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
+          {inquiryType === 'erp' ? (
+            <div><label className="text-xs text-slate-400">Business Name</label><input value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
+          ) : (
+            <div><label className="text-xs text-slate-400">Target Job Role / Skills *</label><input required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder="e.g. Sales Executive, Accountant" className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
+          )}
         </div>
+        {inquiryType === 'erp' ? (
+          <div className="text-sm">
+            <label className="text-xs text-slate-400">Industry</label>
+            <select value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white">
+              <option value="">Select Industry</option>
+              {industries.map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+            <div><label className="text-xs text-slate-400">Experience</label><input value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} placeholder="e.g. Fresher / 2 Years" className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
+            <div><label className="text-xs text-slate-400">Preferred City</label><input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="e.g. Pune, Mumbai" className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" /></div>
+          </div>
+        )}
         <div className="text-sm">
-          <label className="text-xs text-slate-400">Industry</label>
-          <select value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white">
-            <option value="">Select Industry</option>
-            {industries.map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div className="text-sm">
-          <label className="text-xs text-slate-400">Message</label>
-          <textarea rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" />
+          <label className="text-xs text-slate-400">{inquiryType === 'hr' ? 'Additional Details / Qualification' : 'Message'}</label>
+          <textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" />
         </div>
         <button type="submit" disabled={status.loading} className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50">
-          {status.loading ? 'Submitting...' : 'Submit Inquiry'}
+          {status.loading ? 'Submitting...' : inquiryType === 'hr' ? 'Submit for Job Referral' : 'Submit Inquiry'}
         </button>
       </form>
     </div>

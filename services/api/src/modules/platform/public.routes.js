@@ -40,6 +40,7 @@ router.post(
       businessName: z.string().trim().max(160).optional(),
       industry: z.string().trim().max(80).optional(),
       message: z.string().trim().max(4000).optional(),
+      source: z.enum(['WEBSITE_CONTACT', 'HR_CONSULTANCY']).default('WEBSITE_CONTACT'),
     }),
   }),
   asyncHandler(async (req, res) => {
@@ -51,7 +52,7 @@ router.post(
         businessName: req.body.businessName || null,
         industry: req.body.industry || null,
         message: req.body.message || null,
-        source: 'WEBSITE_CONTACT',
+        source: req.body.source,
         status: 'NEW',
       },
     });
