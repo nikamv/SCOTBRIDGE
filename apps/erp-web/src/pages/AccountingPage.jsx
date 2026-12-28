@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
+import { useLocale } from '../context/LocaleContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
 
@@ -167,6 +168,7 @@ function StatementRow({ label, value, metricKey, onSelect, bold = false, borderT
 
 export default function AccountingPage() {
   const { firmId, firmScopeId } = useErpAuth();
+  const { t } = useLocale();
   const { push } = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('statements');
@@ -241,9 +243,9 @@ export default function AccountingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Accounting & Expenses"
+        title={t('acc.title')}
         subtitle="Trial Balance, Profit & Loss, Balance Sheet and Expense tracking"
-        action={tab === 'expenses' && <button onClick={() => setOpenExp(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add Expense</button>}
+        action={tab === 'expenses' && <button onClick={() => setOpenExp(true)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">{t('acc.addExp')}</button>}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-3">
@@ -284,7 +286,7 @@ export default function AccountingPage() {
       </div>
 
       <div className="flex gap-2 border-b text-sm">
-        {[['statements', 'Financial Statements'], ['expenses', 'Expenses']].map(([k, l]) => (
+        {[['statements', t('acc.statements')], ['expenses', t('acc.expenses')]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`border-b-2 px-4 py-2 font-medium ${tab === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
       </div>
@@ -295,31 +297,31 @@ export default function AccountingPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 text-sm">
             <div className="rounded-xl border bg-white p-5 space-y-1">
               <div className="flex items-center justify-between border-b pb-2 mb-1">
-                <h3 className="font-semibold text-base">Profit &amp; Loss</h3>
+                <h3 className="font-semibold text-base">{t('acc.pl')}</h3>
                 <span className="text-xs text-slate-500">{periodLabel}</span>
               </div>
-              <StatementRow label="Sales Revenue" value={pl.sales ?? pl.income} metricKey="sales" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.salesRev')} value={pl.sales ?? pl.income} metricKey="sales" onSelect={setSelectedMetric} />
               {(startDate || (pl.openingStock ?? 0) > 0) && (
-                <StatementRow label="Opening Stock" value={pl.openingStock ?? 0} metricKey="openingStock" onSelect={setSelectedMetric} />
+                <StatementRow label={t('acc.openStock')} value={pl.openingStock ?? 0} metricKey="openingStock" onSelect={setSelectedMetric} />
               )}
-              <StatementRow label="Total Purchases" value={pl.purchases ?? 0} metricKey="purchases" onSelect={setSelectedMetric} />
-              <StatementRow label="Less: Closing Stock" value={pl.closingStock ?? 0} prefix="-" metricKey="closingStock" onSelect={setSelectedMetric} />
-              <StatementRow label="Cost of Goods Sold (COGS)" value={pl.cogs ?? 0} metricKey="cogs" onSelect={setSelectedMetric} />
-              <StatementRow label="Gross Profit" value={pl.grossProfit ?? 0} metricKey="grossProfit" onSelect={setSelectedMetric} borderTop colorize />
-              <StatementRow label="Operating Expenses" value={pl.expenses ?? pl.expense} metricKey="expenses" onSelect={setSelectedMetric} />
-              <StatementRow label="Net Profit" value={pl.netProfit} metricKey="netProfit" onSelect={setSelectedMetric} borderTop bold colorize />
+              <StatementRow label={t('acc.totPurch')} value={pl.purchases ?? 0} metricKey="purchases" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.lessClose')} value={pl.closingStock ?? 0} prefix="-" metricKey="closingStock" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.cogs')} value={pl.cogs ?? 0} metricKey="cogs" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.grossProfit')} value={pl.grossProfit ?? 0} metricKey="grossProfit" onSelect={setSelectedMetric} borderTop colorize />
+              <StatementRow label={t('acc.opExp')} value={pl.expenses ?? pl.expense} metricKey="expenses" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.netProfit')} value={pl.netProfit} metricKey="netProfit" onSelect={setSelectedMetric} borderTop bold colorize />
             </div>
             <div className="rounded-xl border bg-white p-5 space-y-1">
               <div className="flex items-center justify-between border-b pb-2 mb-1">
-                <h3 className="font-semibold text-base">Balance Sheet</h3>
+                <h3 className="font-semibold text-base">{t('acc.bs')}</h3>
                 <span className="text-xs text-slate-500">{endDate ? `As of ${fmtDisplayDate(endDate)}` : 'As of Today'}</span>
               </div>
-              <StatementRow label="Closing Stock Value" value={bs.stockValue ?? 0} metricKey="closingStock" onSelect={setSelectedMetric} />
-              <StatementRow label="Customer Receivables" value={bs.receivables ?? 0} metricKey="receivables" onSelect={setSelectedMetric} />
-              <StatementRow label="Cash & Bank" value={bs.cashAndBank ?? 0} metricKey="cashAndBank" onSelect={setSelectedMetric} colorize />
-              <StatementRow label="Total Assets" value={bs.assets} metricKey="assets" onSelect={setSelectedMetric} borderTop />
-              <StatementRow label="Supplier Payables (Liabilities)" value={bs.liabilities} metricKey="payables" onSelect={setSelectedMetric} />
-              <StatementRow label="Net Equity & Profit" value={bs.equityAndProfit} metricKey="equityAndProfit" onSelect={setSelectedMetric} borderTop bold colorize />
+              <StatementRow label={t('acc.closeStockVal')} value={bs.stockValue ?? 0} metricKey="closingStock" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.custRec')} value={bs.receivables ?? 0} metricKey="receivables" onSelect={setSelectedMetric} />
+              <StatementRow label={t('dash.cashBank')} value={bs.cashAndBank ?? 0} metricKey="cashAndBank" onSelect={setSelectedMetric} colorize />
+              <StatementRow label={t('acc.totAssets')} value={bs.assets} metricKey="assets" onSelect={setSelectedMetric} borderTop />
+              <StatementRow label={t('acc.suppPay')} value={bs.liabilities} metricKey="payables" onSelect={setSelectedMetric} />
+              <StatementRow label={t('acc.netEq')} value={bs.equityAndProfit} metricKey="equityAndProfit" onSelect={setSelectedMetric} borderTop bold colorize />
             </div>
           </div>
         </div>

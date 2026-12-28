@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
+import { useLocale } from '../context/LocaleContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Modal, PageHeader, inr } from '../components/UI.jsx';
 import InvoiceRenderer from '../components/InvoiceRenderer.jsx';
 
 export default function PosPage() {
   const { firmId, firmScopeId, activeFirm, branchId, tenant, isNonGst } = useErpAuth();
+  const { t } = useLocale();
   const { push } = useToast();
   const qc = useQueryClient();
 
@@ -155,7 +157,7 @@ export default function PosPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="POS Counter"
+        title={t('pos.title')}
         subtitle="Fast counter billing with barcode scanning, hold/resume bills and instant receipt printing"
         action={
           heldBills.length > 0 && (
@@ -211,10 +213,10 @@ export default function PosPage() {
 
         <div className="rounded-xl border bg-white p-4 space-y-4 text-sm">
           <div className="flex items-center justify-between">
-            <div className="font-semibold text-base">Current POS Bill</div>
+            <div className="font-semibold text-base">{t('pos.currentBill')}</div>
             {cart.length > 0 && (
               <button type="button" onClick={holdCurrentBill} className="rounded border px-2 py-1 text-xs">
-                Hold Bill
+                {t('pos.holdBill')}
               </button>
             )}
           </div>
@@ -274,13 +276,13 @@ export default function PosPage() {
           </div>
 
           <div className="space-y-1.5 border-t pt-3 text-xs">
-            <div className="flex justify-between"><span>Subtotal</span><span>{inr(subtotal)}</span></div>
-            {!isNonGst && <div className="flex justify-between"><span>Tax</span><span>{inr(tax)}</span></div>}
+            <div className="flex justify-between"><span>{t('common.subtotal')}</span><span>{inr(subtotal)}</span></div>
+            {!isNonGst && <div className="flex justify-between"><span>{t('common.tax')}</span><span>{inr(tax)}</span></div>}
             <div className="flex items-center justify-between">
-              <span>Discount</span>
+              <span>{t('common.discount')}</span>
               <input type="number" min={0} value={discount} onFocus={(e) => e.target.select()} onChange={(e) => setDiscount(e.target.value)} className="w-24 rounded border px-2 py-1 text-right" />
             </div>
-            <div className="flex justify-between text-base font-bold pt-1"><span>Grand Total</span><span>{inr(grandTotal)}</span></div>
+            <div className="flex justify-between text-base font-bold pt-1"><span>{t('common.grandTotal')}</span><span>{inr(grandTotal)}</span></div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -291,7 +293,7 @@ export default function PosPage() {
           </div>
 
           <button onClick={checkout} disabled={createSale.isPending} className="w-full rounded-lg bg-blue-600 py-2.5 font-semibold text-white">
-            {createSale.isPending ? 'Completing…' : 'Complete POS Bill'}
+            {createSale.isPending ? 'Completing…' : t('pos.completeBill')}
           </button>
         </div>
       </div>

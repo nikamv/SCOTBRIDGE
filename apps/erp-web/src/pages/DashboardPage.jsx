@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
+import { useLocale } from '../context/LocaleContext.jsx';
 import { Card, PageHeader, StatusBadge, inr } from '../components/UI.jsx';
 
 export default function DashboardPage() {
   const { firmId, firmScopeId, isAllFirms, activeFirm } = useErpAuth();
+  const { t } = useLocale();
   const dash = useQuery({
     queryKey: ['erp-dash', firmScopeId],
     queryFn: () => erpApi(`/dashboard${firmScopeId ? `?firmId=${firmScopeId}` : ''}`),
@@ -18,21 +20,21 @@ export default function DashboardPage() {
   const d = dash.data;
   return (
     <div className="space-y-6">
-      <PageHeader title="Business Dashboard" subtitle={isAllFirms ? 'All Firms Consolidated' : `Active Firm: ${activeFirm?.name}`} />
+      <PageHeader title={t('dash.title')} subtitle={isAllFirms ? t('common.allFirms') : `${t('common.firm')}: ${activeFirm?.name}`} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title="Total Sales" value={inr(d.sales)} sub={`${d.salesCount} invoices`} />
-        <Card title="Total Purchases" value={inr(d.purchases)} sub={`${d.purchasesCount} bills`} />
-        <Card title="Expenses & Net" value={inr(d.profit)} sub={`Expenses: ${inr(d.expenses)}`} />
-        <Card title="Stock Value" value={inr(d.stockValue)} sub={`Low stock items: ${d.lowStockCount}`} />
-        <Card title="Customer Outstanding" value={inr(d.customerOutstanding)} />
-        <Card title="Supplier Outstanding" value={inr(d.supplierOutstanding)} />
-        <Card title="Cash & Bank" value={inr(d.cashAndBank)} />
+        <Card title={t('dash.totalSales')} value={inr(d.sales)} sub={`${d.salesCount} invoices`} />
+        <Card title={t('dash.totalPurchases')} value={inr(d.purchases)} sub={`${d.purchasesCount} bills`} />
+        <Card title={t('dash.expensesNet')} value={inr(d.profit)} sub={`${t('acc.expenses')}: ${inr(d.expenses)}`} />
+        <Card title={t('dash.stockValue')} value={inr(d.stockValue)} sub={`Low stock: ${d.lowStockCount}`} />
+        <Card title={t('dash.custOut')} value={inr(d.customerOutstanding)} />
+        <Card title={t('dash.suppOut')} value={inr(d.supplierOutstanding)} />
+        <Card title={t('dash.cashBank')} value={inr(d.cashAndBank)} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border bg-white p-5">
-          <h2 className="mb-3 text-base font-semibold">Recent Sales</h2>
+          <h2 className="mb-3 text-base font-semibold">{t('dash.recentSales')}</h2>
           {d.recentTransactions.length === 0 ? (
             <p className="text-sm text-slate-500">No sales recorded yet.</p>
           ) : (
@@ -54,7 +56,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="rounded-xl border bg-white p-5">
-          <h2 className="mb-3 text-base font-semibold">Low Stock Alerts</h2>
+          <h2 className="mb-3 text-base font-semibold">{t('dash.lowStock')}</h2>
           {d.lowStock.length === 0 ? (
             <p className="text-sm text-slate-500">All products are above minimum stock levels.</p>
           ) : (

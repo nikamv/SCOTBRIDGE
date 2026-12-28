@@ -40,8 +40,8 @@ export default function SettingsPage() {
         subtitle={t('settings.subtitle')}
         action={
           <div className="flex gap-2">
-            <Link to="/forms" className="rounded-lg border px-4 py-2 text-xs font-semibold">Open Form Builder →</Link>
-            <Link to="/invoice-designer" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Open Invoice Designer →</Link>
+            <Link to="/forms" className="rounded-lg border px-4 py-2 text-xs font-semibold">{t('settings.openForms')}</Link>
+            <Link to="/invoice-designer" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">{t('settings.openInvoice')}</Link>
           </div>
         }
       />
@@ -50,7 +50,7 @@ export default function SettingsPage() {
       <div className="rounded-xl border bg-white p-5 space-y-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
           <h2 className="font-semibold text-base">{t('settings.localeTitle')}</h2>
-          <span className="text-xs text-slate-500">Preview: <strong>{inr(12345.5)}</strong></span>
+          <span className="text-xs text-slate-500">{t('common.preview')}: <strong>{inr(12345.5)}</strong></span>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
@@ -104,7 +104,7 @@ export default function SettingsPage() {
 
       {/* Appearance & Theme */}
       <div className="rounded-xl border bg-white p-5 space-y-5 text-sm">
-        <h2 className="font-semibold text-base">Appearance &amp; Theme</h2>
+        <h2 className="font-semibold text-base">{t('settings.appearance')}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {THEME_MODES.map((m) => (
             <button key={m.id} type="button" onClick={() => setTheme({ mode: m.id })} className={`flex items-center gap-3 rounded-lg border p-3 text-left ${theme.mode === m.id ? 'border-blue-600 ring-2 ring-blue-600/30' : ''}`}>
@@ -131,10 +131,10 @@ export default function SettingsPage() {
 
       {/* Change Password */}
       <form onSubmit={(e) => { e.preventDefault(); chgPw.mutate(); }} className="max-w-md rounded-xl border bg-white p-5 space-y-3 text-sm">
-        <h2 className="font-semibold text-base">Change Password</h2>
-        <input type="password" required placeholder="Current password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
-        <input type="password" required placeholder="New password (min 10 chars, upper, lower, digit)" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
-        <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">Update Password</button>
+        <h2 className="font-semibold text-base">{t('settings.changePassword')}</h2>
+        <input type="password" required placeholder={t('settings.currentPassword')} value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
+        <input type="password" required placeholder={t('settings.newPassword')} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} className="w-full rounded border px-3 py-2" />
+        <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-xs font-semibold text-white">{t('settings.updatePassword')}</button>
       </form>
     </div>
   );
