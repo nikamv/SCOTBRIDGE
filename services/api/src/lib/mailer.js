@@ -7,6 +7,7 @@ let transporter;
 function getTransporter() {
   if (config.NODE_ENV === 'test') return null;
   if (!config.SMTP_HOST || !config.SMTP_USER || !config.SMTP_PASSWORD) return null;
+  if (config.SMTP_PASSWORD === 'REPLACE_WITH_YOUR_GMAIL_APP_PASSWORD') return null;
   transporter ??= nodemailer.createTransport({
     host: config.SMTP_HOST,
     port: config.SMTP_PORT || 587,
@@ -17,10 +18,19 @@ function getTransporter() {
 }
 
 export async function sendPlatformEmail({ to, subject, text, html }) {
+  if (config.NODE_ENV === 'test') {
+    return { sent: false, skipped: true, error: 'Skipped in test mode' };
+  }
+  if (config.SMTP_PASSWORD === 'REPLACE_WITH_YOUR_GMAIL_APP_PASSWORD') {
+    const msg = 'SMTP_PASSWORD is still set to placeholder. Update .env with your Gmail App Password.';
+    logger.warn({ to, subject }, msg);
+    return { sent: false, skipped: true, error: msg };
+  }
   const tx = getTransporter();
   if (!tx) {
-    logger.info({ to, subject }, 'SMTP not configured or test mode; skipping email send');
-    return { sent: false, skipped: true };
+    const msg = 'SMTP not configured on server (missing SMTP_HOST, SMTP_USER, or SMTP_PASSWORD).';
+    logger.info({ to, subject }, msg);
+    return { sent: false, skipped: true, error: msg };
   }
   try {
     const info = await tx.sendMail({

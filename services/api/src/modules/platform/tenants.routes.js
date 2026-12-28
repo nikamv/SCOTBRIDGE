@@ -419,18 +419,72 @@ router.post(
     await db.userSession.updateMany({ where: { userId: owner.id, revokedAt: null }, data: { revokedAt: new Date() } });
     let email = { sent: false, skipped: true };
     if (req.body?.sendEmail !== false) {
-      const sub = tenant.domains[0]?.host?.split('.')[0];
+      const host = tenant.domains[0]?.host;
+      const sub = host ? host.split('.')[0] : undefined;
+      const loginUrl = host ? `${new URL(config.ERP_WEB_URL).protocol}//${host}` : tenantLoginUrl(sub);
       email = await sendCustomerCredentialsEmail({
         to: owner.email,
         ownerName: owner.name,
         businessName: tenant.businessName,
-        loginUrl: tenantLoginUrl(sub),
+        loginUrl,
         password: pw,
         isReset: true,
       });
     }
     await audit(req, 'tenant.owner_password_reset', { entity: 'tenant', entityId: req.params.id, tenantId: req.params.id, meta: { emailSent: email.sent } });
     res.json({ ok: true, temporaryPassword: req.body?.newPassword ? undefined : pw, email });
+  }),
+);
+
+router.post(
+  '/:id/resend-credentials',
+  edit,
+  validate({
+    params: idParam,
+    body: z.object({ newPassword: passwordSchema.optional() }).optional(),
+  }),
+  asyncHandler(async (req, res) => {
+    assertTenantAccess(req, req.params.id);
+    const tenant = await platform.tenant.findUnique({
+      where: { id: req.params.id },
+      include: { domains: { where: { isPrimary: true }, take: 1 } },
+    });
+    if (!tenant) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
+    const db = await tenantPool.forTenant(req.params.id);
+    const owner = await db.user.findFirst({ where: { isOwner: true } });
+    if (!owner) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Tenant owner account not found');
+
+    const pw = req.body?.newPassword || generatePassword();
+    await db.user.update({ where: { id: owner.id }, data: { passwordHash: await hashPassword(pw) } });
+    await db.userSession.updateMany({ where: { userId: owner.id, revokedAt: null }, data: { revokedAt: new Date() } });
+
+    const host = tenant.domains[0]?.host;
+    const sub = host ? host.split('.')[0] : undefined;
+    const loginUrl = host ? `${new URL(config.ERP_WEB_URL).protocol}//${host}` : tenantLoginUrl(sub);
+
+    const email = await sendCustomerCredentialsEmail({
+      to: owner.email,
+      ownerName: owner.name,
+      businessName: tenant.businessName,
+      loginUrl,
+      password: pw,
+      isReset: true,
+    });
+
+    await audit(req, 'tenant.credentials_resent', {
+      entity: 'tenant',
+      entityId: req.params.id,
+      tenantId: req.params.id,
+      meta: { emailSent: email.sent, error: email.error },
+    });
+
+    res.json({
+      ok: true,
+      ownerEmail: owner.email,
+      loginUrl,
+      password: pw,
+      email,
+    });
   }),
 );
 

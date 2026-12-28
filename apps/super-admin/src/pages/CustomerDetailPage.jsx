@@ -16,6 +16,9 @@ export default function CustomerDetailPage() {
   const [pwOpen, setPwOpen] = useState(false);
   const [pwInput, setPwInput] = useState('');
   const [sendPwEmail, setSendPwEmail] = useState(true);
+  const [resendOpen, setResendOpen] = useState(false);
+  const [resendPwInput, setResendPwInput] = useState('');
+  const [sentCreds, setSentCreds] = useState(null);
   const [ngPwOpen, setNgPwOpen] = useState(false);
   const [ngPwInput, setNgPwInput] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -78,7 +81,31 @@ export default function CustomerDetailPage() {
       setPwOpen(false);
       setPwInput('');
       setTempPw(r.temporaryPassword || 'Updated to custom password');
-      push(r.email?.sent ? 'Password updated & emailed to owner' : 'Owner password updated');
+      if (sendPwEmail) {
+        if (r.email?.sent) push('Password updated & emailed to owner');
+        else push(`Password updated, but email failed: ${r.email?.error || 'SMTP error'}`, 'error');
+      } else {
+        push('Owner password updated');
+      }
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
+
+  const resendCredsMut = useMutation({
+    mutationFn: () =>
+      api(`/tenants/${id}/resend-credentials`, {
+        method: 'POST',
+        body: resendPwInput.trim() ? { newPassword: resendPwInput.trim() } : {},
+      }),
+    onSuccess: (r) => {
+      setResendOpen(false);
+      setResendPwInput('');
+      setSentCreds(r);
+      if (r.email?.sent) {
+        push(`Login email, password & link sent to ${r.ownerEmail}`);
+      } else {
+        push(`Credentials updated, but email failed: ${r.email?.error || 'SMTP not configured'}`, 'error');
+      }
     },
     onError: (e) => push(e.message, 'error'),
   });
@@ -127,6 +154,7 @@ export default function CustomerDetailPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <Link to="/customers" className="rounded border bg-white px-3 py-1.5 text-sm">← Back</Link>
+            <button onClick={() => setResendOpen(true)} className="rounded bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">Resend Login Email</button>
             <button onClick={() => setPwOpen(true)} className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white">Set Password</button>
             <button onClick={() => setNgPwOpen(true)} className="rounded border px-3 py-1.5 text-sm font-medium">Set Non-GST Pass</button>
             <button onClick={() => setDeleteOpen(true)} className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700">Delete Customer</button>
@@ -137,6 +165,22 @@ export default function CustomerDetailPage() {
       {tempPw && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
           Owner password: <code className="font-bold">{tempPw}</code>
+        </div>
+      )}
+
+      {sentCreds && (
+        <div className={`rounded-lg border p-4 text-sm space-y-1 ${sentCreds.email?.sent ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+          <div className="flex items-center justify-between">
+            <span className="font-semibold">
+              {sentCreds.email?.sent
+                ? `Credentials emailed to ${sentCreds.ownerEmail}`
+                : `Email not sent (${sentCreds.email?.error || 'SMTP error'}) — share these credentials manually:`}
+            </span>
+            <button onClick={() => setSentCreds(null)} className="text-xs underline text-slate-500">Dismiss</button>
+          </div>
+          <div>Login Link: <a href={sentCreds.loginUrl} target="_blank" rel="noreferrer" className="font-mono text-blue-700 underline">{sentCreds.loginUrl}</a></div>
+          <div>Email: <code className="font-bold">{sentCreds.ownerEmail}</code></div>
+          <div>Password: <code className="font-bold">{sentCreds.password}</code></div>
         </div>
       )}
 
@@ -336,6 +380,33 @@ export default function CustomerDetailPage() {
           </div>
         </div>
       )}
+      <Modal open={resendOpen} onClose={() => setResendOpen(false)} title="Resend Login Email & Credentials" maxWidth="max-w-md">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            resendCredsMut.mutate();
+          }}
+          className="space-y-3 text-sm"
+        >
+          <p className="text-xs text-slate-600">
+            This will send the ERP login link, email (<strong>{t.email}</strong>), and a fresh password to the customer.
+            Leave password blank to auto-generate a strong password, or enter one below.
+          </p>
+          <input
+            type="password"
+            placeholder="Custom password (optional, min 10 chars)"
+            value={resendPwInput}
+            onChange={(e) => setResendPwInput(e.target.value)}
+            className="w-full rounded border px-3 py-2"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setResendOpen(false)} className="rounded border px-4 py-2">Cancel</button>
+            <button type="submit" disabled={resendCredsMut.isPending} className="rounded bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
+              {resendCredsMut.isPending ? 'Sending...' : 'Send Email Now'}
+            </button>
+          </div>
+        </form>
+      </Modal>
       <Modal open={pwOpen} onClose={() => setPwOpen(false)} title="Set Owner Password" maxWidth="max-w-md">
         <form
           onSubmit={(e) => {

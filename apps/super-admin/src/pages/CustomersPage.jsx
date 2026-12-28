@@ -55,8 +55,12 @@ export default function CustomersPage() {
       qc.invalidateQueries({ queryKey: ['sa-tenants'] });
       setCreateOpen(false);
       setCreatedResult(res);
-      if (res.provisioning.ok) push('Customer created and database provisioned');
-      else push(`Customer created but provisioning failed: ${res.provisioning.error || 'unknown error'}. Open the customer and click Retry Provisioning.`, 'error');
+      if (res.provisioning.ok) {
+        if (res.email?.sent) push('Customer created, DB provisioned & credentials emailed');
+        else push(`Customer created & DB provisioned, but email failed: ${res.email?.error || 'SMTP not configured'}`, 'error');
+      } else {
+        push(`Customer created but provisioning failed: ${res.provisioning.error || 'unknown error'}. Open the customer and click Retry Provisioning.`, 'error');
+      }
     },
     onError: (e) => push(e.message, 'error'),
   });
