@@ -32,6 +32,30 @@ export default function DashboardPage() {
         <Card title={t('dash.cashBank')} value={inr(d.cashAndBank)} />
       </div>
 
+      {d.paymentBreakdown?.length > 0 && (
+        <div className="rounded-xl border bg-white p-5">
+          <h2 className="mb-3 text-base font-semibold">Payment Methods (Cash, UPI, Card &amp; Bank)</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+            {d.paymentBreakdown.map((pm) => (
+              <div key={pm.method} className="rounded-lg border p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs uppercase tracking-wider">{pm.method}</span>
+                  <span className={`font-bold ${pm.net >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{inr(pm.net)}</span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-500">
+                  <span>Received (Sales)</span>
+                  <span className="text-emerald-600">+{inr(pm.received)}</span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-500">
+                  <span>Paid Out</span>
+                  <span className="text-red-500">-{inr(pm.paid)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border bg-white p-5">
           <h2 className="mb-3 text-base font-semibold">{t('dash.recentSales')}</h2>

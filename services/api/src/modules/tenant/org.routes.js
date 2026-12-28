@@ -22,7 +22,7 @@ dashboard.get(
     const firmFilter = firmId ? { firmId } : req.erpUser.isOwner ? {} : { firmId: { in: req.erpUser.firmIds } };
     const branchFilter = req.query.branchId ? { branchId: req.query.branchId } : {};
 
-    const [salesAgg, purchAgg, expAgg, cashAgg, bankAgg, custs, supps, stockRows, recentSales] = await Promise.all([
+    const [salesAgg, purchAgg, expAgg, cashAgg, bankAgg, custs, supps, stockRows, recentSales, salePayByMethod, purchPayByMethod, expByMethod] = await Promise.all([
       req.db.sale.aggregate({
         where: { ...firmFilter, ...branchFilter, status: 'CONFIRMED' },
         _sum: { total: true, paid: true },
@@ -50,6 +50,21 @@ dashboard.get(
         orderBy: { createdAt: 'desc' },
         take: 10,
         include: { customer: { select: { name: true } } },
+      }),
+      req.db.salePayment.groupBy({
+        by: ['method'],
+        where: { sale: { ...firmFilter, ...branchFilter, status: 'CONFIRMED' } },
+        _sum: { amount: true },
+      }),
+      req.db.purchasePayment.groupBy({
+        by: ['method'],
+        where: { purchase: { ...firmFilter, ...branchFilter, status: 'CONFIRMED' } },
+        _sum: { amount: true },
+      }),
+      req.db.expense.groupBy({
+        by: ['method'],
+        where: { ...firmFilter, ...branchFilter },
+        _sum: { amount: true },
       }),
     ]);
 
@@ -79,6 +94,27 @@ dashboard.get(
       (Number(cashAgg._sum.balance ?? 0) + Number(bankAgg._sum.balance ?? 0) + (salesPaid - purchPaid - totalExpenses)).toFixed(2),
     );
 
+    const payMap = new Map();
+    for (const m of ['CASH', 'UPI', 'CARD', 'BANK']) payMap.set(m, { method: m, received: 0, paid: 0, net: 0 });
+    for (const r of salePayByMethod) {
+      const m = (r.method || 'CASH').toUpperCase();
+      const entry = payMap.get(m) || { method: m, received: 0, paid: 0, net: 0 };
+      entry.received += Number(r._sum.amount ?? 0);
+      payMap.set(m, entry);
+    }
+    for (const r of [...purchPayByMethod, ...expByMethod]) {
+      const m = (r.method || 'CASH').toUpperCase();
+      const entry = payMap.get(m) || { method: m, received: 0, paid: 0, net: 0 };
+      entry.paid += Number(r._sum.amount ?? 0);
+      payMap.set(m, entry);
+    }
+    const paymentBreakdown = [...payMap.values()].map((x) => ({
+      method: x.method,
+      received: Number(x.received.toFixed(2)),
+      paid: Number(x.paid.toFixed(2)),
+      net: Number((x.received - x.paid).toFixed(2)),
+    }));
+
     res.json({
       sales: totalSales,
       salesCount: salesAgg._count,
@@ -87,6 +123,7 @@ dashboard.get(
       expenses: totalExpenses,
       profit: netProfit,
       cashAndBank: netCashAndBank,
+      paymentBreakdown,
       customerOutstanding: Number((custOpening + totalSales - salesPaid).toFixed(2)),
       supplierOutstanding: Number((suppOpening + totalPurchases - purchPaid).toFixed(2)),
       stockValue: roundedStockValue,
