@@ -25,6 +25,7 @@ export default function PosPage() {
   const [discount, setDiscount] = useState(0);
   const [payMethod, setPayMethod] = useState('CASH');
   const [paidAmount, setPaidAmount] = useState('');
+  const [paidEdited, setPaidEdited] = useState(false);
   const [previewSale, setPreviewSale] = useState(null);
 
   const whId = warehouseId || activeFirm?.warehouses?.[0]?.id || '';
@@ -127,6 +128,7 @@ export default function PosPage() {
       setWalkinMobile('');
       setDiscount(0);
       setPaidAmount('');
+      setPaidEdited(false);
       setPreviewSale(sale);
       push(`POS Bill ${sale.invoiceNo} completed`);
     },
@@ -138,7 +140,7 @@ export default function PosPage() {
     if (!whId) return push('No warehouse configured for this firm', 'error');
     if (!customerId && !walkinName.trim()) return push('Walk-in Customer Name is required', 'error');
     if (cart.some((c) => !c.quantity || Number(c.quantity) <= 0)) return push('Enter valid quantity (> 0) for all items', 'error');
-    const paid = paidAmount === '' ? grandTotal : Number(paidAmount);
+    const paid = paidEdited ? Number(paidAmount || 0) : grandTotal;
     createSale.mutate({
       firmId,
       branchId: branchId || null,
@@ -289,7 +291,14 @@ export default function PosPage() {
             <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="rounded border px-2 py-1.5 text-xs">
               <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option><option value="BANK">Bank</option>
             </select>
-            <input type="number" placeholder={`Paid (${grandTotal})`} value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="rounded border px-2 py-1.5 text-xs" />
+            <input
+              type="number"
+              placeholder="Paid amount"
+              value={paidEdited ? paidAmount : (grandTotal > 0 ? grandTotal : '')}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => { setPaidEdited(true); setPaidAmount(e.target.value); }}
+              className="rounded border px-2 py-1.5 text-xs"
+            />
           </div>
 
           <button onClick={checkout} disabled={createSale.isPending} className="w-full rounded-lg bg-blue-600 py-2.5 font-semibold text-white">
