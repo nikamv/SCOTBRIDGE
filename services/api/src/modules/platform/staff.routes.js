@@ -96,6 +96,12 @@ staff.put(
     if (req.params.id === req.user.id && rest.isActive === false) {
       throw new AppError(400, ERROR_CODES.VALIDATION, 'You cannot deactivate your own account');
     }
+    if (rest.isActive === false) {
+      const target = await platform.saUser.findUnique({ where: { id: req.params.id }, include: { roles: { include: { role: true } } } });
+      if (target?.roles?.some((r) => r.role.name === 'Super Admin')) {
+        throw new AppError(400, ERROR_CODES.VALIDATION, 'Super Admin accounts cannot be deactivated');
+      }
+    }
     const data = { ...rest, ...(email ? { email: email.toLowerCase() } : {}) };
     if (password) data.passwordHash = await hashPassword(password);
     const ops = [];
@@ -125,12 +131,14 @@ staff.delete(
     if (req.params.id === req.user.id) {
       throw new AppError(400, ERROR_CODES.VALIDATION, 'You cannot delete your own account');
     }
+    const target = await platform.saUser.findUnique({ where: { id: req.params.id }, include: { roles: { include: { role: true } } } });
+    if (!target) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Staff not found');
+    if (target.roles.some((r) => r.role.name === 'Super Admin')) {
+      throw new AppError(400, ERROR_CODES.VALIDATION, 'Super Admin accounts cannot be deleted');
+    }
     await platform.saSession.deleteMany({ where: { userId: req.params.id } });
     await platform.saUserRole.deleteMany({ where: { userId: req.params.id } });
-    await platform.saUser.delete({ where: { id: req.params.id } }).catch((e) => {
-      if (e.code === 'P2025') throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Staff not found');
-      throw e;
-    });
+    await platform.saUser.delete({ where: { id: req.params.id } });
     await audit(req, 'staff.delete', { entity: 'sa_user', entityId: req.params.id });
     res.json({ ok: true });
   }),

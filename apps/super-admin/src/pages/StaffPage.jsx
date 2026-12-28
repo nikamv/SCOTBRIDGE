@@ -123,28 +123,35 @@ export default function StaffPage() {
               <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Assigned Roles</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th></tr>
             </thead>
             <tbody className="divide-y">
-              {staff.data?.items.map((u) => (
-                <tr key={u.id}>
-                  <td className="px-4 py-3 font-medium">{u.name}</td>
-                  <td className="px-4 py-3">{u.email}</td>
-                  <td className="px-4 py-3 text-xs">{u.roles.map((r) => r.name).join(', ') || 'No Role'}</td>
-                  <td className="px-4 py-3"><StatusBadge status={u.isActive ? 'ACTIVE' : 'INACTIVE'} /></td>
-                  <td className="px-4 py-3 text-right space-x-2">
-                    <button onClick={() => openEditStaff(u)} className="rounded border px-2.5 py-1 text-xs">Edit</button>
-                    <button onClick={() => updateStaff.mutate({ id: u.id, body: { isActive: !u.isActive } })} className="rounded border px-2.5 py-1 text-xs">
-                      {u.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete ${u.name} (${u.email})?`)) deleteStaff.mutate(u.id);
-                      }}
-                      className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-500"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {staff.data?.items.map((u) => {
+                const isSuperAdmin = u.roles.some((r) => r.name === 'Super Admin');
+                return (
+                  <tr key={u.id}>
+                    <td className="px-4 py-3 font-medium">{u.name}</td>
+                    <td className="px-4 py-3">{u.email}</td>
+                    <td className="px-4 py-3 text-xs">{u.roles.map((r) => r.name).join(', ') || 'No Role'}</td>
+                    <td className="px-4 py-3"><StatusBadge status={u.isActive ? 'ACTIVE' : 'INACTIVE'} /></td>
+                    <td className="px-4 py-3 text-right space-x-2">
+                      <button onClick={() => openEditStaff(u)} className="rounded border px-2.5 py-1 text-xs">Edit</button>
+                      {!isSuperAdmin && (
+                        <>
+                          <button onClick={() => updateStaff.mutate({ id: u.id, body: { isActive: !u.isActive } })} className="rounded border px-2.5 py-1 text-xs">
+                            {u.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Delete ${u.name} (${u.email})?`)) deleteStaff.mutate(u.id);
+                            }}
+                            className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-500"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
