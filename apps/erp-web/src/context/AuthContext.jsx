@@ -90,6 +90,8 @@ export function AuthProvider({ children }) {
     return state.user.isOwner || state.user.permissions?.includes(`${mod}:${act}`);
   };
 
+  const hasFeature = (code) => Boolean(state.tenant?.features?.includes(code));
+
   return (
     <AuthContext.Provider
       value={{
@@ -111,6 +113,7 @@ export function AuthProvider({ children }) {
         logout,
         reload: loadMe,
         hasPerm,
+        hasFeature,
       }}
     >
       {children}

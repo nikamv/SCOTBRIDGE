@@ -7,6 +7,7 @@ const NAV = [
   { to: '/pos', label: 'POS', mod: 'sales', pkg: 'sales' },
   { to: '/sales', label: 'Sales', mod: 'sales', pkg: 'sales' },
   { to: '/products', label: 'Products', mod: 'products', pkg: 'products' },
+  { to: '/barcode-labels', label: 'Barcode & Labels', mod: 'products', feature: 'BARCODE_LABEL_PRINT' },
   { to: '/inventory', label: 'Stock & Inventory', mod: 'inventory', pkg: 'inventory' },
   { to: '/purchases', label: 'Purchases', mod: 'purchases', pkg: 'purchases' },
   { to: '/categories-brands', label: 'Categories & Brands', mod: 'products', pkg: 'products' },
@@ -24,7 +25,7 @@ const NAV = [
 ];
 
 export default function Layout() {
-  const { user, tenant, firms, activeFirm, selectedFirmId, isAllFirms, branchId, setFirmId, setBranchId, logout, hasPerm, isNonGst, toggleNonGstMode } = useErpAuth();
+  const { user, tenant, firms, activeFirm, selectedFirmId, isAllFirms, branchId, setFirmId, setBranchId, logout, hasPerm, hasFeature, isNonGst, toggleNonGstMode } = useErpAuth();
 
   useEffect(() => {
     const onKey = (e) => {
@@ -45,7 +46,7 @@ export default function Layout() {
           <div className="text-xs opacity-60">{tenant?.industryName} ERP</div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {NAV.filter((n) => (!n.mod || hasPerm(n.mod, 'view')) && (!n.pkg || !tenant?.enabledModules?.length || tenant.enabledModules.includes(n.pkg))).map((item) => (
+          {NAV.filter((n) => (!n.mod || hasPerm(n.mod, 'view')) && (!n.pkg || !tenant?.enabledModules?.length || tenant.enabledModules.includes(n.pkg)) && (!n.feature || hasFeature(n.feature))).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
