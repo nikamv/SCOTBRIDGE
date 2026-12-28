@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes } from 'react-router-dom';
 
 const FALLBACK_CONTENT = {
   brandName: 'SCOTBRIDGE',
+  logoUrl: '',
   tagline: 'Universal Multi-Industry Cloud ERP & POS Platform',
   heroTitle: 'Run Your Entire Business on One Smart Cloud ERP',
   heroSubtitle:
@@ -18,6 +19,8 @@ const FALLBACK_CONTENT = {
   ],
   contactTitle: 'Get in Touch',
   contactSubtitle: 'Have questions about pricing, custom modules, or onboarding? Send us a message and our team will reach out.',
+  emails: ['support@scotbridge.com'],
+  phones: ['+91 98765 43210'],
   contactEmail: 'support@scotbridge.com',
   contactPhone: '+91 98765 43210',
   contactAddress: 'Pune, Maharashtra, India',
@@ -25,50 +28,199 @@ const FALLBACK_CONTENT = {
   footerCopyright: '© 2026 SCOTBRIDGE. All rights reserved.',
   footerLinks: [
     { label: 'Home', path: '/' },
+    { label: 'Services', path: '/services' },
     { label: 'About Us', path: '/about' },
     { label: 'Contact Us', path: '/contact' },
     { label: 'Raise Support Ticket', path: '/support' },
   ],
 };
 
+const SERVICES = [
+  {
+    tag: 'Billing & Counter',
+    title: 'POS & Fast Counter Billing',
+    desc: 'Lightning-fast barcode scanning, walk-in customer auto-save, split payments, and GST / Non-GST thermal or A4 invoices.',
+  },
+  {
+    tag: 'Inventory',
+    title: 'Smart Stock & Purchases',
+    desc: 'Real-time warehouse stock tracking, supplier purchase bills, low-stock alerts, and automatic stock valuation.',
+  },
+  {
+    tag: 'Tagging & Printing',
+    title: 'Barcode, RFID & Label Studio',
+    desc: 'Drag-and-drop label designer for garment hang tags, RFID UHF tags, kirana stickers, jewellery tags, and A4 sheets.',
+  },
+  {
+    tag: 'Accounting',
+    title: 'Live P&L & Balance Sheet',
+    desc: 'Filter Profit & Loss by Today, Week, Month, FY, or Custom dates with click-to-inspect drill-down into every entry.',
+  },
+  {
+    tag: 'Customization',
+    title: 'Dynamic Form & Invoice Designer',
+    desc: 'Customize product, purchase, and sale fields per industry and design branded invoices with your logo and signature.',
+  },
+  {
+    tag: 'Multi-Branch',
+    title: 'Multi-Firm & Staff Access',
+    desc: 'Manage multiple firms, branches, and warehouses from one dashboard with granular role-based staff permissions.',
+  },
+  {
+    tag: 'Infrastructure',
+    title: 'Isolated Cloud Databases',
+    desc: 'Dedicated tenant database per business with custom subdomain URL, automated backups, and high availability.',
+  },
+  {
+    tag: 'Customer Care',
+    title: 'Dedicated Onboarding & Support',
+    desc: 'Guided business setup, CSV stock migration, and direct support ticket tracking from your website or console.',
+  },
+];
+
+function ServicesGrid({ compact = false }) {
+  const list = compact ? SERVICES.slice(0, 6) : SERVICES;
+  return (
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {list.map((s) => (
+        <div
+          key={s.title}
+          className="group rounded-2xl border border-white/10 bg-slate-900/60 p-6 transition hover:border-blue-500/40 hover:bg-slate-900"
+        >
+          <span className="inline-block rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-300">
+            {s.tag}
+          </span>
+          <h3 className="mt-3 text-base font-bold text-white group-hover:text-blue-300 transition">{s.title}</h3>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400">{s.desc}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function HomePage({ data }) {
   const { content, industries } = data;
   return (
-    <div className="space-y-16">
-      <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-blue-950/60 via-slate-900 to-slate-950 px-6 py-16 text-center md:px-12">
-        <span className="inline-block rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-300">
+    <div className="space-y-20">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-blue-950/70 via-slate-900 to-slate-950 px-6 py-20 text-center md:px-14">
+        <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-blue-500/20 blur-3xl" />
+        <span className="relative inline-block rounded-full border border-blue-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-medium text-blue-300">
           {content.tagline}
         </span>
-        <h1 className="mx-auto mt-4 max-w-3xl text-3xl font-extrabold tracking-tight text-white md:text-5xl">
+        <h1 className="relative mx-auto mt-5 max-w-3xl text-3xl font-extrabold tracking-tight text-white md:text-5xl md:leading-tight">
           {content.heroTitle}
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-300 md:text-base">{content.heroSubtitle}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/contact" className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500">
+        <p className="relative mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 md:text-base">
+          {content.heroSubtitle}
+        </p>
+        <div className="relative mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/contact" className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-500">
             {content.heroCtaText || 'Request Free Demo'}
           </Link>
-          <Link to="/support" className="rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
+          <Link to="/services" className="rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
+            Explore Services
+          </Link>
+          <Link to="/support" className="rounded-xl border border-white/15 bg-transparent px-6 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
             Raise Support Ticket
           </Link>
         </div>
+        <div className="relative mt-10 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400">
+          <span>✓ Isolated Cloud Database</span>
+          <span>✓ GST &amp; Non-GST Ready</span>
+          <span>✓ Barcode &amp; RFID Tagging</span>
+          <span>✓ Multi-Firm &amp; Branch Sync</span>
+        </div>
       </section>
 
+      {/* Services */}
+      <section className="space-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Our Services</span>
+            <h2 className="mt-1 text-2xl font-bold text-white md:text-3xl">Everything You Need to Operate &amp; Scale</h2>
+          </div>
+          <Link to="/services" className="text-xs font-semibold text-blue-400 hover:text-blue-300">
+            View All Services →
+          </Link>
+        </div>
+        <ServicesGrid compact />
+      </section>
+
+      {/* How It Works */}
+      <section className="rounded-3xl border border-white/10 bg-slate-900/50 p-8 md:p-10">
+        <div className="text-center">
+          <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Simple Onboarding</span>
+          <h2 className="mt-1 text-2xl font-bold text-white">Go Live in 3 Simple Steps</h2>
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {[
+            ['01', 'Choose Your Industry & Modules', 'We provision your dedicated cloud database and custom subdomain in minutes.'],
+            ['02', 'Configure Forms, Invoices & Labels', 'Tailor product fields, branded invoice layouts, and barcode/RFID hang tags.'],
+            ['03', 'Start Billing & Track Profit Live', 'Run POS, purchases, inventory, and monitor real-time P&L from anywhere.'],
+          ].map(([num, title, desc]) => (
+            <div key={num} className="rounded-2xl border border-white/10 bg-slate-950/60 p-6">
+              <div className="text-2xl font-extrabold text-blue-500">{num}</div>
+              <h3 className="mt-2 font-bold text-white">{title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Industries */}
       {industries.length > 0 && (
-        <section className="space-y-6">
+        <section className="space-y-8">
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-white">Built for Every Industry</h2>
+            <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Industries</span>
+            <h2 className="mt-1 text-2xl font-bold text-white md:text-3xl">Built for Every Retail &amp; Wholesale Sector</h2>
             <p className="mt-1 text-sm text-slate-400">Dynamic forms, custom fields, POS, and label templates tailored to your business</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {industries.map((ind) => (
-              <div key={ind.id} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+              <div key={ind.id} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 transition hover:border-white/20">
                 <div className="font-semibold text-white">{ind.name}</div>
-                <p className="mt-1.5 text-xs text-slate-400">{ind.description || 'Complete billing, stock & accounting suite'}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{ind.description || 'Complete billing, stock & accounting suite'}</p>
               </div>
             ))}
           </div>
         </section>
       )}
+
+      {/* CTA Banner */}
+      <section className="rounded-3xl border border-blue-500/20 bg-gradient-to-r from-blue-900/40 to-slate-900 p-8 text-center md:p-12">
+        <h2 className="text-2xl font-bold text-white md:text-3xl">Ready to Modernize Your Business?</h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300">
+          Book a personalized demo with our team and see how SCOTBRIDGE fits your exact workflow.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link to="/contact" className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500">
+            Schedule Free Demo
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ServicesPage() {
+  return (
+    <div className="space-y-10">
+      <div className="mx-auto max-w-3xl text-center">
+        <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Platform Capabilities</span>
+        <h1 className="mt-2 text-3xl font-extrabold text-white md:text-4xl">Our ERP &amp; Business Services</h1>
+        <p className="mt-3 text-sm leading-relaxed text-slate-400">
+          Modular, industry-ready cloud software designed to handle billing, stock, barcode/RFID tagging, accounting, and multi-branch operations.
+        </p>
+      </div>
+      <ServicesGrid />
+      <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-8 text-center">
+        <h2 className="text-xl font-bold text-white">Need a Custom Module or Industry Setup?</h2>
+        <p className="mt-2 text-xs text-slate-400">Tell us about your business workflow and we will tailor SCOTBRIDGE for your team.</p>
+        <Link to="/contact" className="mt-5 inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-500">
+          Talk to Our Team
+        </Link>
+      </div>
     </div>
   );
 }
@@ -77,7 +229,8 @@ function AboutPage({ content }) {
   return (
     <div className="mx-auto max-w-4xl space-y-10">
       <div className="rounded-3xl border border-white/10 bg-slate-900/70 p-8 md:p-12">
-        <h1 className="text-3xl font-extrabold text-white">{content.aboutTitle}</h1>
+        <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Who We Are</span>
+        <h1 className="mt-2 text-3xl font-extrabold text-white">{content.aboutTitle}</h1>
         <p className="mt-4 text-base leading-relaxed text-slate-300">{content.aboutBody}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -117,8 +270,9 @@ function ContactPage({ content, industries }) {
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-5">
       <div className="space-y-4 lg:col-span-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Contact Us</span>
         <h1 className="text-3xl font-extrabold text-white">{content.contactTitle}</h1>
-        <p className="text-sm text-slate-400">{content.contactSubtitle}</p>
+        <p className="text-sm leading-relaxed text-slate-400">{content.contactSubtitle}</p>
         <div className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/70 p-5 text-sm">
           <div>
             <span className="text-xs text-slate-400">Email(s):</span>
@@ -197,7 +351,8 @@ function SupportTicketPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">Raise a Support Ticket</h1>
+        <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">Help Desk</span>
+        <h1 className="mt-1 text-3xl font-extrabold text-white">Raise a Support Ticket</h1>
         <p className="mt-2 text-sm text-slate-400">Need technical assistance or account help? Create a support ticket directly with our team.</p>
       </div>
 
@@ -235,13 +390,13 @@ function SupportTicketPage() {
 }
 
 export default function App() {
-  const [data, setData] = useState({ content: FALLBACK_CONTENT, packages: [], industries: [] });
+  const [data, setData] = useState({ content: FALLBACK_CONTENT, industries: [] });
 
   useEffect(() => {
     fetch('/api/v1/public/website')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.content) setData({ content: { ...FALLBACK_CONTENT, ...d.content }, packages: d.packages || [], industries: d.industries || [] });
+        if (d?.content) setData({ content: { ...FALLBACK_CONTENT, ...d.content }, industries: d.industries || [] });
       })
       .catch(() => {});
   }, []);
@@ -256,8 +411,8 @@ export default function App() {
             {content.logoUrl && <img src={content.logoUrl} alt={content.brandName} className="h-8 w-auto object-contain" />}
             <span>{content.brandName}</span>
           </Link>
-          <nav className="flex items-center gap-5 text-sm">
-            {[['/', 'Home'], ['/about', 'About Us'], ['/contact', 'Contact Us'], ['/support', 'Support Ticket']].map(([to, label]) => (
+          <nav className="flex flex-wrap items-center gap-5 text-sm">
+            {[['/', 'Home'], ['/services', 'Services'], ['/about', 'About Us'], ['/contact', 'Contact Us'], ['/support', 'Support Ticket']].map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'font-semibold text-blue-400' : 'text-slate-300 hover:text-white')}>
                 {label}
               </NavLink>
@@ -269,6 +424,7 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12">
         <Routes>
           <Route path="/" element={<HomePage data={data} />} />
+          <Route path="/services" element={<ServicesPage />} />
           <Route path="/about" element={<AboutPage content={content} />} />
           <Route path="/contact" element={<ContactPage content={content} industries={data.industries} />} />
           <Route path="/support" element={<SupportTicketPage />} />
@@ -282,7 +438,7 @@ export default function App() {
               {content.logoUrl && <img src={content.logoUrl} alt={content.brandName} className="h-7 w-auto object-contain" />}
               <span>{content.brandName}</span>
             </div>
-            <p className="mt-2 text-xs text-slate-400">{content.footerTagline}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{content.footerTagline}</p>
             {Array.isArray(content.socialLinks) && content.socialLinks.some((s) => s.url) && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {content.socialLinks.filter((s) => s.url).map((s, i) => (
@@ -296,8 +452,14 @@ export default function App() {
           <div>
             <div className="font-semibold text-white">Quick Links</div>
             <ul className="mt-2 space-y-1.5 text-xs text-slate-400">
-              {(content.footerLinks || []).map((l, i) => (
-                <li key={i}><Link to={l.path || '/'} className="hover:text-white">{l.label}</Link></li>
+              {[
+                ['/', 'Home'],
+                ['/services', 'Services'],
+                ['/about', 'About Us'],
+                ['/contact', 'Contact Us'],
+                ['/support', 'Raise Support Ticket'],
+              ].map(([to, label]) => (
+                <li key={to}><Link to={to} className="hover:text-white">{label}</Link></li>
               ))}
             </ul>
           </div>
