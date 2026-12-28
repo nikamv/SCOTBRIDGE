@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -497,6 +497,7 @@ const DEFAULT_DESIGN = {
 export default function BarcodeLabelsPage() {
   const { firmId, firmScopeId, activeFirm, hasFeature } = useErpAuth();
   const { push } = useToast();
+  const qc = useQueryClient();
   const storageKey = `sb_label_v2_${firmId || 'default'}`;
 
   const [tab, setTab] = useState('designer');
@@ -514,7 +515,20 @@ export default function BarcodeLabelsPage() {
   const [counts, setCounts] = useState({});
   const [previewProductId, setPreviewProductId] = useState('');
 
+  const savedDesignQuery = useQuery({
+    queryKey: ['erp-label-design', firmId],
+    queryFn: () => erpApi(`/custom-fields/label-design${firmId ? `?firmId=${firmId}` : ''}`),
+    enabled: Boolean(firmId),
+  });
+
   useEffect(() => {
+    if (savedDesignQuery.data && typeof savedDesignQuery.data === 'object') {
+      const loaded = { ...DEFAULT_DESIGN, ...savedDesignQuery.data };
+      setDesign(loaded);
+      setSelectedElId(loaded.elements?.[0]?.id || null);
+      localStorage.setItem(storageKey, JSON.stringify(loaded));
+      return;
+    }
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
@@ -525,7 +539,16 @@ export default function BarcodeLabelsPage() {
     } catch {
       // ignore
     }
-  }, [storageKey]);
+  }, [savedDesignQuery.data, storageKey]);
+
+  const saveDesignMut = useMutation({
+    mutationFn: (payload) => erpApi('/custom-fields/label-design', { method: 'PUT', body: payload }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['erp-label-design', firmId] });
+      push('Label settings saved');
+    },
+    onError: (e) => push(e.message, 'error'),
+  });
 
   const products = useQuery({
     queryKey: ['erp-products-labels', firmScopeId, search],
@@ -648,7 +671,7 @@ export default function BarcodeLabelsPage() {
 
   const saveTemplate = () => {
     localStorage.setItem(storageKey, JSON.stringify(design));
-    push('Label design saved for this firm');
+    saveDesignMut.mutate({ firmId: firmId || null, design });
   };
 
   return (
@@ -659,8 +682,13 @@ export default function BarcodeLabelsPage() {
           subtitle="Multi-industry label studio — drag fields anywhere on the label, support up to 15 fields, and print with live product data"
           action={
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={saveTemplate} className="rounded-lg border px-4 py-2 text-sm font-medium">
-                Save Design
+              <button
+                type="button"
+                onClick={saveTemplate}
+                disabled={saveDesignMut.isPending}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {saveDesignMut.isPending ? 'Saving...' : 'Save Settings'}
               </button>
               <button
                 type="button"

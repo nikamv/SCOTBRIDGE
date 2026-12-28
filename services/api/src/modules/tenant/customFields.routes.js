@@ -72,4 +72,34 @@ router.put(
   }),
 );
 
+router.get(
+  '/label-design',
+  asyncHandler(async (req, res) => {
+    const firmId = typeof req.query.firmId === 'string' && req.query.firmId ? req.query.firmId : null;
+    const row =
+      (firmId && (await req.db.industrySetting.findFirst({ where: { firmId, key: 'barcode_label_design_v1' } }))) ||
+      (await req.db.industrySetting.findFirst({ where: { firmId: null, key: 'barcode_label_design_v1' } }));
+    res.json(row?.value || null);
+  }),
+);
+
+router.put(
+  '/label-design',
+  requireErpPerm('products', 'view'),
+  validate({
+    body: z.object({
+      firmId: z.string().uuid().nullable().optional(),
+      design: z.record(z.string(), z.any()),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const firmId = req.body.firmId || null;
+    const existing = await req.db.industrySetting.findFirst({ where: { firmId, key: 'barcode_label_design_v1' } });
+    const row = existing
+      ? await req.db.industrySetting.update({ where: { id: existing.id }, data: { value: req.body.design } })
+      : await req.db.industrySetting.create({ data: { firmId, key: 'barcode_label_design_v1', value: req.body.design } });
+    res.json(row.value);
+  }),
+);
+
 export default router;
