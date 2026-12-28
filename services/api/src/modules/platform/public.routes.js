@@ -76,7 +76,7 @@ router.post(
     const matchedTenant = await platform.tenant.findFirst({
       where: {
         OR: [
-          { ownerEmail: { equals: req.body.email, mode: 'insensitive' } },
+          { email: { equals: req.body.email, mode: 'insensitive' } },
           ...(req.body.businessName ? [{ businessName: { equals: req.body.businessName, mode: 'insensitive' } }] : []),
         ],
       },
