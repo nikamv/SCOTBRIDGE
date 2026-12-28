@@ -64,6 +64,8 @@ router.put(
   validate({
     params: idParam,
     body: z.object({
+      subject: z.string().trim().min(3).max(160).optional(),
+      body: z.string().trim().min(3).max(5000).optional(),
       status: z.enum(['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']).optional(),
       priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
       assigneeId: z.string().uuid().nullable().optional(),
@@ -72,12 +74,35 @@ router.put(
   asyncHandler(async (req, res) => {
     const data = { ...req.body };
     if (data.status === 'RESOLVED') data.resolvedAt = new Date();
-    const t = await platform.supportTicket.update({ where: { id: req.params.id }, data }).catch((e) => {
+    const t = await platform.supportTicket
+      .update({
+        where: { id: req.params.id },
+        data,
+        include: {
+          tenant: { select: { id: true, businessName: true } },
+          assignee: { select: { id: true, name: true, email: true } },
+        },
+      })
+      .catch((e) => {
+        if (e.code === 'P2025') throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Ticket not found');
+        throw e;
+      });
+    await audit(req, 'support.update', { entity: 'support_ticket', entityId: t.id, tenantId: t.tenantId, meta: data });
+    res.json(t);
+  }),
+);
+
+router.delete(
+  '/:id',
+  manage,
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    const t = await platform.supportTicket.delete({ where: { id: req.params.id } }).catch((e) => {
       if (e.code === 'P2025') throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Ticket not found');
       throw e;
     });
-    await audit(req, 'support.update', { entity: 'support_ticket', entityId: t.id, tenantId: t.tenantId, meta: data });
-    res.json(t);
+    await audit(req, 'support.delete', { entity: 'support_ticket', entityId: t.id, tenantId: t.tenantId });
+    res.json({ ok: true });
   }),
 );
 
@@ -90,7 +115,14 @@ router.post(
     if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Ticket not found');
     const replies = Array.isArray(existing.replies) ? existing.replies : [];
     replies.push({ authorId: req.user.id, authorName: req.user.name, message: req.body.message, at: new Date().toISOString() });
-    const t = await platform.supportTicket.update({ where: { id: existing.id }, data: { replies } });
+    const t = await platform.supportTicket.update({
+      where: { id: existing.id },
+      data: { replies },
+      include: {
+        tenant: { select: { id: true, businessName: true } },
+        assignee: { select: { id: true, name: true, email: true } },
+      },
+    });
     await audit(req, 'support.reply', { entity: 'support_ticket', entityId: t.id, tenantId: t.tenantId });
     res.json(t);
   }),
