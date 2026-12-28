@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { erpApi } from '../lib/api.js';
 import { useErpAuth } from '../context/AuthContext.jsx';
@@ -295,24 +296,16 @@ const INDUSTRY_PRESETS = {
   },
 };
 
-const SAMPLE_PRODUCT = {
-  id: 'sample-1',
-  name: 'Classic Slim Fit Shirt',
-  sku: 'SHIRT-BLK-L',
-  barcode: '890123456789',
-  hsn: '6205',
-  taxRate: 12,
-  unit: 'PCS',
-  salePrice: 1499,
-  purchasePrice: 850,
-  description: '100% Combed Cotton Formal Shirt',
-  brand: { name: 'Raymond' },
-  category: { name: 'Formal Shirts' },
-  customFields: { size: 'L (40)', color: 'Navy Blue', fabric: 'Cotton' },
-};
+const BUILTIN_KEYS = new Set(['name', 'sku', 'barcode', 'hsn', 'description', 'unit', 'purchasePrice', 'salePrice', 'taxRate', 'categoryId', 'brandId', 'image', 'openingQty', 'minStock']);
 
 function resolveFieldValue(el, product, firm) {
-  const code = product.barcode || product.sku || String(product.id || '0000').slice(0, 10).toUpperCase();
+  if (!product) return '';
+  if (el.field.startsWith('customField:')) {
+    const key = el.field.slice('customField:'.length);
+    const val = product.customFields?.[key];
+    return val !== undefined && val !== null && val !== '' ? `${el.prefix || ''}${val}` : '';
+  }
+  const code = product.barcode || product.sku || String(product.id || '').slice(0, 10).toUpperCase();
   switch (el.field) {
     case 'firm.name':
       return `${el.prefix || ''}${firm?.name || 'SCOTBRIDGE'}`;
@@ -457,9 +450,9 @@ function LabelCanvas({
             ) : el.field === 'product.customFields' ? (
               customEntries.length > 0 ? (
                 <div className="flex flex-wrap justify-center gap-x-2 gap-y-0.5">
-                  {customEntries.slice(0, 4).map(([k, v]) => (
+                  {customEntries.slice(0, 4).map(([k, v], idx) => (
                     <span key={k} className="capitalize">
-                      {k.replace(/_/g, ' ')}: <strong>{String(v)}</strong>
+                      {idx > 0 ? '• ' : ''}{k.replace(/_/g, ' ')}: <strong>{String(v)}</strong>
                     </span>
                   ))}
                 </div>
@@ -540,11 +533,44 @@ export default function BarcodeLabelsPage() {
     enabled: Boolean(firmId),
   });
 
+  const productForms = useQuery({
+    queryKey: ['erp-forms-product-labels'],
+    queryFn: () => erpApi('/forms?entity=PRODUCT'),
+    enabled: Boolean(firmId),
+  });
+
   const list = useMemo(() => products.data?.items || [], [products.data]);
   const previewProduct = useMemo(
-    () => list.find((p) => p.id === previewProductId) || list[0] || SAMPLE_PRODUCT,
+    () => list.find((p) => p.id === previewProductId) || list[0] || null,
     [list, previewProductId],
   );
+
+  const fullFieldCatalog = useMemo(() => {
+    const dynamicMap = new Map();
+    for (const form of productForms.data || []) {
+      for (const f of form.fields || []) {
+        if (!BUILTIN_KEYS.has(f.key) && !dynamicMap.has(f.key)) {
+          dynamicMap.set(f.key, f.label || f.key);
+        }
+      }
+    }
+    for (const p of list) {
+      for (const k of Object.keys(p.customFields || {})) {
+        if (!BUILTIN_KEYS.has(k) && !dynamicMap.has(k)) {
+          dynamicMap.set(k, k.replace(/_/g, ' '));
+        }
+      }
+    }
+    const dynamicFields = [...dynamicMap.entries()].map(([key, label]) => ({
+      key: `customField:${key}`,
+      group: 'Dynamic Field',
+      label,
+      defaultW: 45,
+      defaultSize: 9,
+      prefix: `${label}: `,
+    }));
+    return [...FIELD_CATALOG, ...dynamicFields];
+  }, [productForms.data, list]);
 
   const labels = useMemo(() => {
     const out = [];
@@ -589,7 +615,7 @@ export default function BarcodeLabelsPage() {
       push('Maximum 15 fields per label reached', 'error');
       return;
     }
-    const meta = FIELD_CATALOG.find((f) => f.key === addFieldKey);
+    const meta = fullFieldCatalog.find((f) => f.key === addFieldKey);
     if (!meta) return;
     const newEl = mkEl(meta.key, 5, Math.min(85, 8 + design.elements.length * 6), meta.defaultW, meta.defaultSize, {
       bold: meta.bold,
@@ -724,7 +750,7 @@ export default function BarcodeLabelsPage() {
                   <h3 className="font-semibold">Label Fields ({design.elements.length} / 15)</h3>
                   <div className="flex gap-2">
                     <select value={addFieldKey} onChange={(e) => setAddFieldKey(e.target.value)} className="rounded-lg border px-2.5 py-1.5 text-xs">
-                      {FIELD_CATALOG.map((f) => (
+                      {fullFieldCatalog.map((f) => (
                         <option key={f.key} value={f.key}>[{f.group}] {f.label}</option>
                       ))}
                     </select>
@@ -741,18 +767,18 @@ export default function BarcodeLabelsPage() {
 
                 <div className="flex flex-wrap gap-1.5">
                   {design.elements.map((el) => {
-                    const meta = FIELD_CATALOG.find((f) => f.key === el.field);
+                    const meta = fullFieldCatalog.find((f) => f.key === el.field);
                     const active = selectedElId === el.id;
                     return (
                       <button
                         key={el.id}
                         type="button"
                         onClick={() => setSelectedElId(el.id)}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                          active ? 'border-blue-600 bg-blue-600 text-white' : 'hover:bg-blue-500/10'
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                          active ? 'bg-blue-600 text-white' : 'border hover:bg-blue-500/10'
                         }`}
                       >
-                        {meta?.label || el.field}
+                        {meta?.label || el.field.replace('customField:', '')}
                       </button>
                     );
                   })}
@@ -762,7 +788,7 @@ export default function BarcodeLabelsPage() {
                   <div className="rounded-lg border p-3 space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">
-                        Position &amp; Style: {FIELD_CATALOG.find((f) => f.key === selectedEl.field)?.label}
+                        Position &amp; Style: {fullFieldCatalog.find((f) => f.key === selectedEl.field)?.label || selectedEl.field.replace('customField:', '')}
                       </span>
                       <button type="button" onClick={() => removeEl(selectedEl.id)} className="text-red-500 hover:underline">
                         Remove Field
@@ -815,36 +841,41 @@ export default function BarcodeLabelsPage() {
                   <h3 className="font-semibold text-sm">Live Label Canvas (Drag Fields)</h3>
                   <span className="text-xs text-slate-500">{design.widthMm} × {design.heightMm} mm</span>
                 </div>
-                {list.length > 0 ? (
-                  <div className="text-xs">
-                    <label className="text-slate-500">Preview with Live Product</label>
-                    <select
-                      value={previewProduct.id}
-                      onChange={(e) => setPreviewProductId(e.target.value)}
-                      className="mt-1 w-full rounded-lg border px-2.5 py-1.5"
-                    >
-                      {list.map((p) => (
-                        <option key={p.id} value={p.id}>{p.name} ({inr(p.salePrice)})</option>
-                      ))}
-                    </select>
-                  </div>
+                {previewProduct ? (
+                  <>
+                    <div className="text-xs">
+                      <label className="text-slate-500">Preview with Live Product</label>
+                      <select
+                        value={previewProduct.id}
+                        onChange={(e) => setPreviewProductId(e.target.value)}
+                        className="mt-1 w-full rounded-lg border px-2.5 py-1.5"
+                      >
+                        {list.map((p) => (
+                          <option key={p.id} value={p.id}>{p.name} ({inr(p.salePrice)})</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex min-h-[280px] items-center justify-center overflow-auto rounded-xl border border-dashed bg-slate-50 p-6">
+                      <LabelCanvas
+                        design={design}
+                        product={previewProduct}
+                        firm={activeFirm}
+                        interactive
+                        selectedId={selectedElId}
+                        onSelect={setSelectedElId}
+                        onMoveElement={(id, x, y) => updateEl(id, { x, y })}
+                      />
+                    </div>
+                  </>
                 ) : (
-                  <div className="rounded-lg border border-dashed p-2.5 text-xs text-slate-500">
-                    Showing sample product preview. Add products to preview &amp; print live inventory.
+                  <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center text-xs text-slate-500">
+                    <div>No live products found for this firm yet. Add a product first to preview &amp; print live labels (no dummy data shown).</div>
+                    <Link to="/products" className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">
+                      + Add Product
+                    </Link>
                   </div>
                 )}
-
-                <div className="flex min-h-[280px] items-center justify-center overflow-auto rounded-xl border border-dashed bg-slate-50 p-6">
-                  <LabelCanvas
-                    design={design}
-                    product={previewProduct}
-                    firm={activeFirm}
-                    interactive
-                    selectedId={selectedElId}
-                    onSelect={setSelectedElId}
-                    onMoveElement={(id, x, y) => updateEl(id, { x, y })}
-                  />
-                </div>
 
                 <button
                   type="button"
