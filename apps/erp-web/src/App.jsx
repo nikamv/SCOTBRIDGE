@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useErpAuth } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+import { LocaleProvider } from './context/LocaleContext.jsx';
 import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
@@ -33,34 +34,36 @@ function Protected({ children }) {
 export default function App() {
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route element={<Protected><Layout /></Protected>}>
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/pos" element={<PosPage />} />
-              <Route path="/sales" element={<SalesPage />} />
-              <Route path="/purchases" element={<PurchasesPage />} />
-              <Route path="/products" element={<ProductsPage />} />
-              <Route path="/barcode-labels" element={<BarcodeLabelsPage />} />
-              <Route path="/categories-brands" element={<CategoriesBrandsPage />} />
-              <Route path="/inventory" element={<InventoryPage />} />
-              <Route path="/customers" element={<PartiesPage mode="customers" />} />
-              <Route path="/suppliers" element={<PartiesPage mode="suppliers" />} />
-              <Route path="/accounting" element={<AccountingPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/industry" element={<IndustryPage />} />
-              <Route path="/communication" element={<CommunicationPage />} />
-              <Route path="/firms" element={<FirmsPage />} />
-              <Route path="/staff" element={<StaffPage />} />
-              <Route path="/invoice-designer" element={<InvoiceDesignerPage />} />
-              <Route path="/forms" element={<FormBuilderPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-            </Route>
-          </Routes>
-        </AuthProvider>
-      </ToastProvider>
+      <LocaleProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route element={<Protected><Layout /></Protected>}>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/pos" element={<PosPage />} />
+                <Route path="/sales" element={<SalesPage />} />
+                <Route path="/purchases" element={<PurchasesPage />} />
+                <Route path="/products" element={<ProductsPage />} />
+                <Route path="/barcode-labels" element={<BarcodeLabelsPage />} />
+                <Route path="/categories-brands" element={<CategoriesBrandsPage />} />
+                <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/customers" element={<PartiesPage mode="customers" />} />
+                <Route path="/suppliers" element={<PartiesPage mode="suppliers" />} />
+                <Route path="/accounting" element={<AccountingPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/industry" element={<IndustryPage />} />
+                <Route path="/communication" element={<CommunicationPage />} />
+                <Route path="/firms" element={<FirmsPage />} />
+                <Route path="/staff" element={<StaffPage />} />
+                <Route path="/invoice-designer" element={<InvoiceDesignerPage />} />
+                <Route path="/forms" element={<FormBuilderPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Route>
+            </Routes>
+          </AuthProvider>
+        </ToastProvider>
+      </LocaleProvider>
     </ThemeProvider>
   );
 }

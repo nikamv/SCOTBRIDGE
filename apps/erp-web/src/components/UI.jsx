@@ -1,3 +1,5 @@
+import { formatMoney } from '../context/LocaleContext.jsx';
+
 export function StatusBadge({ status }) {
   const map = {
     ACTIVE: 'bg-emerald-100 text-emerald-800',
@@ -54,4 +56,4 @@ export function PageHeader({ title, subtitle, action }) {
   );
 }
 
-export const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const inr = (n) => formatMoney(n);

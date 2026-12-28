@@ -1,31 +1,33 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useErpAuth } from '../context/AuthContext.jsx';
+import { useLocale } from '../context/LocaleContext.jsx';
 
 const NAV = [
-  { to: '/', label: 'Dashboard', pkg: 'dashboard' },
-  { to: '/pos', label: 'POS', mod: 'sales', pkg: 'sales' },
-  { to: '/sales', label: 'Sales', mod: 'sales', pkg: 'sales' },
-  { to: '/products', label: 'Products', mod: 'products', pkg: 'products' },
-  { to: '/barcode-labels', label: 'Barcode & Labels', mod: 'products', feature: 'BARCODE_LABEL_PRINT' },
-  { to: '/inventory', label: 'Stock & Inventory', mod: 'inventory', pkg: 'inventory' },
-  { to: '/purchases', label: 'Purchases', mod: 'purchases', pkg: 'purchases' },
-  { to: '/categories-brands', label: 'Categories & Brands', mod: 'products', pkg: 'products' },
-  { to: '/customers', label: 'Customers', mod: 'customers', pkg: 'customers' },
-  { to: '/suppliers', label: 'Suppliers', mod: 'suppliers', pkg: 'customers' },
-  { to: '/accounting', label: 'Profit & Loss / Accounts', mod: 'accounts' },
-  { to: '/reports', label: 'Reports & GST', mod: 'reports', pkg: 'reports' },
-  { to: '/industry', label: 'Industry Module', pkg: 'industry' },
-  { to: '/communication', label: 'Communication', mod: 'communication', pkg: 'communication' },
-  { to: '/staff', label: 'Staff & Roles', mod: 'users', pkg: 'users' },
-  { to: '/invoice-designer', label: 'Invoice Designer', mod: 'invoice_templates' },
-  { to: '/forms', label: 'Form Builder' },
-  { to: '/firms', label: 'Firm Details', mod: 'firms' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/', labelKey: 'nav.dashboard', pkg: 'dashboard' },
+  { to: '/pos', labelKey: 'nav.pos', mod: 'sales', pkg: 'sales' },
+  { to: '/sales', labelKey: 'nav.sales', mod: 'sales', pkg: 'sales' },
+  { to: '/products', labelKey: 'nav.products', mod: 'products', pkg: 'products' },
+  { to: '/barcode-labels', labelKey: 'nav.barcode', mod: 'products', feature: 'BARCODE_LABEL_PRINT' },
+  { to: '/inventory', labelKey: 'nav.inventory', mod: 'inventory', pkg: 'inventory' },
+  { to: '/purchases', labelKey: 'nav.purchases', mod: 'purchases', pkg: 'purchases' },
+  { to: '/categories-brands', labelKey: 'nav.catBrands', mod: 'products', pkg: 'products' },
+  { to: '/customers', labelKey: 'nav.customers', mod: 'customers', pkg: 'customers' },
+  { to: '/suppliers', labelKey: 'nav.suppliers', mod: 'suppliers', pkg: 'customers' },
+  { to: '/accounting', labelKey: 'nav.accounting', mod: 'accounts' },
+  { to: '/reports', labelKey: 'nav.reports', mod: 'reports', pkg: 'reports' },
+  { to: '/industry', labelKey: 'nav.industry', pkg: 'industry' },
+  { to: '/communication', labelKey: 'nav.communication', mod: 'communication', pkg: 'communication' },
+  { to: '/staff', labelKey: 'nav.staff', mod: 'users', pkg: 'users' },
+  { to: '/invoice-designer', labelKey: 'nav.invoiceDesigner', mod: 'invoice_templates' },
+  { to: '/forms', labelKey: 'nav.forms' },
+  { to: '/firms', labelKey: 'nav.firms', mod: 'firms' },
+  { to: '/settings', labelKey: 'nav.settings' },
 ];
 
 export default function Layout() {
   const { user, tenant, firms, activeFirm, selectedFirmId, isAllFirms, branchId, setFirmId, setBranchId, logout, hasPerm, hasFeature, isNonGst, toggleNonGstMode } = useErpAuth();
+  const { t, currencyMeta } = useLocale();
 
   useEffect(() => {
     const onKey = (e) => {
@@ -57,7 +59,7 @@ export default function Layout() {
                 }`
               }
             >
-              {item.label}
+              {t(item.labelKey)}
             </NavLink>
           ))}
         </nav>
@@ -65,7 +67,7 @@ export default function Layout() {
           <div className="truncate font-medium">{user?.name}</div>
           <div className="truncate opacity-60">{user?.email}</div>
           <button onClick={logout} className="mt-3 w-full rounded bg-white/10 px-3 py-1.5 text-left text-xs hover:bg-white/20">
-            Sign out
+            {t('common.signOut')}
           </button>
         </div>
       </aside>
@@ -78,9 +80,9 @@ export default function Layout() {
         )}
         <header className="flex h-14 flex-wrap items-center justify-between gap-3 border-b bg-white px-6">
           <div className="flex items-center gap-3 text-sm">
-            <label className="text-xs text-slate-500">Firm:</label>
+            <label className="text-xs text-slate-500">{t('common.firm')}:</label>
             <select value={selectedFirmId} onChange={(e) => setFirmId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">
-              {firms.length > 0 && <option value="ALL">All Firms</option>}
+              {firms.length > 0 && <option value="ALL">{t('common.allFirms')}</option>}
               {firms.length === 0 && <option value="">No Firm Created</option>}
               {firms.map((f) => (
                 <option key={f.id} value={f.id}>{f.name}</option>
@@ -88,7 +90,7 @@ export default function Layout() {
             </select>
             {!isAllFirms && activeFirm?.branches?.length > 0 && (
               <>
-                <label className="text-xs text-slate-500">Branch:</label>
+                <label className="text-xs text-slate-500">{t('common.branch')}:</label>
                 <select value={branchId} onChange={(e) => setBranchId(e.target.value)} className="rounded border px-2.5 py-1 text-xs font-medium">
                   {activeFirm.branches.map((b) => (
                     <option key={b.id} value={b.id}>{b.name}</option>
@@ -98,6 +100,7 @@ export default function Layout() {
             )}
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="rounded border px-2 py-0.5 text-[10px] font-semibold">{currencyMeta.code} ({currencyMeta.symbol.trim()})</span>
             {isNonGst && (
               <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-white">NON-GST</span>
             )}

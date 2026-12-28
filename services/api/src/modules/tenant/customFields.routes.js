@@ -102,4 +102,31 @@ router.put(
   }),
 );
 
+router.get(
+  '/locale',
+  asyncHandler(async (req, res) => {
+    const row = await req.db.industrySetting.findFirst({ where: { firmId: null, key: 'locale_settings_v1' } });
+    res.json(row?.value || { language: 'en', country: 'IN', currency: 'INR' });
+  }),
+);
+
+router.put(
+  '/locale',
+  requireErpPerm('settings', 'edit'),
+  validate({
+    body: z.object({
+      language: z.string().min(2).max(10),
+      country: z.string().min(2).max(10),
+      currency: z.string().min(3).max(10),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const existing = await req.db.industrySetting.findFirst({ where: { firmId: null, key: 'locale_settings_v1' } });
+    const row = existing
+      ? await req.db.industrySetting.update({ where: { id: existing.id }, data: { value: req.body } })
+      : await req.db.industrySetting.create({ data: { firmId: null, key: 'locale_settings_v1', value: req.body } });
+    res.json(row.value);
+  }),
+);
+
 export default router;
