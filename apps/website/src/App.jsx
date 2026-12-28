@@ -32,7 +32,7 @@ const FALLBACK_CONTENT = {
 };
 
 function HomePage({ data }) {
-  const { content, packages, industries } = data;
+  const { content, industries } = data;
   return (
     <div className="space-y-16">
       <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-blue-950/60 via-slate-900 to-slate-950 px-6 py-16 text-center md:px-12">
@@ -64,37 +64,6 @@ function HomePage({ data }) {
               <div key={ind.id} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
                 <div className="font-semibold text-white">{ind.name}</div>
                 <p className="mt-1.5 text-xs text-slate-400">{ind.description || 'Complete billing, stock & accounting suite'}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {packages.length > 0 && (
-        <section className="space-y-6">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-white">Simple, Modular Pricing</h2>
-            <p className="mt-1 text-sm text-slate-400">Pay only for the modules your business needs</p>
-          </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {packages.map((pkg) => (
-              <div key={pkg.id} className="flex flex-col justify-between rounded-2xl border border-white/10 bg-slate-900/70 p-6">
-                <div>
-                  <h3 className="text-lg font-bold text-white">{pkg.name}</h3>
-                  <p className="mt-1 text-xs text-slate-400">{pkg.description}</p>
-                  <div className="mt-4 text-3xl font-extrabold text-blue-400">
-                    ₹{Number(pkg.price).toLocaleString('en-IN')}
-                    <span className="text-xs font-normal text-slate-400"> / mo</span>
-                  </div>
-                  <ul className="mt-4 space-y-1.5 text-xs text-slate-300">
-                    {(pkg.enabledModules || []).map((m) => (
-                      <li key={m}>✓ {m.replace(/_/g, ' ')}</li>
-                    ))}
-                  </ul>
-                </div>
-                <Link to="/contact" className="mt-6 block rounded-xl bg-blue-600 py-2.5 text-center text-xs font-semibold text-white hover:bg-blue-500">
-                  Get Started
-                </Link>
               </div>
             ))}
           </div>
