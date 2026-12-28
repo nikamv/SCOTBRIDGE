@@ -300,9 +300,10 @@ const BUILTIN_KEYS = new Set(['name', 'sku', 'barcode', 'hsn', 'description', 'u
 
 function resolveFieldValue(el, product, firm) {
   if (!product) return '';
+  const dynValues = product.industryData?.values || product.customFields || {};
   if (el.field.startsWith('customField:')) {
     const key = el.field.slice('customField:'.length);
-    const val = product.customFields?.[key];
+    const val = dynValues[key];
     return val !== undefined && val !== null && val !== '' ? `${el.prefix || ''}${val}` : '';
   }
   const code = product.barcode || product.sku || String(product.id || '').slice(0, 10).toUpperCase();
@@ -360,7 +361,8 @@ function LabelCanvas({
   const boxRef = useRef(null);
   const dragRef = useRef(null);
   const code = product.barcode || product.sku || String(product.id || '0000').slice(0, 10).toUpperCase();
-  const customEntries = Object.entries(product.customFields || {}).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+  const dynValues = product.industryData?.values || product.customFields || {};
+  const customEntries = Object.entries(dynValues).filter(([k, v]) => !BUILTIN_KEYS.has(k) && v !== '' && v !== null && v !== undefined);
 
   const handlePointerDown = (e, el) => {
     if (!interactive) return;
@@ -527,8 +529,8 @@ export default function BarcodeLabelsPage() {
       const p = new URLSearchParams();
       if (firmScopeId) p.set('firmId', firmScopeId);
       if (search.trim()) p.set('search', search.trim());
-      p.set('limit', '200');
-      return erpApi(`/catalog/products?${p.toString()}`);
+      p.set('pageSize', '200');
+      return erpApi(`/products?${p.toString()}`);
     },
     enabled: Boolean(firmId),
   });
@@ -555,7 +557,7 @@ export default function BarcodeLabelsPage() {
       }
     }
     for (const p of list) {
-      for (const k of Object.keys(p.customFields || {})) {
+      for (const k of Object.keys(p.industryData?.values || p.customFields || {})) {
         if (!BUILTIN_KEYS.has(k) && !dynamicMap.has(k)) {
           dynamicMap.set(k, k.replace(/_/g, ' '));
         }
