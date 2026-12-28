@@ -1,4 +1,4 @@
-import { AppError, ERROR_CODES } from '@scotbridge/shared';
+import { AppError, ERROR_CODES, PLATFORM_PERMISSIONS } from '@scotbridge/shared';
 import { verifyAccess } from '../lib/tokens.js';
 import { platform } from '../lib/db.js';
 import { asyncHandler } from '../lib/http.js';
@@ -19,7 +19,12 @@ export const requirePlatformAuth = asyncHandler(async (req, _res, next) => {
   });
   if (!user || !user.isActive) throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Account disabled');
   const perms = new Set();
-  for (const ur of user.roles) for (const rp of ur.role.permissions) perms.add(rp.permission.code);
+  for (const ur of user.roles) {
+    if (ur.role.name === 'Super Admin') {
+      for (const code of Object.keys(PLATFORM_PERMISSIONS)) perms.add(code);
+    }
+    for (const rp of ur.role.permissions) perms.add(rp.permission.code);
+  }
   req.user = {
     id: user.id,
     email: user.email,

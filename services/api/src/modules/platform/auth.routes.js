@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { AppError, ERROR_CODES } from '@scotbridge/shared';
+import { AppError, ERROR_CODES, PLATFORM_PERMISSIONS } from '@scotbridge/shared';
 import { platform } from '../../lib/db.js';
 import { asyncHandler, validate } from '../../lib/http.js';
 import { hashPassword, verifyPassword, sha256, randomToken } from '../../lib/password.js';
@@ -23,11 +23,18 @@ const loginLimiter = rateLimit({
 });
 
 async function permissionsOf(userId) {
-  const rows = await platform.saRolePermission.findMany({
-    where: { role: { users: { some: { userId } } } },
-    include: { permission: true },
-  });
-  return [...new Set(rows.map((r) => r.permission.code))].sort();
+  const [userRoles, rows] = await Promise.all([
+    platform.saUserRole.findMany({ where: { userId }, include: { role: true } }),
+    platform.saRolePermission.findMany({
+      where: { role: { users: { some: { userId } } } },
+      include: { permission: true },
+    }),
+  ]);
+  const set = new Set(rows.map((r) => r.permission.code));
+  if (userRoles.some((ur) => ur.role.name === 'Super Admin')) {
+    for (const code of Object.keys(PLATFORM_PERMISSIONS)) set.add(code);
+  }
+  return [...set].sort();
 }
 
 async function issueSession(user, req, familyId = randomToken(12)) {
