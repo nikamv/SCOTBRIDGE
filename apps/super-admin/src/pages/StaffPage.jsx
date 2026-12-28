@@ -8,14 +8,38 @@ const MODULE_GROUPS = [
   { module: 'Dashboard', perms: ['dashboard.view'] },
   { module: 'Customers (Full Technical)', perms: ['tenants.view', 'tenants.create', 'tenants.edit', 'tenants.status', 'tenants.impersonate'] },
   { module: 'Our Customers (Business Info Only)', perms: ['directory.view'] },
-  { module: 'Industries & Packages', perms: ['industries.view', 'industries.manage', 'features.manage'] },
   { module: 'Leads & Inquiries', perms: ['leads.view', 'leads.manage'] },
+  { module: 'Industries & Features', perms: ['industries.view', 'industries.manage'] },
+  { module: 'Packages & Quotations', perms: ['features.manage'] },
+  { module: 'Databases & Migrations', perms: ['databases.view', 'databases.manage'] },
+  { module: 'Domains', perms: ['domains.view', 'domains.manage'] },
+  { module: 'Admins & Roles', perms: ['staff.view', 'staff.manage'] },
   { module: 'Support Tickets', perms: ['support.view', 'support.manage'] },
   { module: 'Website & Footer CMS', perms: ['website.view', 'website.manage'] },
-  { module: 'Databases & Domains', perms: ['databases.view', 'databases.manage', 'domains.view', 'domains.manage'] },
-  { module: 'Staff & Roles', perms: ['staff.view', 'staff.manage'] },
-  { module: 'Reports, Audit & Settings', perms: ['reports.view', 'audit.view', 'settings.view', 'settings.manage'] },
+  { module: 'Reports', perms: ['reports.view'] },
+  { module: 'Audit Logs', perms: ['audit.view'] },
+  { module: 'System Settings', perms: ['settings.view', 'settings.manage'] },
 ];
+
+function ToggleSwitch({ checked, onChange }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+        checked ? 'bg-blue-600' : 'bg-zinc-700'
+      }`}
+    >
+      <span
+        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+          checked ? 'translate-x-4' : 'translate-x-1'
+        }`}
+      />
+    </button>
+  );
+}
 
 export default function StaffPage() {
   const { push } = useToast();
@@ -246,25 +270,64 @@ export default function StaffPage() {
             <div><label className="font-medium">Description</label><input value={roleForm.description} onChange={(e) => setRoleForm({ ...roleForm, description: e.target.value })} className="mt-1 w-full rounded border px-3 py-2" /></div>
           </div>
           <div>
-            <label className="font-medium">Module-Wise Access Matrix</label>
+            <div className="flex items-center justify-between">
+              <label className="font-medium">Module-Wise Access ({roleForm.permissions.length} enabled)</label>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-slate-400">All Modules</span>
+                <ToggleSwitch
+                  checked={MODULE_GROUPS.every((g) => g.perms.every((c) => roleForm.permissions.includes(c)))}
+                  onChange={(on) =>
+                    setRoleForm({
+                      ...roleForm,
+                      permissions: on ? [...new Set(MODULE_GROUPS.flatMap((g) => g.perms))] : [],
+                    })
+                  }
+                />
+              </div>
+            </div>
             <div className="mt-2 space-y-2.5 max-h-80 overflow-y-auto rounded-lg border p-3">
-              {MODULE_GROUPS.map((g) => (
-                <div key={g.module} className="rounded border p-2.5">
-                  <div className="font-semibold text-xs mb-1.5">{g.module}</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {g.perms.map((code) => (
-                      <label key={code} className="flex items-center gap-2 text-xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={roleForm.permissions.includes(code)}
-                          onChange={(e) => setRoleForm({ ...roleForm, permissions: e.target.checked ? [...roleForm.permissions, code] : roleForm.permissions.filter((x) => x !== code) })}
-                        />
-                        <span>{permLabelMap.get(code) || code}</span>
-                      </label>
-                    ))}
+              {MODULE_GROUPS.map((g) => {
+                const allOn = g.perms.every((c) => roleForm.permissions.includes(c));
+                return (
+                  <div key={g.module} className="rounded-lg border p-3">
+                    <div className="flex items-center justify-between border-b pb-2 mb-2">
+                      <span className="font-semibold text-xs">{g.module}</span>
+                      <ToggleSwitch
+                        checked={allOn}
+                        onChange={(on) =>
+                          setRoleForm({
+                            ...roleForm,
+                            permissions: on
+                              ? [...new Set([...roleForm.permissions, ...g.perms])]
+                              : roleForm.permissions.filter((x) => !g.perms.includes(x)),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {g.perms.map((code) => {
+                        const checked = roleForm.permissions.includes(code);
+                        return (
+                          <div key={code} className="flex items-center justify-between gap-2 text-xs">
+                            <span className="text-slate-300">{permLabelMap.get(code) || code}</span>
+                            <ToggleSwitch
+                              checked={checked}
+                              onChange={(on) =>
+                                setRoleForm({
+                                  ...roleForm,
+                                  permissions: on
+                                    ? [...new Set([...roleForm.permissions, code])]
+                                    : roleForm.permissions.filter((x) => x !== code),
+                                })
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
