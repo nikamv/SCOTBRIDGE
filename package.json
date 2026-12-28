@@ -7,6 +7,7 @@
   "workspaces": [
     "apps/super-admin",
     "apps/erp-web",
+    "apps/website",
     "services/api",
     "packages/*"
   ],
@@ -14,8 +15,9 @@
     "dev:api": "npm run dev -w @scotbridge/api",
     "dev:super-admin": "npm run dev -w @scotbridge/super-admin",
     "dev:erp": "npm run dev -w @scotbridge/erp-web",
+    "dev:website": "npm run dev -w @scotbridge/website",
     "dev:mobile": "npm run start --prefix apps/mobile",
-    "build": "npm run build -w @scotbridge/super-admin -w @scotbridge/erp-web",
+    "build": "npm run build -w @scotbridge/super-admin -w @scotbridge/erp-web -w @scotbridge/website",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "npm run test --workspaces --if-present",

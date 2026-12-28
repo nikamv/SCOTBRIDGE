@@ -8,6 +8,8 @@ import { databases, migrations, backups, provisioning } from './databases.routes
 import domainsRoutes from './domains.routes.js';
 import supportRoutes from './support.routes.js';
 import packagesRoutes from './packages.routes.js';
+import leadsRoutes from './leads.routes.js';
+import websiteRoutes from './website.routes.js';
 import { dashboard, reports, auditLogs, settings } from './dashboard.routes.js';
 
 const router = Router();
@@ -30,6 +32,8 @@ router.use('/provisioning', provisioning);
 router.use('/domains', domainsRoutes);
 router.use('/support', supportRoutes);
 router.use('/packages', packagesRoutes);
+router.use('/leads', leadsRoutes);
+router.use('/website', websiteRoutes);
 router.use('/reports', reports);
 router.use('/audit-logs', auditLogs);
 router.use('/settings', settings);

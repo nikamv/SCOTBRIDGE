@@ -49,8 +49,18 @@ export default function SupportPage() {
           <tbody className="divide-y">
             {tickets.data?.items.map((t) => (
               <tr key={t.id}>
-                <td className="px-4 py-3 font-medium">{t.subject}</td>
-                <td className="px-4 py-3">{t.tenant?.businessName}</td>
+                <td className="px-4 py-3 font-medium">
+                  {t.ticketNo && <span className="mr-2 rounded border px-1.5 py-0.5 text-[10px] font-mono">{t.ticketNo}</span>}
+                  {t.subject}
+                </td>
+                <td className="px-4 py-3">
+                  {t.tenant?.businessName || (
+                    <div className="text-xs">
+                      <div className="font-medium">{t.guestBusiness || t.guestName || 'Website Visitor'}</div>
+                      <div className="text-slate-500">{t.guestEmail}</div>
+                    </div>
+                  )}
+                </td>
                 <td className="px-4 py-3 text-xs font-semibold">{t.priority}</td>
                 <td className="px-4 py-3"><StatusBadge status={t.status} /></td>
                 <td className="px-4 py-3 text-right">

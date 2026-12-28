@@ -164,6 +164,13 @@ const roleBody = z.object({
 });
 
 async function syncPerms(roleId, codes) {
+  for (const code of codes) {
+    await platform.saPermission.upsert({
+      where: { code },
+      update: {},
+      create: { code, label: PLATFORM_PERMISSIONS[code] || code },
+    });
+  }
   const perms = await platform.saPermission.findMany({ where: { code: { in: codes } } });
   await platform.$transaction([
     platform.saRolePermission.deleteMany({ where: { roleId } }),

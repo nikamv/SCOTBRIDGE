@@ -17,6 +17,7 @@ import { config } from '../../config/index.js';
 const router = Router();
 
 const view = requirePermission('tenants.view', 'tenants.create', 'tenants.edit', 'tenants.status');
+const directoryView = requirePermission('directory.view', 'tenants.view');
 const create = requirePermission('tenants.create');
 const edit = requirePermission('tenants.edit');
 const statusPerm = requirePermission('tenants.status');
@@ -44,6 +45,67 @@ function shapeTenant(t) {
       : null,
   };
 }
+
+// Clean Customer Directory: business & contact details only (no subdomain, DB, or tech fields)
+router.get(
+  '/directory',
+  directoryView,
+  validate({ query: listQuery.extend({ status: z.enum(Object.values(TENANT_STATUS)).optional() }) }),
+  asyncHandler(async (req, res) => {
+    const p = paging(req.query);
+    const where = {
+      ...(req.scopeTenantIds ? { id: { in: req.scopeTenantIds } } : {}),
+      ...(req.query.status ? { status: req.query.status } : {}),
+      ...(req.query.search
+        ? {
+            OR: [
+              { businessName: { contains: req.query.search, mode: 'insensitive' } },
+              { ownerName: { contains: req.query.search, mode: 'insensitive' } },
+              { ownerEmail: { contains: req.query.search, mode: 'insensitive' } },
+              { ownerMobile: { contains: req.query.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+    const [items, total] = await Promise.all([
+      platform.tenant.findMany({
+        where,
+        skip: p.skip,
+        take: p.take,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          businessName: true,
+          ownerName: true,
+          ownerEmail: true,
+          ownerMobile: true,
+          status: true,
+          createdAt: true,
+          industry: { select: { name: true } },
+          package: { select: { name: true } },
+        },
+      }),
+      platform.tenant.count({ where }),
+    ]);
+    res.json(
+      paged(
+        items.map((t) => ({
+          id: t.id,
+          businessName: t.businessName,
+          ownerName: t.ownerName,
+          ownerEmail: t.ownerEmail,
+          ownerMobile: t.ownerMobile,
+          status: t.status,
+          industryName: t.industry?.name || '—',
+          packageName: t.package?.name || 'Custom',
+          createdAt: t.createdAt,
+        })),
+        total,
+        p,
+      ),
+    );
+  }),
+);
 
 router.get(
   '/',

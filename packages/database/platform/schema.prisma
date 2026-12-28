@@ -309,18 +309,24 @@ model PlatformAuditLog {
 }
 
 model SupportTicket {
-  id          String       @id @default(uuid())
-  tenantId    String       @map("tenant_id")
-  subject     String
-  body        String
-  priority    String       @default("MEDIUM")
-  status      TicketStatus @default(OPEN)
-  assigneeId  String?      @map("assignee_id")
-  replies     Json         @default("[]")
-  resolvedAt  DateTime?    @map("resolved_at")
-  createdAt   DateTime     @default(now()) @map("created_at")
-  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  assignee    SaUser?      @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  id            String       @id @default(uuid())
+  ticketNo      String?      @map("ticket_no")
+  tenantId      String?      @map("tenant_id")
+  guestName     String?      @map("guest_name")
+  guestEmail    String?      @map("guest_email")
+  guestPhone    String?      @map("guest_phone")
+  guestBusiness String?      @map("guest_business")
+  source        String       @default("PLATFORM")
+  subject       String
+  body          String
+  priority      String       @default("MEDIUM")
+  status        TicketStatus @default(OPEN)
+  assigneeId    String?      @map("assignee_id")
+  replies       Json         @default("[]")
+  resolvedAt    DateTime?    @map("resolved_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  tenant        Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignee      SaUser?      @relation("TicketAssignee", fields: [assigneeId], references: [id])
 
   @@map("support_tickets")
 }
@@ -436,4 +442,24 @@ model FeaturePackage {
   tenants         Tenant[]
 
   @@map("feature_packages")
+}
+
+model Lead {
+  id                String   @id @default(uuid())
+  name              String
+  email             String?
+  phone             String?
+  businessName      String?  @map("business_name")
+  industry          String?
+  message           String?
+  source            String   @default("WEBSITE_CONTACT")
+  status            String   @default("NEW")
+  notes             String?
+  assignedToId      String?  @map("assigned_to_id")
+  convertedTenantId String?  @map("converted_tenant_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("leads")
 }

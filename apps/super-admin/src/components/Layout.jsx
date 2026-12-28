@@ -3,13 +3,16 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 const NAV = [
   { to: '/', label: 'Dashboard', perm: 'dashboard.view' },
-  { to: '/customers', label: 'Customers', perm: 'tenants.view' },
+  { to: '/customers', label: 'Customers (Full)', perm: 'tenants.view' },
+  { to: '/customer-directory', label: 'Our Customers', perm: 'directory.view' },
+  { to: '/leads', label: 'Leads & Inquiries', perm: 'leads.view' },
   { to: '/industries', label: 'Industries & Features', perm: 'industries.view' },
   { to: '/packages', label: 'Packages & Quotations', perm: 'features.manage' },
   { to: '/databases', label: 'Databases & Migrations', perm: 'databases.view' },
   { to: '/domains', label: 'Domains', perm: 'domains.view' },
-  { to: '/staff', label: 'Staff & Roles', perm: 'staff.view' },
+  { to: '/staff', label: 'Admins & Roles', perm: 'staff.view' },
   { to: '/support', label: 'Support Tickets', perm: 'support.view' },
+  { to: '/website', label: 'Website & Footer CMS', perm: 'website.view' },
   { to: '/reports', label: 'Reports', perm: 'reports.view' },
   { to: '/audit-logs', label: 'Audit Logs', perm: 'audit.view' },
   { to: '/settings', label: 'System Settings', perm: 'settings.view' },
