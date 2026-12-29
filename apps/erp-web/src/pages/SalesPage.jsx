@@ -282,7 +282,25 @@ export default function SalesPage() {
                   <DynamicFieldInput
                     field={f}
                     value={values[f.key]}
-                    onChange={(v) => setValues((p) => ({ ...p, [f.key]: v }))}
+                    onChange={(v) => {
+                      if (f.key === 'customerId') {
+                        const cust = (customers.data?.items || []).find((c) => c.id === v);
+                        if (cust) {
+                          const nextType = cust.customerType === 'WHOLESALE' ? 'WHOLESALE' : 'RETAIL';
+                          setValues((p) => ({ ...p, customerId: v, type: nextType }));
+                          setItems((prev) =>
+                            prev.map((it) => {
+                              const prod = prodList.find((x) => x.id === it.productId);
+                              if (!prod) return it;
+                              const price = nextType === 'WHOLESALE' ? Number(prod.wholesalePrice || prod.retailPrice) : Number(prod.retailPrice);
+                              return { ...it, price };
+                            }),
+                          );
+                          return;
+                        }
+                      }
+                      setValues((p) => ({ ...p, [f.key]: v }));
+                    }}
                     customers={customers.data?.items || []}
                   />
                 </div>

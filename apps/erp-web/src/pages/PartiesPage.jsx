@@ -7,6 +7,7 @@ import { Modal, PageHeader, inr } from '../components/UI.jsx';
 
 const emptyParty = () => ({
   name: '',
+  customerType: 'RETAIL',
   contactPerson: '',
   mobile: '',
   email: '',
@@ -28,15 +29,18 @@ export default function PartiesPage({ mode = 'customers' }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
   const [form, setForm] = useState(emptyParty);
 
   const isCustomers = mode === 'customers';
   const label = isCustomers ? 'Customer' : 'Supplier';
 
   const list = useQuery({
-    queryKey: [`erp-${mode}`, firmScopeId, search],
+    queryKey: [`erp-${mode}`, firmScopeId, search, typeFilter],
     queryFn: () =>
-      erpApi(`/${mode}?${firmScopeId ? `firmId=${firmScopeId}&` : ''}${search ? `search=${encodeURIComponent(search)}&` : ''}pageSize=100`),
+      erpApi(
+        `/${mode}?${firmScopeId ? `firmId=${firmScopeId}&` : ''}${search ? `search=${encodeURIComponent(search)}&` : ''}${isCustomers && typeFilter ? `customerType=${typeFilter}&` : ''}pageSize=100`,
+      ),
     enabled: Boolean(firmId),
   });
 
@@ -66,6 +70,7 @@ export default function PartiesPage({ mode = 'customers' }) {
     setForm({
       ...emptyParty(),
       name: r.name || '',
+      customerType: r.customerType || 'RETAIL',
       mobile: r.mobile || '',
       email: r.email || '',
       gstin: r.gstin || '',
@@ -90,7 +95,11 @@ export default function PartiesPage({ mode = 'customers' }) {
       gstin: form.gstin.trim() || null,
       address: fullAddress || null,
       ...(isCustomers
-        ? { openingBalance: Number(form.openingBalance || 0), creditLimit: Number(form.creditLimit || 0) }
+        ? {
+            customerType: form.customerType || 'RETAIL',
+            openingBalance: Number(form.openingBalance || 0),
+            creditLimit: Number(form.creditLimit || 0),
+          }
         : {}),
     });
   };
@@ -110,18 +119,28 @@ export default function PartiesPage({ mode = 'customers' }) {
         action={<button onClick={openCreate} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">+ Add {label}</button>}
       />
 
-      <input
-        placeholder={`Search ${label.toLowerCase()}s by name...`}
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full max-w-sm rounded-lg border bg-white px-3 py-2 text-sm"
-      />
+      <div className="flex flex-wrap gap-3">
+        <input
+          placeholder={`Search ${label.toLowerCase()}s by name...`}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full max-w-sm rounded-lg border bg-white px-3 py-2 text-sm"
+        />
+        {isCustomers && (
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="rounded-lg border bg-white px-3 py-2 text-sm">
+            <option value="">All Customer Types</option>
+            <option value="RETAIL">Retail</option>
+            <option value="WHOLESALE">Wholesale</option>
+          </select>
+        )}
+      </div>
 
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
               <th className="px-4 py-3">{isCustomers ? 'Name' : 'Supplier / Org Name'}</th>
+              {isCustomers && <th className="px-4 py-3">Type</th>}
               <th className="px-4 py-3">Mobile</th>
               <th className="px-4 py-3">GSTIN</th>
               {isCustomers ? (
@@ -142,6 +161,13 @@ export default function PartiesPage({ mode = 'customers' }) {
                   <div>{r.name}</div>
                   <div className="text-xs text-slate-500">{r.email || ''}</div>
                 </td>
+                {isCustomers && (
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.customerType === 'WHOLESALE' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'}`}>
+                      {r.customerType === 'WHOLESALE' ? 'Wholesale' : 'Retail'}
+                    </span>
+                  </td>
+                )}
                 <td className="px-4 py-3">{r.mobile || '—'}</td>
                 <td className="px-4 py-3 font-mono text-xs">{r.gstin || '—'}</td>
                 {isCustomers ? (
@@ -184,6 +210,28 @@ export default function PartiesPage({ mode = 'customers' }) {
                 </label>
                 <input required placeholder={isCustomers ? 'e.g. Rahul Traders' : 'e.g. Mahavir Wholesale Distributors'} value={form.name} onChange={setF('name')} className="w-full rounded border px-3 py-2" />
               </div>
+              {isCustomers && (
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-slate-500">Customer Type</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ['RETAIL', 'Retail Customer (B2C / Walk-in)'],
+                      ['WHOLESALE', 'Wholesale Customer (Bulk / B2B Rate)'],
+                    ].map(([val, text]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, customerType: val }))}
+                        className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${
+                          form.customerType === val ? 'border-blue-600 bg-blue-600 text-white' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {!isCustomers && (
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-500">Contact Person</label>

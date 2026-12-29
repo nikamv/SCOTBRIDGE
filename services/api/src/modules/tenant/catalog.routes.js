@@ -395,12 +395,13 @@ export const customers = Router();
 customers.get(
   '/',
   requireErpPerm('customers', 'view'),
-  validate({ query: listQuery.extend({ firmId: z.string().uuid().optional() }) }),
+  validate({ query: listQuery.extend({ firmId: z.string().uuid().optional(), customerType: z.enum(['RETAIL', 'WHOLESALE']).optional() }) }),
   asyncHandler(async (req, res) => {
     const p = paging(req.query);
     const where = {
       ...firmScope(req, req.query.firmId),
       isActive: true,
+      ...(req.query.customerType ? { customerType: req.query.customerType } : {}),
       ...(req.query.search
         ? { OR: [{ name: { contains: req.query.search, mode: 'insensitive' } }, { mobile: { contains: req.query.search } }] }
         : {}),
@@ -420,6 +421,7 @@ const partyBody = z.object({
   email: z.string().email().nullable().optional(),
   gstin: z.string().max(20).nullable().optional(),
   address: z.string().max(400).nullable().optional(),
+  customerType: z.enum(['RETAIL', 'WHOLESALE']).default('RETAIL'),
   openingBalance: z.coerce.number().default(0),
   creditLimit: z.coerce.number().default(0),
 });

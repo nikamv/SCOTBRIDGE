@@ -223,9 +223,33 @@ export default function PosPage() {
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="rounded border px-2 py-1.5 text-xs">
+            <select
+              value={customerId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setCustomerId(nextId);
+                const c = customers.data?.items.find((x) => x.id === nextId);
+                const nextMode = c?.customerType === 'WHOLESALE' ? 'WHOLESALE' : 'POS';
+                setPriceMode(nextMode);
+                if (cart.length > 0 && products.data?.items?.length) {
+                  setCart((prev) =>
+                    prev.map((item) => {
+                      const prod = products.data.items.find((p) => p.id === item.productId);
+                      if (!prod) return item;
+                      const price = nextMode === 'WHOLESALE' ? Number(prod.wholesalePrice || prod.retailPrice) : Number(prod.retailPrice);
+                      return { ...item, price };
+                    }),
+                  );
+                }
+              }}
+              className="rounded border px-2 py-1.5 text-xs"
+            >
               <option value="">Walk-in Customer</option>
-              {customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.name}{c.mobile ? ` (${c.mobile})` : ''}</option>)}
+              {customers.data?.items.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}{c.customerType === 'WHOLESALE' ? ' [Wholesale]' : ''}{c.mobile ? ` (${c.mobile})` : ''}
+                </option>
+              ))}
             </select>
             <select value={whId} onChange={(e) => setWarehouseId(e.target.value)} className="rounded border px-2 py-1.5 text-xs">
               {activeFirm?.warehouses?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}

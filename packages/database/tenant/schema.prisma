@@ -566,6 +566,7 @@ model Customer {
   email          String?
   gstin          String?
   address        String?
+  customerType   String  @default("RETAIL") @map("customer_type")
   groupId        String? @map("group_id")
   openingBalance Decimal @default(0) @map("opening_balance") @db.Decimal(18, 2)
   creditLimit    Decimal @default(0) @map("credit_limit") @db.Decimal(18, 2)

@@ -1,3 +1,4 @@
 [
-  { "version": "1.0.0", "upTo": "20261226061747_init" }
+  { "version": "1.0.0", "upTo": "20261226061747_init" },
+  { "version": "1.0.1", "upTo": "20261229141000_customer_type" }
 ]
