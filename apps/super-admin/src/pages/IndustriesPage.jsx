@@ -2,18 +2,22 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
+import { Modal, PageHeader, Pagination, StatusBadge } from '../components/UI.jsx';
 
 export default function IndustriesPage() {
   const { push } = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('industries');
+  const [indPage, setIndPage] = useState(1);
+  const [modPage, setModPage] = useState(1);
+  const [featPage, setFeatPage] = useState(1);
+  const pageSize = 10;
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({ code: '', name: '', description: '' });
 
-  const industries = useQuery({ queryKey: ['sa-industries'], queryFn: () => api('/industries?pageSize=100') });
-  const modules = useQuery({ queryKey: ['sa-modules'], queryFn: () => api('/modules?pageSize=100') });
-  const features = useQuery({ queryKey: ['sa-features'], queryFn: () => api('/features?pageSize=100') });
+  const industries = useQuery({ queryKey: ['sa-industries', indPage], queryFn: () => api(`/industries?page=${indPage}&pageSize=${pageSize}`) });
+  const modules = useQuery({ queryKey: ['sa-modules', modPage], queryFn: () => api(`/modules?page=${modPage}&pageSize=${pageSize}`) });
+  const features = useQuery({ queryKey: ['sa-features', featPage], queryFn: () => api(`/features?page=${featPage}&pageSize=${pageSize}`) });
 
   const createMut = useMutation({
     mutationFn: ({ endpoint, body }) => api(endpoint, { method: 'POST', body }),
@@ -91,6 +95,9 @@ export default function IndustriesPage() {
               ))}
             </tbody>
           </table>
+          {industries.data && (
+            <Pagination page={indPage} totalPages={industries.data.pages} total={industries.data.total} pageSize={pageSize} onPageChange={setIndPage} />
+          )}
         </div>
       )}
 
@@ -119,6 +126,9 @@ export default function IndustriesPage() {
               ))}
             </tbody>
           </table>
+          {modules.data && (
+            <Pagination page={modPage} totalPages={modules.data.pages} total={modules.data.total} pageSize={pageSize} onPageChange={setModPage} />
+          )}
         </div>
       )}
 
@@ -148,6 +158,9 @@ export default function IndustriesPage() {
               ))}
             </tbody>
           </table>
+          {features.data && (
+            <Pagination page={featPage} totalPages={features.data.pages} total={features.data.total} pageSize={pageSize} onPageChange={setFeatPage} />
+          )}
         </div>
       )}
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
+import { Modal, PageHeader, Pagination, StatusBadge, paginateArray } from '../components/UI.jsx';
 
 const MODULE_GROUPS = [
   { module: 'Dashboard', perms: ['dashboard.view'] },
@@ -45,6 +45,9 @@ export default function StaffPage() {
   const { push } = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('staff');
+  const [staffPage, setStaffPage] = useState(1);
+  const [rolePage, setRolePage] = useState(1);
+  const pageSize = 10;
   const [openStaff, setOpenStaff] = useState(false);
   const [editingStaff, setEditingStaff] = useState(null);
   const [openRole, setOpenRole] = useState(false);
@@ -52,7 +55,7 @@ export default function StaffPage() {
   const [staffForm, setStaffForm] = useState({ name: '', email: '', password: '', roleIds: [] });
   const [roleForm, setRoleForm] = useState({ name: '', description: '', permissions: [] });
 
-  const staff = useQuery({ queryKey: ['sa-staff'], queryFn: () => api('/staff?pageSize=100') });
+  const staff = useQuery({ queryKey: ['sa-staff', staffPage], queryFn: () => api(`/staff?page=${staffPage}&pageSize=${pageSize}`) });
   const roles = useQuery({ queryKey: ['sa-roles'], queryFn: () => api('/roles') });
   const perms = useQuery({ queryKey: ['sa-perms'], queryFn: () => api('/roles/permissions') });
 
@@ -178,40 +181,51 @@ export default function StaffPage() {
               })}
             </tbody>
           </table>
+          {staff.data && (
+            <Pagination page={staffPage} totalPages={staff.data.pages} total={staff.data.total} pageSize={pageSize} onPageChange={setStaffPage} />
+          )}
         </div>
       )}
 
-      {tab === 'roles' && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {roles.data?.map((r) => (
-            <div key={r.id} className="rounded-xl border bg-white p-4 text-sm flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">{r.name}</h3>
-                  <span className="text-xs text-slate-500">{r.users} users</span>
+      {tab === 'roles' && (() => {
+        const pagedRoles = paginateArray(roles.data, rolePage, 9);
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {pagedRoles.items.map((r) => (
+                <div key={r.id} className="rounded-xl border bg-white p-4 text-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold">{r.name}</h3>
+                      <span className="text-xs text-slate-500">{r.users} users</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">{r.description}</p>
+                    <div className="mt-3 text-xs text-slate-600">{r.permissions.length} module permissions</div>
+                  </div>
+                  {r.name !== 'Super Admin' && (
+                    <div className="mt-3 flex gap-2">
+                      <button onClick={() => openEditRole(r)} className="flex-1 rounded border px-3 py-1.5 text-xs font-medium">
+                        Customize Module Access
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete role "${r.name}"?`)) deleteRole.mutate(r.id);
+                        }}
+                        className="rounded border border-red-500/40 px-3 py-1.5 text-xs text-red-500"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">{r.description}</p>
-                <div className="mt-3 text-xs text-slate-600">{r.permissions.length} module permissions</div>
-              </div>
-              {r.name !== 'Super Admin' && (
-                <div className="mt-3 flex gap-2">
-                  <button onClick={() => openEditRole(r)} className="flex-1 rounded border px-3 py-1.5 text-xs font-medium">
-                    Customize Module Access
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`Delete role "${r.name}"?`)) deleteRole.mutate(r.id);
-                    }}
-                    className="rounded border border-red-500/40 px-3 py-1.5 text-xs text-red-500"
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+            <div className="rounded-xl border bg-white">
+              <Pagination page={pagedRoles.page} totalPages={pagedRoles.totalPages} total={pagedRoles.total} pageSize={9} onPageChange={setRolePage} />
+            </div>
+          </div>
+        );
+      })()}
 
       <Modal open={openStaff} onClose={() => setOpenStaff(false)} title={editingStaff ? `Edit Admin / Staff — ${editingStaff.name}` : 'Create Admin / Staff Member'} maxWidth="max-w-md">
         <form

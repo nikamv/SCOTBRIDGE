@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
+import { Modal, PageHeader, Pagination, StatusBadge } from '../components/UI.jsx';
 
 export default function DomainsPage() {
   const { push } = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [form, setForm] = useState({ tenantId: '', host: '', isCustom: true });
 
-  const domains = useQuery({ queryKey: ['sa-domains'], queryFn: () => api('/domains?pageSize=100') });
+  const domains = useQuery({ queryKey: ['sa-domains', page], queryFn: () => api(`/domains?page=${page}&pageSize=${pageSize}`) });
   const tenants = useQuery({ queryKey: ['sa-tenants-min'], queryFn: () => api('/tenants?pageSize=100') });
 
   const addMut = useMutation({
@@ -59,6 +61,15 @@ export default function DomainsPage() {
             ))}
           </tbody>
         </table>
+        {domains.data && (
+          <Pagination
+            page={page}
+            totalPages={domains.data.pages}
+            total={domains.data.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        )}
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add Domain" maxWidth="max-w-md">

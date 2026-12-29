@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
-import { PageHeader, StatusBadge } from '../components/UI.jsx';
+import { PageHeader, Pagination, StatusBadge } from '../components/UI.jsx';
 
 export default function CustomerDirectoryPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const customers = useQuery({
-    queryKey: ['sa-customer-directory', search, status],
+    queryKey: ['sa-customer-directory', search, status, page],
     queryFn: () => {
-      const p = new URLSearchParams({ pageSize: '100' });
+      const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (search.trim()) p.set('search', search.trim());
       if (status) p.set('status', status);
       return api(`/tenants/directory?${p.toString()}`);
@@ -27,11 +29,11 @@ export default function CustomerDirectoryPage() {
       <div className="flex flex-wrap gap-3">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search business, owner, email or mobile..."
           className="w-72 rounded-lg border px-3 py-2 text-sm"
         />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border px-3 py-2 text-sm">
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="rounded-lg border px-3 py-2 text-sm">
           <option value="">All Status</option>
           <option value="ACTIVE">Active</option>
           <option value="TRIAL">Trial</option>
@@ -71,6 +73,15 @@ export default function CustomerDirectoryPage() {
             )}
           </tbody>
         </table>
+        {customers.data && (
+          <Pagination
+            page={page}
+            totalPages={customers.data.pages}
+            total={customers.data.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        )}
       </div>
     </div>
   );

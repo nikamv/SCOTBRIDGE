@@ -22,17 +22,25 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="mb-3 text-base font-semibold text-slate-900">Customers by Industry</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-900">Customers by Industry</h2>
+            <Link to="/industries" className="text-xs font-medium text-blue-600 hover:underline">
+              View all ({data.byIndustry.length}) →
+            </Link>
+          </div>
           <div className="divide-y divide-slate-100">
-            {data.byIndustry.map((i) => (
-              <div key={i.id} className="flex items-center justify-between py-2 text-sm">
-                <span>
-                  <span className="font-medium">{i.name}</span>{' '}
-                  <span className="text-xs text-slate-400">({i.code})</span>
-                </span>
-                <span className="font-semibold text-slate-800">{i.count}</span>
-              </div>
-            ))}
+            {[...data.byIndustry]
+              .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+              .slice(0, 5)
+              .map((i) => (
+                <div key={i.id} className="flex items-center justify-between py-2 text-sm">
+                  <span>
+                    <span className="font-medium">{i.name}</span>{' '}
+                    <span className="text-xs text-slate-400">({i.code})</span>
+                  </span>
+                  <span className="font-semibold text-slate-800">{i.count}</span>
+                </div>
+              ))}
           </div>
         </div>
 

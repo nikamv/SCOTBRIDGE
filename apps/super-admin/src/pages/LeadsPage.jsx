@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
+import { Modal, PageHeader, Pagination, StatusBadge } from '../components/UI.jsx';
 
 const STATUSES = ['NEW', 'CONTACTED', 'DEMO_SCHEDULED', 'QUALIFIED', 'CONVERTED', 'LOST'];
 
@@ -13,14 +13,16 @@ export default function LeadsPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [selected, setSelected] = useState(null);
   const [openAdd, setOpenAdd] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '', businessName: '', industry: '', message: '' });
 
   const leads = useQuery({
-    queryKey: ['sa-leads', search, statusFilter],
+    queryKey: ['sa-leads', search, statusFilter, page],
     queryFn: () => {
-      const p = new URLSearchParams({ pageSize: '100' });
+      const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (search.trim()) p.set('search', search.trim());
       if (statusFilter) p.set('status', statusFilter);
       return api(`/leads?${p.toString()}`);
@@ -75,11 +77,11 @@ export default function LeadsPage() {
       <div className="flex flex-wrap gap-3">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search name, phone, email, business..."
           className="w-72 rounded-lg border px-3 py-2 text-sm"
         />
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border px-3 py-2 text-sm">
+        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="rounded-lg border px-3 py-2 text-sm">
           <option value="">All Status</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>{s.replace('_', ' ')}</option>
@@ -124,6 +126,15 @@ export default function LeadsPage() {
             )}
           </tbody>
         </table>
+        {leads.data && (
+          <Pagination
+            page={page}
+            totalPages={leads.data.pages}
+            total={leads.data.total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+          />
+        )}
       </div>
 
       {/* Separate Lead Detail Modal */}

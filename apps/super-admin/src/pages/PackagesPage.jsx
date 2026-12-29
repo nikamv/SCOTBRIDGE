@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ERP_MODULE_CATALOG } from '@scotbridge/shared';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Modal, PageHeader, StatusBadge } from '../components/UI.jsx';
+import { Modal, PageHeader, Pagination, StatusBadge, paginateArray } from '../components/UI.jsx';
 
 const CORE_KEYS = ERP_MODULE_CATALOG.filter((m) => m.core).map((m) => m.key);
 const ADDON_MODULES = ERP_MODULE_CATALOG.filter((m) => !m.core);
@@ -30,6 +30,8 @@ export default function PackagesPage() {
   const { push } = useToast();
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
   const [editingId, setEditingId] = useState(null);
   const [quotePkg, setQuotePkg] = useState(null);
   const [quoteCustomer, setQuoteCustomer] = useState('');
@@ -96,8 +98,12 @@ export default function PackagesPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {packages.data?.map((p) => (
+      {(() => {
+        const pagedPkgs = paginateArray(packages.data, page, pageSize);
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {pagedPkgs.items.map((p) => (
           <div key={p.id} className="flex flex-col justify-between rounded-xl border bg-white p-5 text-sm">
             <div>
               <div className="flex items-start justify-between gap-2">
@@ -145,13 +151,19 @@ export default function PackagesPage() {
               </div>
             </div>
           </div>
-        ))}
-        {packages.data?.length === 0 && (
-          <div className="col-span-full rounded-xl border bg-white p-8 text-center text-sm text-slate-500">
-            No packages created yet. Click <strong>+ Create Package</strong> to build your first module bundle &amp; quotation.
+              ))}
+              {pagedPkgs.total === 0 && (
+                <div className="col-span-full rounded-xl border bg-white p-8 text-center text-sm text-slate-500">
+                  No packages created yet. Click <strong>+ Create Package</strong> to build your first module bundle &amp; quotation.
+                </div>
+              )}
+            </div>
+            <div className="rounded-xl border bg-white">
+              <Pagination page={pagedPkgs.page} totalPages={pagedPkgs.totalPages} total={pagedPkgs.total} pageSize={pageSize} onPageChange={setPage} />
+            </div>
           </div>
-        )}
-      </div>
+        );
+      })()}
 
       {/* Create / Edit Package Modal */}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editingId ? 'Edit Package' : 'Create Feature Package'} maxWidth="max-w-3xl">

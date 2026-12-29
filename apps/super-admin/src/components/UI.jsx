@@ -63,6 +63,47 @@ export function PageHeader({ title, subtitle, action }) {
   );
 }
 
+export function Pagination({ page, totalPages, total, pageSize, onPageChange }) {
+  const safePages = Math.max(1, totalPages || 1);
+  const from = total ? (page - 1) * pageSize + 1 : 0;
+  const to = total ? Math.min(page * pageSize, total) : 0;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+      <span>
+        {total != null ? (total === 0 ? '0 records' : `Showing ${from}–${to} of ${total}`) : ''}
+        {total != null ? ' • ' : ''}Page {page} of {safePages}
+      </span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className="rounded border px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
+        >
+          Prev
+        </button>
+        <button
+          type="button"
+          disabled={page >= safePages}
+          onClick={() => onPageChange(page + 1)}
+          className="rounded border px-3 py-1 hover:bg-slate-50 disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function paginateArray(list, page, pageSize = 10) {
+  const items = Array.isArray(list) ? list : [];
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const slice = items.slice((safePage - 1) * pageSize, safePage * pageSize);
+  return { items: slice, total, totalPages, page: safePage };
+}
+
 export function formatBytes(bytes) {
   if (!bytes) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];

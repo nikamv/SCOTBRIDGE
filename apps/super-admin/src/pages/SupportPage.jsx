@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Modal, PageHeader } from '../components/UI.jsx';
+import { Modal, PageHeader, Pagination } from '../components/UI.jsx';
 
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
@@ -12,6 +12,8 @@ export default function SupportPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -19,9 +21,9 @@ export default function SupportPage() {
   const [form, setForm] = useState({ tenantId: '', subject: '', body: '', priority: 'MEDIUM', status: 'OPEN' });
 
   const tickets = useQuery({
-    queryKey: ['sa-support', search, statusFilter],
+    queryKey: ['sa-support', search, statusFilter, page],
     queryFn: () => {
-      const p = new URLSearchParams({ pageSize: '100' });
+      const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (search.trim()) p.set('search', search.trim());
       if (statusFilter) p.set('status', statusFilter);
       return api(`/support?${p.toString()}`);
@@ -169,6 +171,9 @@ export default function SupportPage() {
             )}
           </tbody>
         </table>
+        {tickets.data && (
+          <Pagination page={page} totalPages={tickets.data.pages} total={tickets.data.total} pageSize={pageSize} onPageChange={setPage} />
+        )}
       </div>
 
       <Modal open={open} onClose={() => { setOpen(false); setEditing(null); }} title={editing ? 'Edit Support Ticket' : 'Create Support Ticket'}>
