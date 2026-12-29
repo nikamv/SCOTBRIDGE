@@ -15,6 +15,7 @@ import {
   TenantClient,
 } from '@scotbridge/database';
 import { config } from '../config/index.js';
+import { getMainDomain } from '../lib/domain.js';
 import { platform } from '../lib/db.js';
 import { hashPassword, generatePassword } from '../lib/password.js';
 import { logger } from '../logger.js';
@@ -304,13 +305,20 @@ export async function provisionTenant(tenantId, { subdomain, ownerPassword, crea
     });
 
     await logStep('domain-mapping', sub);
-    const mainDomainSetting = await platform.systemSetting.findUnique({ where: { key: 'mainDomain' } });
-    const mainDomain = mainDomainSetting?.value?.domain || 'scotbridge.local';
+    const mainDomain = await getMainDomain(platform);
     const host = `${sub}.${mainDomain}`;
     const existingDomain = await platform.tenantDomain.findFirst({ where: { tenantId, isPrimary: true } });
     if (!existingDomain) {
       await platform.tenantDomain.create({
-        data: { tenantId, host, isPrimary: true, isCustom: false, verified: true, sslStatus: 'LOCAL', isActive: true },
+        data: {
+          tenantId,
+          host,
+          isPrimary: true,
+          isCustom: false,
+          verified: true,
+          sslStatus: config.NODE_ENV === 'production' ? 'ACTIVE' : 'LOCAL',
+          isActive: true,
+        },
       });
     }
 

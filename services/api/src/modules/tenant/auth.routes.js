@@ -8,6 +8,7 @@ import { hashPassword, verifyPassword, sha256, randomToken } from '../../lib/pas
 import { signAccess, ttlMs } from '../../lib/tokens.js';
 import { config } from '../../config/index.js';
 import { resolveTenantByHost, requireTenantAuth, logErpActivity } from '../../middleware/tenantAuth.js';
+import { getMainDomain } from '../../lib/domain.js';
 import { passwordSchema } from '../../lib/schemas.js';
 
 const router = Router();
@@ -70,8 +71,7 @@ router.post(
     let tenant = await resolveTenantByHost(rawHost);
     // Allow shorthand subdomain like "skiplive" against mainDomain
     if (!tenant && req.body.domain && !req.body.domain.includes('.')) {
-      const main = await platform.systemSetting.findUnique({ where: { key: 'mainDomain' } });
-      const base = main?.value?.domain || 'scotbridge.local';
+      const base = await getMainDomain(platform);
       tenant = await resolveTenantByHost(`${req.body.domain}.${base}`);
     }
 
@@ -147,8 +147,8 @@ router.post(
   asyncHandler(async (req, res) => {
     let tenant = await resolveTenantByHost(req.body.domain);
     if (!tenant && !req.body.domain.includes('.')) {
-      const main = await platform.systemSetting.findUnique({ where: { key: 'mainDomain' } });
-      tenant = await resolveTenantByHost(`${req.body.domain}.${main?.value?.domain || 'scotbridge.local'}`);
+      const base = await getMainDomain(platform);
+      tenant = await resolveTenantByHost(`${req.body.domain}.${base}`);
     }
     if (!tenant || tenant.status !== 'ACTIVE') throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, 'Invalid tenant');
     const db = await tenantPool.forTenant(tenant.id);

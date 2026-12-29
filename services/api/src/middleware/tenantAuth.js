@@ -1,6 +1,7 @@
 import { AppError, ERROR_CODES } from '@scotbridge/shared';
 import { verifyAccess } from '../lib/tokens.js';
 import { platform, tenants as tenantPool } from '../lib/db.js';
+import { getMainDomain } from '../lib/domain.js';
 import { asyncHandler } from '../lib/http.js';
 
 /**
@@ -26,8 +27,7 @@ export async function resolveTenantByHost(rawHost) {
   // Support local dev subdomain URLs like skiplive.localhost -> skiplive.<mainDomain>
   if (!domain && host.endsWith('.localhost')) {
     const sub = host.slice(0, -'.localhost'.length);
-    const main = await platform.systemSetting.findUnique({ where: { key: 'mainDomain' } });
-    const base = main?.value?.domain || 'scotbridge.local';
+    const base = await getMainDomain(platform);
     domain = await platform.tenantDomain.findUnique({ where: { host: `${sub}.${base}` }, include });
   }
   if (!domain || !domain.isActive) return null;

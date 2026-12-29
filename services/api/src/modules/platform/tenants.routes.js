@@ -12,6 +12,7 @@ import { hashPassword, generatePassword } from '../../lib/password.js';
 import { signAccess } from '../../lib/tokens.js';
 import { provisionTenant } from '../../services/provisioning.service.js';
 import { sendCustomerCredentialsEmail } from '../../lib/mailer.js';
+import { getMainDomain } from '../../lib/domain.js';
 import { config } from '../../config/index.js';
 import { deleteS3Prefix } from '../../lib/s3.js';
 
@@ -189,8 +190,7 @@ router.post(
     const industry = await platform.industry.findUnique({ where: { id: tenantData.industryId } });
     if (!industry) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Industry not found');
 
-    const mainDomainSetting = await platform.systemSetting.findUnique({ where: { key: 'mainDomain' } });
-    const mainDomain = mainDomainSetting?.value?.domain || 'scotbridge.local';
+    const mainDomain = await getMainDomain(platform);
     const host = `${subdomain}.${mainDomain}`;
     const existingHost = await platform.tenantDomain.findUnique({ where: { host } });
     if (existingHost) throw new AppError(409, ERROR_CODES.CONFLICT, `Subdomain ${host} is already taken`);
