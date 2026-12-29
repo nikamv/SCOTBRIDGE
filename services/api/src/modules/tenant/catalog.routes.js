@@ -421,15 +421,18 @@ const partyBody = z.object({
   email: z.string().email().nullable().optional(),
   gstin: z.string().max(20).nullable().optional(),
   address: z.string().max(400).nullable().optional(),
-  customerType: z.enum(['RETAIL', 'WHOLESALE']).default('RETAIL'),
   openingBalance: z.coerce.number().default(0),
   creditLimit: z.coerce.number().default(0),
+});
+
+const customerBody = partyBody.extend({
+  customerType: z.enum(['RETAIL', 'WHOLESALE']).default('RETAIL'),
 });
 
 customers.post(
   '/',
   requireErpPerm('customers', 'create'),
-  validate({ body: partyBody }),
+  validate({ body: customerBody }),
   asyncHandler(async (req, res) => {
     assertFirmAccess(req, req.body.firmId);
     res.status(201).json(await req.db.customer.create({ data: req.body }));
@@ -439,7 +442,7 @@ customers.post(
 customers.put(
   '/:id',
   requireErpPerm('customers', 'edit'),
-  validate({ params: idParam, body: partyBody.partial().omit({ firmId: true }) }),
+  validate({ params: idParam, body: customerBody.partial().omit({ firmId: true }) }),
   asyncHandler(async (req, res) => {
     const existing = await req.db.customer.findUnique({ where: { id: req.params.id } });
     if (!existing) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Customer not found');
