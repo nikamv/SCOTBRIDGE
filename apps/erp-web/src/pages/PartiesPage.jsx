@@ -213,23 +213,10 @@ export default function PartiesPage({ mode = 'customers' }) {
               {isCustomers && (
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-slate-500">Customer Type</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      ['RETAIL', 'Retail Customer (B2C / Walk-in)'],
-                      ['WHOLESALE', 'Wholesale Customer (Bulk / B2B Rate)'],
-                    ].map(([val, text]) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setForm((p) => ({ ...p, customerType: val }))}
-                        className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${
-                          form.customerType === val ? 'border-blue-600 bg-blue-600 text-white' : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        {text}
-                      </button>
-                    ))}
-                  </div>
+                  <select value={form.customerType} onChange={setF('customerType')} className="w-full rounded border px-3 py-2">
+                    <option value="RETAIL">Retail Customer (B2C / Walk-in)</option>
+                    <option value="WHOLESALE">Wholesale Customer (Bulk / B2B Rate)</option>
+                  </select>
                 </div>
               )}
               {!isCustomers && (
