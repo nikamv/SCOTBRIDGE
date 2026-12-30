@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SCOTBRIDGE ERP — Complete User Guide (Kloth IQ)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 14mm 16mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.5;
+      font-size: 11px;
+      margin: 0;
+      padding: 0;
+    }
+    .cover {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 36px 32px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .cover .brand {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+    .cover h1 {
+      font-size: 26px;
+      margin: 8px 0 6px 0;
+      line-height: 1.2;
+    }
+    .cover p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .meta-box {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .meta-box .k { font-size: 9px; text-transform: uppercase; color: #93c5fd; }
+    .meta-box .v { font-size: 12px; font-weight: 700; margin-top: 2px; word-break: break-all; }
+
+    h2 {
+      color: #0f172a;
+      font-size: 15px;
+      border-left: 4px solid #2563eb;
+      padding-left: 10px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+    }
+    h3 {
+      color: #1e3a8a;
+      font-size: 12.5px;
+      margin: 12px 0 4px 0;
+      page-break-after: avoid;
+    }
+    p { margin: 4px 0 8px 0; }
+    ul, ol { margin: 4px 0 8px 0; padding-left: 18px; }
+    li { margin-bottom: 3px; }
+
+    .flow-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 10px 0 14px 0;
+    }
+    .flow-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .flow-card .step {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 9px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .flow-card .title { font-weight: 700; font-size: 11.5px; color: #0f172a; }
+    .flow-card .desc { font-size: 10px; color: #475569; margin-top: 3px; }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .mod-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    .mod-card .m-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #1e3a8a;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+
+    .tip-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      page-break-inside: avoid;
+    }
+    .tip-box strong { color: #1d4ed8; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px 0;
+      font-size: 10.5px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .page-break { page-break-before: always; }
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 10px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cover">
+    <div class="brand">SCOTBRIDGE GLOBAL SERVICES LLP.</div>
+    <h1>SCOTBRIDGE ERP — Complete User Guide</h1>
+    <p>Step-by-step software workflow &amp; daily operations manual for <strong>Kloth IQ</strong> (Men's Wear &amp; Apparel)</p>
+    <div class="meta-grid">
+      <div class="meta-box">
+        <div class="k">Workspace URL</div>
+        <div class="v">https://kloth.scottbridge.in</div>
+      </div>
+      <div class="meta-box">
+        <div class="k">Industry Edition</div>
+        <div class="v">Men's Wear &amp; Apparel</div>
+      </div>
+      <div class="meta-box">
+        <div class="k">Support Portal</div>
+        <div class="v">https://scottbridge.in</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>1. Getting Started &amp; First-Time Login</h2>
+  <ol>
+    <li>Open Chrome or any browser and go to <strong>https://kloth.scottbridge.in/login</strong>.</li>
+    <li>Enter your registered <strong>Email</strong> and <strong>Password</strong> (sent to your email by the administrator) and click <strong>Sign In</strong>.</li>
+    <li><strong>Top Bar Controls:</strong>
+      <ul>
+        <li><strong>Firm &amp; Branch Selector:</strong> Switch between your store/branch or choose <em>All Firms</em> for a combined view.</li>
+        <li><strong>Language, Country &amp; Currency:</strong> Go to <strong>Settings</strong> in the left sidebar to choose your preferred language (English, Hindi, Marathi, etc.), country, and currency symbol.</li>
+      </ul>
+    </li>
+    <li><strong>Security Tip:</strong> After your first login, go to <strong>Settings</strong> and change your temporary password to a strong personal password.</li>
+  </ol>
+
+  <h2>2. Complete Software Flow (How Everything Connects)</h2>
+  <p>Follow this 6-step flow when setting up your store and running daily billing:</p>
+  <div class="flow-row">
+    <div class="flow-card">
+      <div class="step">STEP 1</div>
+      <div class="title">Firms &amp; Branches</div>
+      <div class="desc">Verify your shop name, GSTIN, address, phone, and store branches in <strong>Firms</strong>.</div>
+    </div>
+    <div class="flow-card">
+      <div class="step">STEP 2</div>
+      <div class="title">Categories &amp; Brands</div>
+      <div class="desc">Create apparel categories (Shirts, Jeans, T-Shirts, Kurtas) and brands before adding stock.</div>
+    </div>
+    <div class="flow-card">
+      <div class="step">STEP 3</div>
+      <div class="title">Products &amp; Barcodes</div>
+      <div class="desc">Add items with SKU, Purchase Rate, Selling Rate, GST %, and print <strong>Barcode Labels</strong>.</div>
+    </div>
+    <div class="flow-card">
+      <div class="step">STEP 4</div>
+      <div class="title">Suppliers &amp; Purchases</div>
+      <div class="desc">Add garment wholesalers in <strong>Suppliers</strong> and enter bills in <strong>Purchases</strong> to add stock.</div>
+    </div>
+    <div class="flow-card">
+      <div class="step">STEP 5</div>
+      <div class="title">POS &amp; Sales Billing</div>
+      <div class="desc">Bill walk-in customers fast in <strong>POS</strong> or create B2B/GST invoices in <strong>Sales</strong>.</div>
+    </div>
+    <div class="flow-card">
+      <div class="step">STEP 6</div>
+      <div class="title">Accounts &amp; Reports</div>
+      <div class="desc">Track Cash, UPI, Card &amp; Bank balances in <strong>Accounting</strong> and download <strong>Reports</strong>.</div>
+    </div>
+  </div>
+
+  <div class="tip-box">
+    <strong>How Stock &amp; Valuation Work (Simple Example):</strong><br/>
+    Suppose you add an item with <strong>Opening Stock = 10 pcs</strong>, then record a <strong>Purchase = 12 pcs @ ₹300/pc</strong>, and sell <strong>@ ₹500/pc</strong>.<br/>
+    • <strong>Available Stock:</strong> 10 + 12 = <strong>22 pcs</strong> (reduces automatically on every POS/Sales bill).<br/>
+    • <strong>Purchase Cost:</strong> 12 × ₹300 = ₹3,600.<br/>
+    • <strong>Profit per piece:</strong> ₹500 (Sale) − ₹300 (Cost) = <strong>₹200 profit/pc</strong>.
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>3. Module-by-Module Detailed Guide</h2>
+  <div class="module-grid">
+    <div class="mod-card">
+      <div class="m-title">1. Dashboard</div>
+      <ul>
+        <li>Shows live <strong>Total Sales</strong>, <strong>Collected vs Pending</strong>, <strong>Cash &amp; Bank</strong>, <strong>Stock Value</strong>, and <strong>Low Stock Alerts</strong>.</li>
+        <li>Hover over any <strong>?</strong> icon on a card to see a beginner-friendly explanation of that number.</li>
+        <li>Shows breakdown by payment mode (Cash, UPI, Card, Bank).</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">2. POS (Point of Sale — Fast Counter Billing)</div>
+      <ul>
+        <li>Best for walk-in retail billing at the shop counter.</li>
+        <li>Scan barcode or search product by name/SKU → adjust quantity &amp; discount.</li>
+        <li>Select customer (or Walk-in) and payment mode (<strong>Cash, UPI, Card, Bank, or Credit</strong>).</li>
+        <li>Click <strong>Complete Sale</strong> to deduct stock and print the thermal/A4 receipt immediately.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">3. Sales &amp; Invoices</div>
+      <ul>
+        <li>Create detailed GST or regular invoices with due dates and notes.</li>
+        <li>Supports <strong>Paid</strong>, <strong>Partial</strong>, and <strong>Unpaid (Credit)</strong> status.</li>
+        <li>Record follow-up payments against any pending invoice from the invoice actions menu.</li>
+        <li>Download or print PDF invoices anytime.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">4. Products &amp; Barcode Labels</div>
+      <ul>
+        <li>Add products with Name, Category, Brand, SKU/Barcode, Unit (pcs), Purchase Price, Selling Price, Tax/GST %, and Low Stock Alert level.</li>
+        <li>Open <strong>Barcode Labels</strong> to select items, choose quantity, and print garment price/barcode tags.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">5. Inventory (Stock Management)</div>
+      <ul>
+        <li>View live stock quantity and valuation across your branch/warehouse.</li>
+        <li>Filter <strong>Low Stock</strong> or <strong>Out of Stock</strong> items to reorder on time.</li>
+        <li>Use <strong>Stock Adjustment</strong> for damaged, lost, or manual count corrections.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">6. Purchases &amp; Suppliers</div>
+      <ul>
+        <li>Add wholesalers/vendors under <strong>Suppliers</strong> with GSTIN &amp; phone.</li>
+        <li>Enter supplier purchase bills under <strong>Purchases</strong> — stock increases automatically when saved.</li>
+        <li>Mark supplier bill payments (Cash/UPI/Bank) to track pending payables.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">7. Customers &amp; Suppliers (Parties)</div>
+      <ul>
+        <li>Maintain customer &amp; supplier phone numbers, addresses, and GST numbers.</li>
+        <li>View each party's total billing, payments received/paid, and pending balance (<strong>Udhaar / Receivable / Payable</strong>).</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">8. Accounting (Cash &amp; Bank)</div>
+      <ul>
+        <li>Tracks all money coming in (Sales collections) and going out (Purchases &amp; Shop Expenses like rent, electricity, staff tea).</li>
+        <li>Separate totals for <strong>Cash in Hand</strong> vs <strong>Bank / UPI</strong> so evening tally takes 1 minute.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">9. Reports</div>
+      <ul>
+        <li>Generate date-wise <strong>Sales Report</strong>, <strong>Purchase Report</strong>, <strong>Profit &amp; Loss</strong>, <strong>Stock Summary</strong>, <strong>GST Report</strong>, and <strong>Party Outstanding</strong>.</li>
+        <li>Export or print reports for your CA / accountant.</li>
+      </ul>
+    </div>
+
+    <div class="mod-card">
+      <div class="m-title">10. Staff, Invoice Designer &amp; Settings</div>
+      <ul>
+        <li><strong>Staff:</strong> Create logins for cashiers/managers and control what modules they can view or edit.</li>
+        <li><strong>Invoice Designer:</strong> Upload your shop logo, set terms &amp; conditions, and pick your invoice layout.</li>
+        <li><strong>Industry &amp; Forms:</strong> Manage apparel-specific attributes and custom form fields.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4. Daily Shop Routine Checklist</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 18%;">Time</th>
+        <th style="width: 28%;">Where to Go</th>
+        <th>What to Do</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Morning (Open)</strong></td>
+        <td>Dashboard → Inventory</td>
+        <td>Check <strong>Low Stock Alerts</strong> and confirm today's branch is selected in the top bar.</td>
+      </tr>
+      <tr>
+        <td><strong>New Stock Arrival</strong></td>
+        <td>Purchases → Barcode Labels</td>
+        <td>Enter supplier bill in <strong>Purchases</strong> (auto-adds stock), then print <strong>Barcode Labels</strong> for new garments.</td>
+      </tr>
+      <tr>
+        <td><strong>During Day</strong></td>
+        <td>POS / Sales</td>
+        <td>Bill customers via <strong>POS</strong>, select exact payment mode (Cash / UPI / Card), and record any shop expenses in <strong>Accounting</strong>.</td>
+      </tr>
+      <tr>
+        <td><strong>Evening (Close)</strong></td>
+        <td>Dashboard → Accounting → Reports</td>
+        <td>Verify <strong>Cash</strong> matches drawer cash, <strong>UPI/Bank</strong> matches bank app, and review today's <strong>Total Sales &amp; Profit</strong>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    Generated for <strong>Kloth IQ</strong> • Powered by <strong>SCOTBRIDGE GLOBAL SERVICES LLP.</strong> • https://scottbridge.in
+  </div>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SCOTBRIDGE ERP — Official Sales Quotation &amp; Proposal</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 10mm 12mm 10mm 12mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.38;
+      font-size: 10px;
+      margin: 0;
+      padding: 0;
+    }
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .header .brand {
+      font-size: 10px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+    .header h1 {
+      font-size: 21px;
+      margin: 4px 0;
+      line-height: 1.2;
+    }
+    .header .sub {
+      color: #cbd5e1;
+      font-size: 11px;
+    }
+    .header .right {
+      text-align: right;
+      font-size: 10px;
+      color: #e2e8f0;
+    }
+    .header .badge {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      margin-bottom: 6px;
+    }
+
+    .client-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      margin-bottom: 10px;
+    }
+    .client-box div { font-size: 10.5px; }
+    .client-box strong { color: #0f172a; }
+    .line-fill {
+      display: inline-block;
+      border-bottom: 1px dashed #94a3b8;
+      min-width: 150px;
+      height: 13px;
+      vertical-align: bottom;
+    }
+
+    h2 {
+      color: #0f172a;
+      font-size: 13.5px;
+      border-left: 4px solid #2563eb;
+      padding-left: 9px;
+      margin: 14px 0 8px 0;
+      page-break-after: avoid;
+    }
+
+    .highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hl-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+    }
+    .hl-card .t { font-weight: 700; color: #1e3a8a; font-size: 11px; margin-bottom: 2px; }
+    .hl-card .d { font-size: 9.5px; color: #475569; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 12px 0;
+      font-size: 10px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 4.5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .price-cell { font-weight: 700; color: #1e3a8a; font-size: 11.5px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .box {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    .box h3 {
+      margin: 0 0 6px 0;
+      font-size: 11.5px;
+      color: #1e3a8a;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 4px;
+    }
+    ul, ol { margin: 4px 0; padding-left: 16px; }
+    li { margin-bottom: 3px; }
+
+    .sign-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 10px;
+      page-break-inside: avoid;
+    }
+    .sign-box {
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-height: 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sign-box .lbl { font-size: 9px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+    .sign-box .name { font-size: 10px; font-weight: 700; color: #0f172a; margin-top: 16px; }
+
+    .footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+      font-size: 9.5px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <div class="brand">SCOTBRIDGE GLOBAL SERVICES LLP.</div>
+      <h1>SCOTBRIDGE Cloud ERP — Quotation</h1>
+      <div class="sub">Complete Retail, Wholesale, Billing, Inventory &amp; Accounting Software</div>
+    </div>
+    <div class="right">
+      <div class="badge">OFFICIAL PROPOSAL</div>
+      <div><strong>Website:</strong> https://scottbridge.in</div>
+      <div><strong>Quote Validity:</strong> 15 Days</div>
+      <div><strong>Date:</strong> <span class="line-fill" style="min-width: 85px; border-color: #93c5fd;"></span></div>
+    </div>
+  </div>
+
+  <div class="client-box">
+    <div><strong>Prepared For (Business):</strong> <span class="line-fill"></span></div>
+    <div><strong>Contact Person:</strong> <span class="line-fill"></span></div>
+    <div><strong>Mobile / WhatsApp:</strong> <span class="line-fill"></span></div>
+    <div><strong>Industry / City:</strong> <span class="line-fill"></span></div>
+  </div>
+
+  <h2>1. Why Businesses Choose SCOTBRIDGE ERP</h2>
+  <div class="highlights">
+    <div class="hl-card">
+      <div class="t">Dedicated Subdomain &amp; Isolated DB</div>
+      <div class="d">Your own secure URL (<strong>yourshop.scottbridge.in</strong>) with a 100% isolated PostgreSQL database &amp; HTTPS SSL.</div>
+    </div>
+    <div class="hl-card">
+      <div class="t">Retail + Wholesale Billing</div>
+      <div class="d">Fast POS counter billing, Barcode scanning, Retail &amp; Wholesale customer pricing, GST &amp; Estimates.</div>
+    </div>
+    <div class="hl-card">
+      <div class="t">Multi-Language &amp; Cloud Storage</div>
+      <div class="d">Use in English, Hindi, Marathi &amp; global currencies. Product &amp; invoice media safely stored on AWS S3.</div>
+    </div>
+  </div>
+
+  <h2>2. Package Options &amp; Pricing</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Feature / Limit</th>
+        <th style="width: 25%;">Basic Plan</th>
+        <th style="width: 25%;">Growth / Pro Plan</th>
+        <th style="width: 26%;">Enterprise / Custom</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Annual / License Price</strong></td>
+        <td class="price-cell">₹25,000 / year</td>
+        <td class="price-cell">₹45,000 / year (Recommended)</td>
+        <td class="price-cell">Custom Quote</td>
+      </tr>
+      <tr>
+        <td><strong>Dedicated Portal URL</strong></td>
+        <td><code>yourshop.scottbridge.in</code></td>
+        <td><code>yourshop.scottbridge.in</code></td>
+        <td>Custom Domain + SSL Included</td>
+      </tr>
+      <tr>
+        <td><strong>Firms &amp; Branches</strong></td>
+        <td>1 Firm • 1–2 Branches</td>
+        <td>Up to 3 Firms • 5 Branches</td>
+        <td>Unlimited / Custom Firms &amp; Branches</td>
+      </tr>
+      <tr>
+        <td><strong>Staff Logins &amp; Roles</strong></td>
+        <td>Up to 5–10 Staff Users</td>
+        <td>Up to 25 Staff Users</td>
+        <td>Unlimited Staff + Custom Roles</td>
+      </tr>
+      <tr>
+        <td><strong>Products &amp; Warehouses</strong></td>
+        <td>Up to 2,000 SKUs • 1 Warehouse</td>
+        <td>Up to 10,000 SKUs • 3 Warehouses</td>
+        <td>Unlimited SKUs &amp; Warehouses</td>
+      </tr>
+      <tr>
+        <td><strong>Core Billing &amp; Stock</strong></td>
+        <td>POS, Sales, Purchases, Inventory, Parties</td>
+        <td>All Basic + Wholesale Rates &amp; Barcodes</td>
+        <td>All Pro + Custom Forms &amp; Workflows</td>
+      </tr>
+      <tr>
+        <td><strong>Accounting &amp; Reports</strong></td>
+        <td>Cash/UPI/Bank Tally &amp; GST Reports</td>
+        <td>Full Ledger, P&amp;L, Party Outstanding</td>
+        <td>Multi-Branch Consolidated Reports</td>
+      </tr>
+      <tr>
+        <td><strong>Invoice Designer</strong></td>
+        <td>Standard GST / Thermal Receipt</td>
+        <td>Custom Logo, Branding &amp; Templates</td>
+        <td>Full Bespoke Print Templates</td>
+      </tr>
+      <tr>
+        <td><strong>Onboarding &amp; Training</strong></td>
+        <td>Remote Setup + User Guide PDF</td>
+        <td>Live Training + Data Import Assistance</td>
+        <td>Dedicated Account Manager</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="two-col">
+    <div class="box">
+      <h3>3. Included Modules (Complete Suite)</h3>
+      <ul>
+        <li><strong>Dashboard:</strong> Live Sales, Collections, Cash/UPI/Bank split, Stock Value, Low Stock Alerts.</li>
+        <li><strong>POS &amp; Sales:</strong> Fast counter billing, Barcode scan, Retail &amp; Wholesale rates, Partial/Credit invoices.</li>
+        <li><strong>Inventory &amp; Purchases:</strong> Live stock, Purchase bills, Stock adjustments, Barcode label printing.</li>
+        <li><strong>Customers &amp; Suppliers:</strong> Retail/Wholesale tags, Credit limits, Udhaar/Payable tracking.</li>
+        <li><strong>Accounting &amp; Reports:</strong> Cash &amp; Bank ledger, Shop expenses, GST, Stock &amp; P&amp;L reports.</li>
+        <li><strong>Staff &amp; Settings:</strong> Role-based permissions, Multi-firm/branch, Language &amp; Currency selector.</li>
+      </ul>
+    </div>
+
+    <div class="box">
+      <h3>4. Implementation &amp; Terms</h3>
+      <ol>
+        <li><strong>Go-Live Time:</strong> Workspace provisioned within <strong>24 hours</strong> of confirmation.</li>
+        <li><strong>Payment Terms:</strong> 100% advance on activation (or 50% booking + 50% on go-live for Enterprise).</li>
+        <li><strong>Taxes:</strong> GST extra as applicable.</li>
+        <li><strong>Data Ownership:</strong> 100% isolated database; customer owns all business data with backup support.</li>
+        <li><strong>Support:</strong> Email, WhatsApp &amp; remote support during business hours.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="sign-grid">
+    <div class="sign-box">
+      <div class="lbl">For SCOTBRIDGE GLOBAL SERVICES LLP.</div>
+      <div class="name">Authorized Sales Representative &amp; Stamp</div>
+    </div>
+    <div class="sign-box">
+      <div class="lbl">Client Acceptance &amp; Approval</div>
+      <div class="name">Client Signature, Name &amp; Date</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    SCOTBRIDGE GLOBAL SERVICES LLP. • https://scottbridge.in • Cloud ERP Solutions
+  </div>
+
+</body>
+</html>

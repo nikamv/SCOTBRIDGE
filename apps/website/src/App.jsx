@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useSearchParams } from 'react-router-dom';
 
 const FALLBACK_CONTENT = {
-  brandName: 'SCOTBRIDGE',
+  brandName: 'SCOTBRIDGE GLOBAL SERVICES LLP',
   logoUrl: '',
   tagline: 'Universal Multi-Industry Cloud ERP & POS Platform',
   heroTitle: 'Run Your Entire Business on One Smart Cloud ERP',
@@ -20,12 +20,12 @@ const FALLBACK_CONTENT = {
   contactTitle: 'Get in Touch',
   contactSubtitle: 'Have questions about pricing, custom modules, or onboarding? Send us a message and our team will reach out.',
   emails: ['support@scotbridge.com'],
-  phones: ['+91 98765 43210'],
+  phones: ['+91 8855019423'],
   contactEmail: 'support@scotbridge.com',
-  contactPhone: '+91 98765 43210',
+  contactPhone: '+91 8855019423',
   contactAddress: 'Pune, Maharashtra, India',
-  footerTagline: 'SCOTBRIDGE Cloud ERP — Multi-Tenant Business Suite for Modern Retail & Wholesale.',
-  footerCopyright: '© 2026 SCOTBRIDGE. All rights reserved.',
+  footerTagline: 'SCOTBRIDGE GLOBAL SERVICES LLP — Multi-Tenant Cloud ERP Suite for Modern Retail & Wholesale.',
+  footerCopyright: '© 2026 SCOTBRIDGE GLOBAL SERVICES LLP. All rights reserved.',
   footerLinks: [
     { label: 'Home', path: '/' },
     { label: 'Services', path: '/services' },
