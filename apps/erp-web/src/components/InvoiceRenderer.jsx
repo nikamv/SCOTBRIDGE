@@ -73,17 +73,21 @@ function cellValue(key, item, idx) {
 export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
   const cfg = { ...DEFAULT_TEMPLATE_CONFIG, ...(config || {}) };
   const isNonGst = nonGst || Boolean(firm?.settings?.isNonGst);
+  const isThermal = ['THERMAL_58MM', 'THERMAL_80MM'].includes(cfg.paperSize);
   const blocks = cfg.headerBlocks?.length ? cfg.headerBlocks : DEFAULT_HEADER_BLOCKS;
   const cols = (cfg.columns?.length ? cfg.columns : DEFAULT_COLUMNS).filter(
-    (c) => c.visible && (!isNonGst || !['hsn', 'taxRate', 'taxAmount'].includes(c.key)),
+    (c) =>
+      c.visible &&
+      (!isNonGst || !['hsn', 'taxRate', 'taxAmount'].includes(c.key)) &&
+      (!isThermal || !['hsn', 'taxRate', 'taxAmount'].includes(c.key)),
   );
   const m = cfg.margins || { top: 10, right: 10, bottom: 10, left: 10 };
 
   const widthClass =
     cfg.paperSize === 'THERMAL_58MM'
-      ? 'max-w-[240px]'
+      ? 'max-w-[280px]'
       : cfg.paperSize === 'THERMAL_80MM'
-        ? 'max-w-[320px]'
+        ? 'max-w-[340px]'
         : cfg.paperSize === 'A5'
           ? 'max-w-[520px]'
           : 'max-w-[760px]';
@@ -175,14 +179,14 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
       <div className="space-y-1 mb-3">{blocks.map(renderBlock)}</div>
 
       <div className="my-3 overflow-x-auto print:overflow-visible">
-        <table className="w-full min-w-[460px] border-collapse sm:min-w-0">
+        <table className={`w-full border-collapse ${isThermal ? 'table-fixed' : 'min-w-[460px] sm:min-w-0'}`}>
           <thead>
             <tr style={{ backgroundColor: cfg.accentColor, color: '#ffffff' }}>
               {cols.map((c) => (
                 <th
                   key={c.key + c.label}
-                  style={{ width: `${c.widthPct}%` }}
-                  className={`px-1.5 py-1.5 text-[11px] font-semibold sm:px-2 sm:text-xs ${alignCls(c.align)}`}
+                  style={isThermal ? undefined : { width: `${c.widthPct}%` }}
+                  className={`${isThermal ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px] sm:px-2 sm:text-xs'} font-semibold ${alignCls(c.align)}`}
                 >
                   {c.label}
                 </th>
@@ -193,7 +197,7 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
             {(doc?.items || []).map((item, idx) => (
               <tr key={item.id || idx} className="border-b border-slate-200">
                 {cols.map((c) => (
-                  <td key={c.key + c.label} className={`px-1.5 py-1.5 text-[11px] sm:px-2 sm:text-xs ${alignCls(c.align)}`}>
+                  <td key={c.key + c.label} className={`${isThermal ? 'px-1 py-1 text-[10px] break-words' : 'px-1.5 py-1.5 text-[11px] sm:px-2 sm:text-xs'} ${alignCls(c.align)}`}>
                     {cellValue(c.key, item, idx)}
                   </td>
                 ))}
