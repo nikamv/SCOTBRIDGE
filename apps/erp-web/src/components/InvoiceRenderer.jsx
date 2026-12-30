@@ -131,12 +131,13 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
       );
     }
     if (b.type === 'INVOICE_META') {
+      const flexAlign = b.align === 'center' ? 'justify-center' : b.align === 'right' ? 'justify-end' : 'justify-start';
       return (
-        <div key={b.id} className={`border-t border-b border-slate-300 py-1.5 my-1 ${alignCls(b.align)}`}>
+        <div key={b.id} className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-b border-slate-300 py-1.5 my-1 ${flexAlign} ${alignCls(b.align)}`}>
           <span className="font-semibold">No: {doc?.invoiceNo || 'INV-2026-00001'}</span>
-          <span className="mx-2 opacity-50">|</span>
+          <span className="opacity-50 hidden sm:inline">|</span>
           <span>Date: {doc?.createdAt ? new Date(doc.createdAt).toLocaleDateString() : new Date().toLocaleDateString()}</span>
-          <span className="mx-2 opacity-50">|</span>
+          <span className="opacity-50 hidden sm:inline">|</span>
           <span>Type: {doc?.type || 'RETAIL'}</span>
         </div>
       );
@@ -173,32 +174,34 @@ export default function InvoiceRenderer({ config, firm, doc, nonGst = false }) {
 
       <div className="space-y-1 mb-3">{blocks.map(renderBlock)}</div>
 
-      <table className="w-full border-collapse my-3">
-        <thead>
-          <tr style={{ backgroundColor: cfg.accentColor, color: '#ffffff' }}>
-            {cols.map((c) => (
-              <th
-                key={c.key + c.label}
-                style={{ width: `${c.widthPct}%` }}
-                className={`px-2 py-1.5 text-xs font-semibold ${alignCls(c.align)}`}
-              >
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {(doc?.items || []).map((item, idx) => (
-            <tr key={item.id || idx} className="border-b border-slate-200">
+      <div className="my-3 overflow-x-auto print:overflow-visible">
+        <table className="w-full min-w-[460px] border-collapse sm:min-w-0">
+          <thead>
+            <tr style={{ backgroundColor: cfg.accentColor, color: '#ffffff' }}>
               {cols.map((c) => (
-                <td key={c.key + c.label} className={`px-2 py-1.5 ${alignCls(c.align)}`}>
-                  {cellValue(c.key, item, idx)}
-                </td>
+                <th
+                  key={c.key + c.label}
+                  style={{ width: `${c.widthPct}%` }}
+                  className={`px-1.5 py-1.5 text-[11px] font-semibold sm:px-2 sm:text-xs ${alignCls(c.align)}`}
+                >
+                  {c.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(doc?.items || []).map((item, idx) => (
+              <tr key={item.id || idx} className="border-b border-slate-200">
+                {cols.map((c) => (
+                  <td key={c.key + c.label} className={`px-1.5 py-1.5 text-[11px] sm:px-2 sm:text-xs ${alignCls(c.align)}`}>
+                    {cellValue(c.key, item, idx)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div className="flex flex-col items-end space-y-0.5 border-t border-slate-200 pt-2">
         <div>Subtotal: <strong>{inr(doc?.subtotal ?? 0)}</strong></div>

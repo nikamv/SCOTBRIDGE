@@ -265,13 +265,13 @@ export default function SalesPage() {
                     </div>
                     {items.map((it, idx) => (
                       <div key={idx} className="grid grid-cols-12 gap-2 items-center text-xs">
-                        <select required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)} className="col-span-7 rounded border px-2 py-1.5">
+                        <select required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)} className="col-span-12 sm:col-span-7 rounded border px-2 py-1.5">
                           <option value="">Select Product</option>
                           {prodList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.totalStock}{p.unit?.symbol ? ` ${p.unit.symbol}` : ''})</option>)}
                         </select>
-                        <input type="number" min="0.001" step="0.001" placeholder="Qty" value={it.quantity} onFocus={(e) => e.target.select()} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-2 rounded border px-2 py-1.5" />
-                        <input type="number" min={0} step="0.01" placeholder="Rate" value={it.price} onFocus={(e) => e.target.select()} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-2 rounded border px-2 py-1.5" />
-                        <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-red-500 disabled:opacity-30">✕</button>
+                        <input type="number" min="0.001" step="0.001" placeholder="Qty" value={it.quantity} onFocus={(e) => e.target.select()} onChange={(e) => updateLine(idx, { quantity: e.target.value })} className="col-span-5 sm:col-span-2 rounded border px-2 py-1.5" />
+                        <input type="number" min={0} step="0.01" placeholder="Rate" value={it.price} onFocus={(e) => e.target.select()} onChange={(e) => updateLine(idx, { price: e.target.value })} className="col-span-5 sm:col-span-2 rounded border px-2 py-1.5" />
+                        <button type="button" disabled={items.length === 1} onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-2 sm:col-span-1 text-red-500 disabled:opacity-30">✕</button>
                       </div>
                     ))}
                   </div>
