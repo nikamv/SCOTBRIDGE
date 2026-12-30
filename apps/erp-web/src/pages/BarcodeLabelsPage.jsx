@@ -996,7 +996,7 @@ export default function BarcodeLabelsPage() {
       </div>
 
       {labels.length > 0 && (
-        <div className="space-y-3">
+        <div className="sb-labels-sheet space-y-3">
           <h3 className="print:hidden text-sm font-semibold">Print Sheet Preview ({labels.length} labels)</h3>
           <div
             className="grid justify-start"
