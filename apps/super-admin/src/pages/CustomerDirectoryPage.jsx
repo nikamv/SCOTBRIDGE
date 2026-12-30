@@ -31,7 +31,7 @@ export default function CustomerDirectoryPage() {
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search business, owner, email or mobile..."
-          className="w-72 rounded-lg border px-3 py-2 text-sm"
+          className="w-full sm:w-72 rounded-lg border px-3 py-2 text-sm"
         />
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="rounded-lg border px-3 py-2 text-sm">
           <option value="">All Status</option>

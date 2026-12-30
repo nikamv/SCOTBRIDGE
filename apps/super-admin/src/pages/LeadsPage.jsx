@@ -79,7 +79,7 @@ export default function LeadsPage() {
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           placeholder="Search name, phone, email, business..."
-          className="w-72 rounded-lg border px-3 py-2 text-sm"
+          className="w-full sm:w-72 rounded-lg border px-3 py-2 text-sm"
         />
         <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="rounded-lg border px-3 py-2 text-sm">
           <option value="">All Status</option>

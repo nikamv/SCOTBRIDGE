@@ -51,7 +51,7 @@ export default function AuditLogsPage() {
             placeholder="Filter by action (e.g. tenant.create)..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="w-72 rounded-lg border bg-white px-3 py-2 text-sm"
+            className="w-full sm:w-72 rounded-lg border bg-white px-3 py-2 text-sm"
           />
 
           <div className="overflow-x-auto rounded-xl border bg-white">

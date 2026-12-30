@@ -115,27 +115,27 @@ function ServicesGrid({ compact = false }) {
 function HomePage({ data }) {
   const { content, industries } = data;
   return (
-    <div className="space-y-20">
+    <div className="space-y-12 sm:space-y-20">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-blue-950/70 via-slate-900 to-slate-950 px-6 py-20 text-center md:px-14">
+      <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-gradient-to-br from-blue-950/70 via-slate-900 to-slate-950 px-4 py-12 text-center sm:px-8 sm:py-16 md:px-14 md:py-20">
         <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-blue-500/20 blur-3xl" />
         <span className="relative inline-block rounded-full border border-blue-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-medium text-blue-300">
           {content.tagline}
         </span>
-        <h1 className="relative mx-auto mt-5 max-w-3xl text-3xl font-extrabold tracking-tight text-white md:text-5xl md:leading-tight">
+        <h1 className="relative mx-auto mt-5 max-w-3xl text-2xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl md:leading-tight">
           {content.heroTitle}
         </h1>
         <p className="relative mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 md:text-base">
           {content.heroSubtitle}
         </p>
-        <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/contact" className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-500">
+        <div className="relative mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Link to="/contact" className="w-full sm:w-auto rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-500">
             {content.heroCtaText || 'Request Free Demo'}
           </Link>
-          <Link to="/services" className="rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
+          <Link to="/services" className="w-full sm:w-auto rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
             Explore Services
           </Link>
-          <Link to="/support" className="rounded-xl border border-white/15 bg-transparent px-6 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
+          <Link to="/support" className="w-full sm:w-auto rounded-xl border border-white/15 bg-transparent px-6 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
             Raise Support Ticket
           </Link>
         </div>
@@ -472,6 +472,7 @@ function SupportTicketPage() {
 
 export default function App() {
   const [data, setData] = useState({ content: FALLBACK_CONTENT, industries: [] });
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     fetch('/api/v1/public/website')
@@ -483,30 +484,67 @@ export default function App() {
   }, []);
 
   const { content } = data;
+  const navItems = [
+    ['/', 'Home'],
+    ['/services', 'Services'],
+    ['/about', 'About Us'],
+    ['/contact', 'Contact Us'],
+    ['/support', 'Support Ticket'],
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-3 text-xl font-extrabold tracking-wide text-white">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur">
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 py-2">
+          <Link to="/" onClick={() => setMenuOpen(false)} className="flex min-w-0 items-center gap-2.5 text-base font-extrabold tracking-wide text-white sm:gap-3 sm:text-xl">
             {content.logoUrl && (
-              <span className="inline-flex items-center justify-center rounded-lg bg-white px-2 py-1 shadow-sm">
-                <img src={content.logoUrl} alt={content.brandName} className="h-10 w-auto max-w-[160px] object-contain" />
+              <span className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-2 py-1 shadow-sm">
+                <img src={content.logoUrl} alt={content.brandName} className="h-8 w-auto max-w-[110px] object-contain sm:h-10 sm:max-w-[160px]" />
               </span>
             )}
-            <span>{content.brandName}</span>
+            <span className="truncate">{content.brandName}</span>
           </Link>
-          <nav className="flex flex-wrap items-center gap-5 text-sm">
-            {[['/', 'Home'], ['/services', 'Services'], ['/about', 'About Us'], ['/contact', 'Contact Us'], ['/support', 'Support Ticket']].map(([to, label]) => (
+          <nav className="hidden items-center gap-5 text-sm md:flex">
+            {navItems.map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'font-semibold text-blue-400' : 'text-slate-300 hover:text-white')}>
                 {label}
               </NavLink>
             ))}
           </nav>
+          <button
+            type="button"
+            aria-label="Toggle navigation menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+            className="inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white hover:bg-white/10 md:hidden"
+          >
+            {menuOpen ? '✕' : '☰'}
+          </button>
         </div>
+        {menuOpen && (
+          <nav className="border-t border-white/10 bg-slate-950 px-4 py-3 md:hidden">
+            <div className="flex flex-col space-y-1">
+              {navItems.map(([to, label]) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `rounded-lg px-3 py-2.5 text-sm font-medium ${
+                      isActive ? 'bg-blue-600/20 font-semibold text-blue-400' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    }`
+                  }
+                >
+                  {label}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-12">
         <Routes>
           <Route path="/" element={<HomePage data={data} />} />
           <Route path="/services" element={<ServicesPage />} />

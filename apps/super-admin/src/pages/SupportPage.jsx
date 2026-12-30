@@ -106,7 +106,7 @@ export default function SupportPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search subject..."
-          className="w-72 rounded-lg border px-3 py-2 text-sm"
+          className="w-full sm:w-72 rounded-lg border px-3 py-2 text-sm"
         />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border px-3 py-2 text-sm">
           <option value="">All Status</option>

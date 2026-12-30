@@ -930,7 +930,7 @@ export default function BarcodeLabelsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search product name, SKU or barcode..."
-                className="w-72 rounded-lg border px-3 py-1.5 text-xs"
+                className="w-full sm:w-72 rounded-lg border px-3 py-1.5 text-xs"
               />
               <div className="flex gap-2 text-xs">
                 <button
