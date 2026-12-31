@@ -153,7 +153,7 @@ export default function SalesPage() {
         action={
           <div className="flex gap-2">
             <Link to="/forms" className="rounded-lg border bg-white px-3 py-2 text-xs font-medium">Customize Forms</Link>
-            <button onClick={() => { setValues({ type: 'RETAIL' }); setCreateOpen(true); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+            <button onClick={() => { setValues({ type: typeFilter !== 'ALL' ? typeFilter : 'RETAIL' }); setCreateOpen(true); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
               + New Sale / Invoice
             </button>
           </div>
@@ -186,13 +186,19 @@ export default function SalesPage() {
             </select>
           )}
           <input
-            placeholder="Search invoice #..."
+            placeholder="Search invoice #, customer, mobile..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-60 rounded-lg border bg-white px-3 py-1.5 text-xs"
+            className="w-full sm:w-64 rounded-lg border bg-white px-3 py-1.5 text-xs"
           />
         </div>
       </div>
+
+      {sales.error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          Failed to load sales: {sales.error.message}
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full text-left text-sm">
@@ -229,10 +235,28 @@ export default function SalesPage() {
                 </tr>
               );
             })}
-            {!saleList.length && (
+            {!sales.isLoading && !saleList.length && (
               <tr>
                 <td colSpan={tableFields.length + 6} className="px-4 py-8 text-center text-xs text-slate-400">
-                  No sales found. Click <strong>+ New Sale / Invoice</strong> to create one.
+                  {typeFilter !== 'ALL' ? (
+                    <>
+                      No <strong>{typeFilter}</strong> sales found{search ? ` matching "${search}"` : ''}.{' '}
+                      <button type="button" onClick={() => { setTypeFilter('ALL'); setSearch(''); }} className="font-semibold text-blue-500 underline">
+                        Show All
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      No sales found. Click <strong>+ New Sale / Invoice</strong> to create one.
+                    </>
+                  )}
+                </td>
+              </tr>
+            )}
+            {sales.isLoading && (
+              <tr>
+                <td colSpan={tableFields.length + 6} className="px-4 py-8 text-center text-xs text-slate-400">
+                  Loading sales...
                 </td>
               </tr>
             )}

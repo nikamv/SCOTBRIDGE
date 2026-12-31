@@ -50,7 +50,15 @@ sales.get(
     const where = {
       ...firmScope(req, req.query.firmId),
       ...(req.query.type ? { type: req.query.type } : {}),
-      ...(req.query.search ? { invoiceNo: { contains: req.query.search, mode: 'insensitive' } } : {}),
+      ...(req.query.search
+        ? {
+            OR: [
+              { invoiceNo: { contains: req.query.search, mode: 'insensitive' } },
+              { customer: { name: { contains: req.query.search, mode: 'insensitive' } } },
+              { customer: { mobile: { contains: req.query.search, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
     };
     const [items, total] = await Promise.all([
       req.db.sale.findMany({
