@@ -50,7 +50,7 @@ export default function Layout() {
         />
       )}
       <aside
-        className={`sb-sidebar fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-white/10 transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`sb-sidebar fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-white/10 transition-transform duration-200 print:hidden lg:static lg:translate-x-0 ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -95,11 +95,11 @@ export default function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {user?.impersonatedBy && (
-          <div className="bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white sm:px-6">
+          <div className="bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white print:hidden sm:px-6">
             Audited Super Admin Support Session active — all actions are logged.
           </div>
         )}
-        <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b bg-white px-3 py-2 sm:px-6">
+        <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b bg-white px-3 py-2 print:hidden sm:px-6">
           <div className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">
             <button
               type="button"
@@ -136,7 +136,7 @@ export default function Layout() {
             <span className="hidden sm:inline">{tenant?.industry}</span>
           </div>
         </header>
-        <main className="flex-1 p-3 sm:p-6">
+        <main className="flex-1 p-3 sm:p-6 print:p-0">
           <Outlet />
         </main>
       </div>

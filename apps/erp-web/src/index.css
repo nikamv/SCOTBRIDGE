@@ -78,9 +78,7 @@ input[type="number"] {
     print-color-adjust: exact !important;
   }
   .sb-labels-sheet {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+    position: static !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 4mm !important;
